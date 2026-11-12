@@ -18,6 +18,7 @@ hodisasi" ortidagi haqiqatni ochasan.
 ## Ishga tushirish
 
 - `Boshlash.cmd` — menyu; `Boshlash.cmd patrol` — to'g'ri patrulga.
+- Android: `export/android/avto-tergovchi.apk` (buyruqlar — `avto-tergovchi` skilida).
 - Haydash: W/S — gaz/tormoz, A/D — rul, Q/E — burilish chiroqlari, V — kamera, Esc — pauza.
 - Patrul: F — mayoqcha, Z — sirena, Y — radar, X — qayd, T — to'xtatish signali,
   Enter — mashinadan tushish / o'tirish, E — hujjatlarni so'rash (piyoda).

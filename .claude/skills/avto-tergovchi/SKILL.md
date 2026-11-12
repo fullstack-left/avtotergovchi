@@ -93,6 +93,21 @@ py pipeline/make_plate.py                        # raqamlar: namuna, patrul (ko'
 (cd game && "$G" --headless --path . --script res://tests/net_report.gd) # kvartallar, qatorlar, chiqishsiz qatorlar
 (cd game && "$G" --path . --windowed --resolution 1600x900 res://scenes/patrol.tscn -- --shots=<dir> --quit-after-s=13 ...)
 ```
+### Android APK (telefon USB bilan ulangan)
+```
+cd game && "$G" --headless --path . --import
+export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="C:/Users/Vosster PC/AppData/Roaming/Godot/keystores/debug.keystore"        GODOT_ANDROID_KEYSTORE_RELEASE_USER=androiddebugkey GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=android
+"$G" --headless --path . --export-release Android ../export/android/avto-tergovchi.apk
+ADB="$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe"; "$ADB" install -r ../export/android/avto-tergovchi.apk
+"$ADB" shell monkey -p uz.avtosmart.avtotergovchi -c android.intent.category.LAUNCHER 1
+timeout 60 "$ADB" logcat -s godot:V          # LOAD / WARM / xatolar
+```
+Telefonda o'lchash: preset'da vaqtincha `command_line/extra_args="-- --perf --start=patrol --at=km3.8 --drive-ahead=40"`
+(`--` shart, aks holda o'yin argumentlari kelmaydi), keyin qaytaring. Hozircha debug kalit bilan
+imzolanadi (Play uchun alohida kalit kerak). Mashina modeli o'zgarsa: `--script res://tests/bake_badges.gd`.
+O'lchov (POCO X6, Adreno 710): trassada 60 fps, 150–230 draw; yuklash ~5 s, birinchi ishga
+tushishda shader kompilyatsiyasi ~30 s (keyin ~1,5 s).
+
 Patrul bayroqlari (`--` dan keyin): `--camera=cockpit|chase|top|high` (high — tumansiz
 yuqoridan), `--view=x,y,z,tx,tz` (qo'zg'almas kamera), `--drive-ahead=S` (gazni bosib
 turadi), `--beacon`, `--no-hud`, `--traffic=N`, `--traffic-log`, `--perf`, `--quality=0..2`,
