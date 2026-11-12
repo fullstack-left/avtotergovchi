@@ -5,15 +5,24 @@ ochiq dunyoli 3D o'yin. Ko'chada qoidabuzarlikni aniqlaysan, qochganni quvasan,
 yo'l-transport hodisalarini tergov qilasan va otangning o'n ikki yil oldingi "baxtsiz
 hodisasi" ortidagi haqiqatni ochasan.
 
-**Holat:** B0 bosqichi tayyor (2026-11-12) — Navkent "Eski shahar" tumani kod bilan
-quriladi, patrul mashinasida haydash, shahar harakati, svetoforlar, HUD, menyu ishlaydi.
-Keyingisi: B1 (qoidabuzarlikni qayd etish va to'xtatish).
+**Holat (2026-11-12):** B0 + B1 tayyor.
+- **Dunyo:** Navkent "Eski shahar" + 11 km **Tolzor yo'li** (shakli real Urganch–Qo'shko'pir
+  yo'lidan, OpenStreetMap) + Tolzor shaharchasi; yo'l bo'yida 3 qishloq, kanallar, dalalar,
+  YPX posti, metan shoxobchasi, bekatlar, qo'zg'almas radarlar.
+- **Ish:** qo'l radari va "Qayd", kameralar va Markaz ratsiyasi, to'xtatish signali, qochish
+  va ta'qib, mashinadan tushish, hujjat tekshiruvi, pora taklifi, dalilga asoslangan qaror.
+- **Odamlar:** piyodalar (zebradan o'tadi, mashinalar yo'l beradi), bekatdagilar, postdagi
+  inspektorlar; o'yinchi piyoda yuradi (vaqtinchalik protsedur modellar).
+- **Martaba:** pul, unvon, asboblar do'koni, xizmat daftari (saqlanadi).
 
 ## Ishga tushirish
 
 - `Boshlash.cmd` — menyu; `Boshlash.cmd patrol` — to'g'ri patrulga.
-- Boshqaruv (klaviatura): W/S — gaz/tormoz, A/D — rul, F — mayoqcha, G — sirena,
-  C — kamera, Q/E — burilish chiroqlari, Esc — pauza.
+- Haydash: W/S — gaz/tormoz, A/D — rul, Q/E — burilish chiroqlari, V — kamera, Esc — pauza.
+- Patrul: F — mayoqcha, Z — sirena, Y — radar, X — qayd, T — to'xtatish signali,
+  Enter — mashinadan tushish / o'tirish, E — hujjatlarni so'rash (piyoda).
+- Piyoda: W A S D — yurish, Shift — yugurish, sichqonchaning o'ng tugmasi — kamera.
+- Telefonda hammasi ekrandagi tugmalar va joystik bilan.
 - Godot Avtodromdan olinadi: `Desktop/avtodrom/tools/godot/`.
 
 ## Kod tuzilishi (game/)
@@ -22,12 +31,14 @@ Keyingisi: B1 (qoidabuzarlikni qayd etish va to'xtatish).
 |---|---|
 | `src/city/` | `RoadNetwork` (yo'l grafi → chorrahalar, kvartallar, qatorlar), `CityBuilder` (meshlar, bo'laklar, to'qnashuv), `BlockBuilder` (binolar), `TreeKit`, `SignalController`, svetofor, belgilar |
 | `src/traffic/` | `TrafficSystem` — AI mashinalar (svetofor, ustunlik qoidasi, masofa) |
-| `src/patrol/` | `ConductMonitor` — o'yinchining o'z haydashi (intizom) |
+| `src/city/rural_builder.gd` | Shahar tashqarisi: dalalar, kanallar, qishloqlar, post, metan, radarlar, belgilar |
+| `src/patrol/` | `ConductMonitor` (o'z haydashi), `PatrolDirector` (radar, kamera, to'xtatish, ta'qib, qaror), `DriverFacts` |
+| `src/people/` | `PersonKit` (protsedur odam + shader animatsiya), `PedestrianSystem`, `PlayerWalker` |
 | `src/game/` | `patrol.gd` — patrul sahnasi |
 | `src/vehicle/` | Avtodromdan: `Car` (C++ fizika), kamera, ko'zgular; `PoliceLights` |
-| `src/ui/` | `PatrolHud`, `CityMinimap`, `MainMenu`, pauza va sozlamalar |
-| `src/autoload/` | sozlamalar, tillar, yuklash ekrani, shader isitish, `Session` |
-| `data/city/navkent.json` | shahar xaritasi (`pipeline/city/navkent_map.py` yozadi) |
+| `src/ui/` | `PatrolHud`, `PatrolUI` (radar, tugmalar, ratsiya), `StopPanel`, `CareerPanel`, `CityMinimap`, `MainMenu` |
+| `src/autoload/` | sozlamalar, tillar, yuklash ekrani, shader isitish, `Session`, `Profile` (martaba) |
+| `data/city/region.json` | viloyat xaritasi (`pipeline/city/region_map.py`; shahar qismi `navkent_map.py`) |
 
 Tekshiruvlar va yordamchi buyruqlar: `.claude/skills/avto-tergovchi/SKILL.md`.
 
@@ -57,8 +68,8 @@ Tekshiruvlar va yordamchi buyruqlar: `.claude/skills/avto-tergovchi/SKILL.md`.
 
 ## Keyingi qadamlar
 
-1. Odam va mashina modellarini topish (`docs/10-model-sorovi.md`).
-2. B1: qoidabuzarlik generatori, "Qayd" tugmasi, to'xtatish, hujjat, bayonnoma.
+1. Odam va mashina modellarini topish (`docs/10-model-sorovi.md`) — protsedur odamlar o'rniga.
+2. B2: navbat (smena) tuzilishi va natija ekrani, qizil chiroq / quvib o'tish qaydi, YTH ishi.
 3. Haqiqiy telefonda unumdorlikni o'lchash (kompyuterdagi taqlid: `--touch` + OpenGL).
 4. `docs/09-texnik-reja.md` oxiridagi ochiq qarorlar.
 

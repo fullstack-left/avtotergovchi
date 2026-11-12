@@ -14,8 +14,13 @@ material, bo'lakka bir draw):
 - mahalla uylari, devor va darvozalar, do'konli binolar, panel uylar;
 - bozor (gumbaz, rastalar), masjid va minora, maktab, park, favvora;
 - daraxtlar (chinor, tut, terak, archa, meva), chiroq ustunlari;
-- svetoforlar, yo'l belgilari (Avtodrom atlasidan), daryo va qirg'oq;
-- patrul mashinasining tom chirog'i va sirenasi.
+- svetoforlar, yo'l belgilari (Avtodrom atlasidan + o'zimizniki), daryo va qirg'oq;
+- patrul mashinasining tom chirog'i, sirenasi, YPX bo'yog'i va ko'k raqami;
+- shahar tashqarisi: dalalar, kanallar, ko'priklar, qishloq hovlilari, gaz quvuri,
+  elektr liniyasi, YPX posti, metan shoxobchasi, bekatlar, radar ustunlari;
+- **vaqtinchalik odamlar** (`PersonKit`): inspektor, erkak, ayol, keksa — oddiy tana,
+  animatsiya shaderda. Ular ishlaydi, lekin ko'rinishi sodda: quyidagi A bo'limi
+  modellari kelgach almashtiriladi.
 
 Bular keyinroq haqiqiy modellar bilan **almashtirilishi mumkin** (masalan bozor gumbazi),
 lekin shart emas.
@@ -24,8 +29,9 @@ lekin shart emas.
 
 ### A. Odamlar (eng muhim, B1–B2 uchun)
 
-To'xtatish, guvoh so'roqi, piyodalar — hammasi odam talab qiladi. Hozir shaharda bitta
-ham odam yo'q.
+To'xtatish, guvoh so'roqi, piyodalar — hammasi odam talab qiladi. Hozir ularning o'rnida
+kod bilan yasalgan sodda odamlar turibdi (B1). Haqiqiy modellar kelsa, ko'rinish keskin
+yaxshilanadi; o'yin mantig'i o'zgarmaydi.
 
 | № | Nima | Soni | Izoh |
 |---|---|---|---|

@@ -354,6 +354,8 @@ func set_street(street: String, limit_kmh: int) -> void:
 
 
 func _draw_limit() -> void:
+	if _limit <= 0:
+		return
 	var s := limit_sign.size
 	var c := s * 0.5
 	var r := minf(s.x, s.y) * 0.5

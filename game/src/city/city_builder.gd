@@ -73,6 +73,7 @@ func build(p_net: RoadNetwork, p_quality: int, p_lite: bool) -> void:
 	radars = rural.radars
 	people = rural.people
 	_rural_signs = rural.signs
+	_city_cameras()
 	_build_far_town()
 	_commit()
 	_build_signals()
@@ -943,3 +944,44 @@ func _build_parked() -> void:
 		cs.position = Vector3(0, 0.75, 0)
 		body.add_child(cs)
 		car.add_child(body)
+
+
+## Speed cameras in town too: over the two longest avenue stretches of the
+## old town, both ways, with the limit and "photo-video" plates at the
+## stretch's start.
+func _city_cameras() -> void:
+	var cand: Array = []
+	for e in net.edges:
+		if e["type"] == "avenue" and float(e["length"]) > 120.0:
+			var mid: Vector2 = (e["pa"] + e["pb"]) * 0.5
+			if net.zones.get("navkent", Rect2(mid, Vector2.ONE)).has_point(mid):
+				cand.append(e)
+	cand.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x["length"]) > float(y["length"]))
+	var used_names := {}
+	for e in cand:
+		if radars.size() >= 5 or used_names.has(e["name"]):
+			continue
+		used_names[e["name"]] = true
+		var d: Vector2 = e["dir"]
+		var n := Vector2(-d.y, d.x)
+		var h: float = e["half"]
+		var mid: Vector2 = (e["pa"] + e["pb"]) * 0.5
+		var lim := int(e["spec"]["speed_kmh"])
+		radars.append({"s": 0.0, "p": mid, "limit": lim, "name": str(e["name"])})
+		for side: float in [1.0, -1.0]:
+			var base := mid + n * side * (h + KERB_TOP + 1.2)
+			var st := _st(base, "metal")
+			var grey := Color(0.58, 0.6, 0.62)
+			ProcGeo.cylinder(st, Transform3D.IDENTITY, Vector3(base.x, KERB_H, base.y), 0.13, 0.1, 6.2, 6, grey)
+			var head := base - n * side * 2.2
+			_slab(st, (base + head) * 0.5, -n * side, 1.1, 0.06, 6.1, 6.22, grey)
+			# Facing the traffic on this side (the ccw side's traffic runs along d).
+			var trav := d * side
+			_slab(st, head - trav * 0.1, d, 0.34, 0.17, 5.65, 6.02, Color(0.92, 0.92, 0.9))
+			_slab(st, head - trav * 0.46, d, 0.04, 0.14, 5.7, 5.96, Color(0.08, 0.08, 0.1))
+			_collide(base, _box_tris(base, d, 0.15, 0.15, KERB_H, KERB_H + 3.0))
+			# The plates at the start of the stretch for this side's traffic.
+			var start: Vector2 = (e["pa"] + d * (float(e["s_a"]) + 12.0)) if side > 0.0 else 					(e["pb"] - d * (float(e["s_b"]) + 12.0))
+			_rural_signs.append({"code": "3.24-%d" % lim, "p": start + n * side * (h + KERB_TOP + 0.8), "t": trav,
+					"plates": ["8.23"], "h": 2.2, "size": 0.7})
+

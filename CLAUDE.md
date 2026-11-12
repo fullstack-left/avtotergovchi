@@ -3,8 +3,9 @@
 Navkent (to'qima o'zbek shahri) YPX inspektori haqidagi ochiq dunyoli patrul-tergov
 o'yini. Godot 4.7.2 + C++ GDExtension, Avtodrom asosida. Android, brauzer, Windows.
 
-**Holat:** B0 tayyor — `game/` da ishlaydigan Godot loyihasi (shahar, haydash, harakat,
-HUD). Buyruqlar va tuzoqlar `avto-tergovchi` skillida.
+**Holat:** B0 + B1 tayyor — `game/` da ishlaydigan Godot loyihasi: Navkent + Tolzor yo'li
+(real yo'l shakli), harakat, piyodalar, radar, to'xtatish, ta'qib, piyoda yurish, martaba.
+Buyruqlar va tuzoqlar `avto-tergovchi` skillida.
 
 ## Ishni boshlashdan oldin
 

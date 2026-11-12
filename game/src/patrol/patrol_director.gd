@@ -599,6 +599,8 @@ var _test_step := 0
 
 
 func _ready() -> void:
+	if "--radar" in OS.get_cmdline_user_args():
+		toggle_radar.call_deferred()
 	if "--test-stop" in OS.get_cmdline_user_args() or "--test-flee" in OS.get_cmdline_user_args():
 		_test_t = 0.0
 

@@ -20,6 +20,14 @@ bo'lak.
 | 5 | **Halqa yo'li** | Tezkor yo'l, ko'priklar, avtovokzal | 6 qatorli magistral, tutashuvlar | Tezlik, xavfli quvib o'tish, masofa saqlamaslik, tungi poyga | Leytenant |
 | 6 | **Shahar atrofi** | Qishloq yo'llari, dalalar, tog' yo'li | Tor asfalt, tuproq yo'l, serpantin | Chiroqsiz traktor, yo'ldagi mol, mast haydovchi, dovondagi quvib o'tish | Katta leytenant |
 
+### Tolzor yo'li (B1 da qurilgan)
+
+Navkentdan g'arbga, Tolzor shaharchasiga boradigan 11 km lik viloyat yo'li ("Shahar
+atrofi" tumanining asosiy yo'li). Shakli real Urganch–Qo'shko'pir yo'lidan olingan, nomlar
+to'qima. Yo'l bo'yida: shahar chegarasidagi YPX statsionar posti, Qoraariq va Yangiariq
+kanallari ustidagi ko'priklar, Ko'kterak, Oqariq, Gulobod qishloqlari, "Navgaz" metan
+shoxobchasi, uchta qo'zg'almas radar, paxta, bug'doy va sholi dalalari, terak qatorlari.
+
 ### Mo'ljallar (uzoqdan ko'rinadigan)
 
 - **Ko'hna ko'prik** — Eski shahar bilan Markazni bog'laydi; 1-bob finali shu yerda.

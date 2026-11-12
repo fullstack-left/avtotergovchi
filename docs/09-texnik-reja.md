@@ -166,6 +166,42 @@ Telefon taqlidi (`--touch`, OpenGL, 1600×900): past sifat 2,2 ms, ~165–210 dr
 Ma'lum cheklovlar: odamlar yo'q (model kerak), "Qayd" tugmasi yashirin (B1),
 eksport (EXE, APK, web) sozlanmagan, faqat bitta tuman.
 
+### B1 natijasi (2026-11-12)
+
+Bajarildi:
+
+- **Viloyat xaritasi** (`pipeline/city/region_map.py` → `data/city/region.json`): Navkent +
+  11,3 km **Tolzor yo'li** + Tolzor shaharchasi. Yo'l shakli — real Urganch–Qo'shko'pir
+  yo'lining shaharlararo qismi (OSRM / OpenStreetMap, `reference/osm/`), 0,5 masshtab,
+  burilishlar 150 m+ radiusga silliqlangan. 2+2 qator, 100 km/soat; qishloqlarda 70,
+  post oldida 40 (YHQ 78–79 — ikkilamchi manbadan tekshirilgan, lex.uz matni o'qilmagan).
+- **RuralBuilder:** dalalar (paxta, bug'doy, sholi, poliz, shudgor — `crop.gdshader`),
+  kanallar (ko'tarma qirg'oq, ko'prik parapeti), zovurlar, oqlangan tut va terak qatorlari,
+  elektr liniyasi, 3 qishloq (hovli, devor, darvoza, sariq gaz quvuri, yon ko'chalar),
+  YPX statsionar posti, metan shoxobchasi (navbatdagi mashinalar), bekatlar, km ustunlari,
+  aholi punkti / tezlik / foto-video belgilari, qo'zg'almas radarlar (trassada 3, shaharda 2).
+- **Harakat:** qatorlar to'ri bilan yaqin joyda paydo bo'lish, trassada 480 m gacha;
+  haydovchi turlari (tez yuruvchilar, kamerani biladiganlar); 64 talik raqamlar atlasi;
+  5 model; yo'l chetiga to'xtash, avariya chirog'i, qochish; piyodaga yo'l berish.
+- **Odamlar:** `PersonKit` — protsedur tana, animatsiya vertex shaderda (bir to'da = bir
+  draw); piyodalar zebradan svetofor bo'yicha o'tadi; bekat va postda turganlar;
+  o'yinchi piyoda (`PlayerWalker`).
+- **Ish sikli:** radar (to'xtab turib 320 m; Radar II harakatda 620 m), "Qayd", kameralar va
+  Markaz ratsiyasi, to'xtatish signali, ta'qib (yaqin turilsa taslim bo'ladi), hujjatlar,
+  baza, alkotester / suhbat (hid — dalil emas), taumetr, pora taklifi (faqat rad / qabul),
+  qaror dalil asosida baholanadi (`docs/05` mukofotlari).
+- **Martaba:** `Profile` (user://profile.json): so'm, tanga, tajriba, unvon, asboblar,
+  statistika; menyuda asboblar do'koni va xizmat daftari; patrul sozlamalari.
+- **Tuzatildi:** B0 da to'qnashuv yuzalari saqlanmagan edi (Packed massiv qiymat bo'yicha);
+  real brend belgilari mashinalardan olib tashlandi; patrul mashinasi bo'yog'i va ko'k raqam.
+
+O'lchovlar: kompyuter (3440×1440) shaharda ~5 ms, trassada ~4,2 ms (34 mashina, 36 piyoda).
+Telefon taqlidi (OpenGL, past sifat, trassa): 3,2 ms, ~120 draw, ~95 ming uchburchak.
+Yuklash: shahar + viloyat ~1,6 s (kompyuterda).
+
+Cheklovlar: odamlar protsedur (haqiqiy model kelguncha); qizil chiroq va quvib o'tishni
+qayd etish yo'q (B2); navbat oxiri ekrani yo'q; eksport sozlanmagan.
+
 ## 7. Xavflar
 
 | Xavf | Chora |

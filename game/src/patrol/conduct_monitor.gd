@@ -56,6 +56,9 @@ func _where(dt: float) -> void:
 	var f := -car.global_transform.basis.z
 	var fwd := Vector2(f.x, f.z).normalized()
 	var near := net.nearest_lane(p, 5.0)
+	if near.is_empty() and street == "":
+		# Off the lanes at the start (a lay-by, the post's bay): the road beside.
+		near = net.nearest_lane(p, 25.0)
 	if not near.is_empty():
 		var lane: Dictionary = net.lanes[near["lane"]]
 		if (lane["dir"] as Vector2).dot(fwd) > 0.5:

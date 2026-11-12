@@ -5,7 +5,8 @@ description: Avto Tergovchi (Navkent shahrida YPX inspektori haqidagi ochiq duny
 
 # Avto Tergovchi — ish tartibi
 
-Holat: **B0 tayyor** (shahar, haydash, harakat, HUD); keyingisi B1 (qoidabuzarlik).
+Holat: **B0 + B1 tayyor** (viloyat xaritasi, harakat, odamlar, radar, to'xtatish, ta'qib,
+piyoda, martaba); keyingisi B2 (navbat tuzilishi, natija ekrani, YTH ishi).
 
 ## Hujjatlar xaritasi
 
@@ -81,9 +82,12 @@ hamma bino bitta material, uslub vertex rangining alfasida).
 ### Buyruqlar (Git Bash, loyiha ildizidan)
 ```
 G="/c/Users/Vosster PC/Desktop/avtodrom/tools/godot/Godot_v4.7.2-stable_win64_console.exe"
-py pipeline/city/navkent_map.py --debug          # xarita -> game/data/city/navkent.json (+ reference/navkent_map.png)
-py pipeline/i18n_build.py                        # matnlar -> game/data/i18n.json (yangi matn GAME lug'atiga)
-py pipeline/make_plate.py                        # davlat raqami tasviri
+py pipeline/city/region_map.py --debug          # viloyat -> game/data/city/region.json (+ reference/region_map.png)
+py pipeline/city/navkent_map.py --debug          # faqat shahar (region_map uni import qiladi)
+py pipeline/make_signs.py                        # belgilar (tezlik, aholi punkti, km, 8.23...) + atlas
+py pipeline/make_livery.py                       # patrul mashinasi yozuvi
+py pipeline/i18n_build.py                        # matnlar -> game/data/i18n.json (GAME lug'ati + pipeline/i18n_patrol.py)
+py pipeline/make_plate.py                        # raqamlar: namuna, patrul (ko'k), 64 talik atlas + data/plates.json
 (cd game && "$G" --headless --path . --import)   # yangi asset / class_name dan keyin
 (cd game && "$G" --headless --path . res://tests/check_scripts.tscn)   # hamma skript: "CHECKED n, 0 failed"
 (cd game && "$G" --headless --path . --script res://tests/net_report.gd) # kvartallar, qatorlar, chiqishsiz qatorlar
@@ -92,10 +96,23 @@ py pipeline/make_plate.py                        # davlat raqami tasviri
 Patrul bayroqlari (`--` dan keyin): `--camera=cockpit|chase|top|high` (high — tumansiz
 yuqoridan), `--view=x,y,z,tx,tz` (qo'zg'almas kamera), `--drive-ahead=S` (gazni bosib
 turadi), `--beacon`, `--no-hud`, `--traffic=N`, `--traffic-log`, `--perf`, `--quality=0..2`,
-`--touch` (telefon tartibi). Telefon taqlidi: `--rendering-method gl_compatibility --touch`.
-Menyudan: `-- --start=patrol|free`.
+`--touch` (telefon tartibi), `--at=navkent|post|tolzor|km5.2` (boshlash joyi), `--people=N`,
+`--radar` (radar yoqilgan), `--test-stop` (o'zi to'xtatib, hujjat panelini ochadi),
+`--test-flee` (qochish logi). Telefon taqlidi: `--rendering-method gl_compatibility --touch`.
+Menyudan: `-- --start=patrol|free`. Trassa real yo'l shaklidan: `reference/osm/` (OSRM javobi).
 
 ### Tuzoqlar
+- **Packed massivlar qiymat bo'yicha:** `(dict[k] as PackedVector3Array).append(...)` lug'atdagi
+  massivni o'zgartirmaydi — nusxani o'zgartirib, qaytarib yozing (B0 da to'qnashuv yuzalari
+  shu sabab umuman saqlanmagan edi).
+- **MultiMesh + physics interpolation:** loyihada interpolyatsiya yoqiq; har kadr yangilanadigan
+  MultiMesh'da `physics_interpolation_mode = OFF` qiling, aks holda har nusxa alohida draw.
+- **Uzoq koordinatalar:** `Geometry2D.triangulate_polygon` 10 km da kichik shakllarda xato
+  beradi — poligonni o'z birinchi nuqtasiga ko'chirib uchburchaklang (`MeshUtil.add_polygon`).
+- **Brendlar:** `Badges.strip` mashina modellaridan emblema va yozuvlarni oladi
+  (`Car._apply_materials` chaqiradi). Yangi model qo'shsangiz suratda tekshiring.
+- **Tugmalar:** R — orqaga uzatma, V — kamera, G — D uzatma (DriverControls). Patrul: F, Z, Y, X,
+  T, Enter, E.
 - Yangi PNG qo'shilsa avval `--import`, aks holda `preload` "no resource loaders" beradi.
 - `--script` rejimida autoload yo'q: autoload ishlatadigan skriptni sahna orqali tekshiring.
 - Ko'rinish masofasi (`CityBuilder.draw_range`) va chuqurlik tumani bog'liq: birini
