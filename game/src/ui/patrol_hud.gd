@@ -57,6 +57,8 @@ var _center_t := 0.0
 var _shift_t := 0.0
 var _map_on := true
 var _steer_dir := 0
+## Out of the car: the driving controls hide.
+var on_foot := false
 
 
 func _init() -> void:
@@ -216,6 +218,12 @@ func release_touch() -> void:
 			c.release_touch()
 
 
+func set_on_foot(on: bool) -> void:
+	on_foot = on
+	release_touch()
+	_layout()
+
+
 func relayout() -> void:
 	touch_mode = Settings.screen_controls_on()
 	_layout()
@@ -308,6 +316,10 @@ func _layout() -> void:
 		_place(b_siren, Vector2(R - 84.0 - 80.0, B - 70.0 - GaugeCluster.H - 14.0), Vector2(70, 70))
 		_place(b_beacon, Vector2(R - 84.0 - 160.0, B - 70.0 - GaugeCluster.H - 14.0), Vector2(70, 70))
 
+	if on_foot:
+		for c in [wheel, btn_steer_left, btn_steer_right, gas, brake_pedal, gears, b_ind_left, b_ind_right, b_hazard,
+				b_beacon, b_siren, b_record]:
+			c.visible = false
 	# Speed strip: bottom centre, between the wheel and the pedals.
 	var cw := GaugeCluster.W
 	var cx := L + W * 0.5
@@ -316,9 +328,10 @@ func _layout() -> void:
 		var right_edge := brake_pos.x if not left_handed else wheel_pos.x
 		cx = (left_edge + right_edge) * 0.5
 	_place(cluster, Vector2(cx - cw * 0.5, B - GaugeCluster.H), Vector2(cw, GaugeCluster.H))
+	cluster.visible = not on_foot
 
 	# Map: top-right under the buttons; on phones it stops above the patrol column.
-	minimap.visible = _map_on
+	minimap.visible = _map_on and bool(Settings.get_value("minimap"))
 	var mm := 190.0 if on else 230.0
 	var map_top := T + 70.0
 	if on and not left_handed:
@@ -334,7 +347,7 @@ func _relabel() -> void:
 
 # ------------------------------------------------------------------ updates
 func set_street(street: String, limit_kmh: int) -> void:
-	street_label.text = street
+	street_label.text = Loc.uz_typography(street) if Loc.language == "uz_latn" else street
 	_limit = limit_kmh
 	limit_sign.queue_redraw()
 	_layout()

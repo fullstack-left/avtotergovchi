@@ -1,10 +1,14 @@
 class_name MainMenu
 extends Control
 ## The start screen: the game's name over a night-blue backdrop with the
-## beacons' glow, and the way in: patrol, free drive, settings, quit.
+## beacons' glow, and the way in: patrol (where to start), free drive, the
+## tools, the service record, settings, quit.
 
 var _cards: VBoxContainer
 var _settings: SettingsPanel
+var _career: CareerPanel
+var _where: VBoxContainer
+var _status: Label
 var _t := 0.0
 
 
@@ -26,16 +30,46 @@ func _ready() -> void:
 	var tag := UITheme.label(Loc.t("app.tagline"), 20, Color(0.78, 0.84, 0.95))
 	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(tag)
+	_status = UITheme.label("", 18, UITheme.CAUTION, true)
+	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(_status)
+	_update_status()
+	Profile.changed.connect(_update_status)
 	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(0, 18)
+	gap.custom_minimum_size = Vector2(0, 10)
 	v.add_child(gap)
 	_cards = VBoxContainer.new()
-	_cards.add_theme_constant_override("separation", 12)
+	_cards.add_theme_constant_override("separation", 10)
 	v.add_child(_cards)
 	var patrol := _card(Loc.t("menu.patrol"), "beacon", UITheme.CAUTION, true)
-	patrol.pressed.connect(func() -> void: Session.start_patrol(Session.Mode.PATROL))
+	# The start places open in place of the other cards (a phone's height).
+	patrol.pressed.connect(func() -> void:
+		_where.visible = not _where.visible
+		for c in _cards.get_children():
+			if c != patrol and c != _where:
+				(c as Control).visible = not _where.visible)
+	# Where the shift starts: the old town, the post on the Tolzor road, Tolzor.
+	_where = VBoxContainer.new()
+	_where.add_theme_constant_override("separation", 6)
+	_where.visible = false
+	_cards.add_child(_where)
+	for w in [["navkent", "where.navkent", "home"], ["post", "where.post", "flag"], ["tolzor", "where.tolzor", "map"]]:
+		var b := MenuCard.new(Loc.t(str(w[1])), str(w[2]), UITheme.CAUTION)
+		b.custom_minimum_size = Vector2(0, 58)
+		var at: String = w[0]
+		b.pressed.connect(func() -> void:
+			Session.start_at = at
+			Settings.set_value("start_at", at)
+			Session.start_patrol(Session.Mode.PATROL))
+		_where.add_child(b)
 	var free := _card(Loc.t("menu.free"), "wheel", UITheme.INFO)
-	free.pressed.connect(func() -> void: Session.start_patrol(Session.Mode.FREE))
+	free.pressed.connect(func() -> void:
+		Session.start_at = str(Settings.get_value("start_at"))
+		Session.start_patrol(Session.Mode.FREE))
+	var shop := _card(Loc.t("menu.shop"), "radar", UITheme.GO)
+	shop.pressed.connect(func() -> void: _open_career("shop"))
+	var record := _card(Loc.t("menu.profile"), "docs", UITheme.GO)
+	record.pressed.connect(func() -> void: _open_career("profile"))
 	var settings := _card(Loc.t("menu.settings"), "gear", UITheme.TEXT_DIM)
 	settings.pressed.connect(_open_settings)
 	if not OS.has_feature("web") and not OS.has_feature("mobile"):
@@ -63,9 +97,21 @@ func _ready() -> void:
 
 func _card(text: String, icon: String, accent: Color, primary := false) -> MenuCard:
 	var b := MenuCard.new(text, icon, accent, primary)
-	b.custom_minimum_size = Vector2(0, 74)
+	b.custom_minimum_size = Vector2(0, 66)
 	_cards.add_child(b)
 	return b
+
+
+func _update_status() -> void:
+	_status.text = "%s  ·  %s" % [Profile.rank_name(), Profile.som(Profile.money())]
+
+
+func _open_career(page: String) -> void:
+	_career = CareerPanel.new(page)
+	_career.closed.connect(func() -> void:
+		_career.queue_free()
+		_career = null)
+	add_child(_career)
 
 
 func _open_settings() -> void:
@@ -85,6 +131,9 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and _settings:
 		_settings.queue_free()
 		_settings = null
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST and _career:
+		_career.queue_free()
+		_career = null
 
 
 func _draw_backdrop() -> void:

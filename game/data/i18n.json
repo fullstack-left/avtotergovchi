@@ -9,15 +9,30 @@
   "uz_cyrl": "Авто Терговчи",
   "uz_latn": "Avto Tergovchi"
  },
+ "bribe.offer": {
+  "ru": "«Инспектор, давайте договоримся… есть {0}.»",
+  "uz_cyrl": "“Инспектор, келишиб олайлик… {0} бор.”",
+  "uz_latn": "“Inspektor, kelishib olaylik… {0} bor.”"
+ },
+ "bribe.refused": {
+  "ru": "Предложение отклонено. Честность +5",
+  "uz_cyrl": "Таклиф рад этилди. Ҳалоллик +5",
+  "uz_latn": "Taklif rad etildi. Halollik +5"
+ },
+ "bribe.taken": {
+  "ru": "Взятка получена. Это могли записать…",
+  "uz_cyrl": "Пора олинди. Бу ёзиб қолиши мумкин…",
+  "uz_latn": "Pora olindi. Bu yozib qolishi mumkin…"
+ },
  "car.auto": {
   "ru": "Автомат",
   "uz_cyrl": "Автомат",
   "uz_latn": "Avtomat"
  },
  "car.cobalt_at": {
-  "ru": "Cobalt",
-  "uz_cyrl": "Cobalt",
-  "uz_latn": "Cobalt"
+  "ru": "Патрульный седан",
+  "uz_cyrl": "Патрул седани",
+  "uz_latn": "Patrul sedani"
  },
  "car.cobalt_at_desc": {
   "ru": "кат. B · автомат",
@@ -30,9 +45,9 @@
   "uz_latn": "Tayyor"
  },
  "car.gazelle": {
-  "ru": "Газель NEXT",
-  "uz_cyrl": "Gazelle NEXT",
-  "uz_latn": "Gazelle NEXT"
+  "ru": "Фургон",
+  "uz_cyrl": "Фургон",
+  "uz_latn": "Furgon"
  },
  "car.gazelle_desc": {
   "ru": "кат. BC · механика, фургон",
@@ -50,9 +65,9 @@
   "uz_latn": "Onix ikkala qutida ham bor"
  },
  "car.gentra": {
-  "ru": "Gentra",
-  "uz_cyrl": "Gentra",
-  "uz_latn": "Gentra"
+  "ru": "Тулпор",
+  "uz_cyrl": "Тулпор",
+  "uz_latn": "Tulpor"
  },
  "car.gentra_desc": {
   "ru": "кат. B · механика",
@@ -65,9 +80,9 @@
   "uz_latn": "Mexanika"
  },
  "car.nexia2": {
-  "ru": "Nexia 2",
-  "uz_cyrl": "Nexia 2",
-  "uz_latn": "Nexia 2"
+  "ru": "Кирчанги",
+  "uz_cyrl": "Қирчанғи",
+  "uz_latn": "Qirchang‘i"
  },
  "car.nexia2_desc": {
   "ru": "кат. B · механика",
@@ -75,9 +90,9 @@
   "uz_latn": "B toifa · mexanika"
  },
  "car.onix": {
-  "ru": "Onix",
-  "uz_cyrl": "Onix",
-  "uz_latn": "Onix"
+  "ru": "Новый седан",
+  "uz_cyrl": "Янги седан",
+  "uz_latn": "Yangi sedan"
  },
  "car.onix_at": {
   "ru": "Onix",
@@ -109,6 +124,171 @@
   "uz_cyrl": "Машина ранги",
   "uz_latn": "Mashina rangi"
  },
+ "charge.belt": {
+  "ru": "Ремень безопасности",
+  "uz_cyrl": "Хавфсизлик камари",
+  "uz_latn": "Xavfsizlik kamari"
+ },
+ "charge.drunk": {
+  "ru": "Вождение в нетрезвом виде",
+  "uz_cyrl": "Маст ҳолда ҳайдаш",
+  "uz_latn": "Mast holda haydash"
+ },
+ "charge.insurance": {
+  "ru": "Без страховки",
+  "uz_cyrl": "Суғуртасиз",
+  "uz_latn": "Sug‘urtasiz"
+ },
+ "charge.license": {
+  "ru": "Удостоверение недействительно",
+  "uz_cyrl": "Гувоҳнома яроқсиз",
+  "uz_latn": "Guvohnoma yaroqsiz"
+ },
+ "charge.registration": {
+  "ru": "Техпаспорт не соответствует",
+  "uz_cyrl": "Техпаспорт мос эмас",
+  "uz_latn": "Texpasport mos emas"
+ },
+ "charge.speed": {
+  "ru": "Превышение скорости",
+  "uz_cyrl": "Тезликни ошириш",
+  "uz_latn": "Tezlikni oshirish"
+ },
+ "charge.tint": {
+  "ru": "Тонировка",
+  "uz_cyrl": "Тонировка",
+  "uz_latn": "Tonirovka"
+ },
+ "charge.wanted": {
+  "ru": "Машина в розыске",
+  "uz_cyrl": "Қидирувдаги машина",
+  "uz_latn": "Qidiruvdagi mashina"
+ },
+ "chase.distance": {
+  "ru": "Погоня: {0} м — держитесь ближе, сирена включена",
+  "uz_cyrl": "Таъқиб: {0} м — яқин туринг, сирена ёқилсин",
+  "uz_latn": "Ta’qib: {0} m — yaqin turing, sirena yoqilsin"
+ },
+ "chase.flee": {
+  "ru": "Уходит! Преследуйте",
+  "uz_cyrl": "Қочмоқда! Таъқиб қилинг",
+  "uz_latn": "Qochmoqda! Ta’qib qiling"
+ },
+ "chase.gave_up": {
+  "ru": "Сдался: останавливается у обочины",
+  "uz_cyrl": "Таслим бўлди: йўл четига тўхтамоқда",
+  "uz_latn": "Taslim bo‘ldi: yo‘l chetiga to‘xtamoqda"
+ },
+ "chase.lost": {
+  "ru": "Ушёл",
+  "uz_cyrl": "Қочиб кетди",
+  "uz_latn": "Qochib ketdi"
+ },
+ "check.alko": {
+  "ru": "Алкотестер",
+  "uz_cyrl": "Алкотестер",
+  "uz_latn": "Alkotester"
+ },
+ "check.alko_none": {
+  "ru": "Алкотестер (нет)",
+  "uz_cyrl": "Алкотестер (йўқ)",
+  "uz_latn": "Alkotester (yo‘q)"
+ },
+ "check.base": {
+  "ru": "Проверить по базе",
+  "uz_cyrl": "Базадан текшириш",
+  "uz_latn": "Bazadan tekshirish"
+ },
+ "check.docs": {
+  "ru": "Документы",
+  "uz_cyrl": "Ҳужжатлар",
+  "uz_latn": "Hujjatlar"
+ },
+ "check.smell": {
+  "ru": "Поговорить",
+  "uz_cyrl": "Суҳбатлашиш",
+  "uz_latn": "Suhbatlashish"
+ },
+ "check.tint": {
+  "ru": "Тауметр",
+  "uz_cyrl": "Тауметр",
+  "uz_latn": "Taumetr"
+ },
+ "col.0": {
+  "ru": "белый",
+  "uz_cyrl": "оқ",
+  "uz_latn": "oq"
+ },
+ "col.1": {
+  "ru": "серебристый",
+  "uz_cyrl": "кумуш",
+  "uz_latn": "kumush"
+ },
+ "col.2": {
+  "ru": "чёрный",
+  "uz_cyrl": "қора",
+  "uz_latn": "qora"
+ },
+ "col.3": {
+  "ru": "серый",
+  "uz_cyrl": "кулранг",
+  "uz_latn": "kulrang"
+ },
+ "col.4": {
+  "ru": "тёмно-синий",
+  "uz_cyrl": "тўқ кўк",
+  "uz_latn": "to‘q ko‘k"
+ },
+ "col.5": {
+  "ru": "бордовый",
+  "uz_cyrl": "тўқ қизил",
+  "uz_latn": "to‘q qizil"
+ },
+ "col.6": {
+  "ru": "бежевый",
+  "uz_cyrl": "беж",
+  "uz_latn": "bej"
+ },
+ "col.7": {
+  "ru": "жёлтый",
+  "uz_cyrl": "сариқ",
+  "uz_latn": "sariq"
+ },
+ "col.8": {
+  "ru": "зелёный",
+  "uz_cyrl": "яшил",
+  "uz_latn": "yashil"
+ },
+ "ev.belt": {
+  "ru": "Замечено: водитель не пристёгнут",
+  "uz_cyrl": "Кўринди: ҳайдовчи хавфсизлик камарини тақмаган",
+  "uz_latn": "Ko‘rindi: haydovchi xavfsizlik kamarini taqmagan"
+ },
+ "ev.camera": {
+  "ru": "Камера {0}: {1} км/ч, ограничение {2}",
+  "uz_cyrl": "Камера {0}: {1} км/соат, чеклов {2}",
+  "uz_latn": "Kamera {0}: {1} km/soat, cheklov {2}"
+ },
+ "ev.none": {
+  "ru": "Пока доказательств нет. Проведите проверку",
+  "uz_cyrl": "Ҳозирча далил йўқ. Текширув ўтказинг",
+  "uz_latn": "Hozircha dalil yo‘q. Tekshiruv o‘tkazing"
+ },
+ "ev.radar": {
+  "ru": "Радар (ваша фиксация): {0} км/ч, ограничение {1}",
+  "uz_cyrl": "Радар (сиз қайд этдингиз): {0} км/соат, чеклов {1}",
+  "uz_latn": "Radar (siz qayd etdingiz): {0} km/soat, cheklov {1}"
+ },
+ "foot.far": {
+  "ru": "Подойдите ближе к машине",
+  "uz_cyrl": "Машинага яқинроқ боринг",
+  "uz_latn": "Mashinaga yaqinroq boring"
+ },
+ "foot.stop_first": {
+  "ru": "Сначала остановитесь",
+  "uz_cyrl": "Аввал тўхтанг",
+  "uz_latn": "Avval to‘xtang"
+ },
  "hud.beacon": {
   "ru": "Маячок",
   "uz_cyrl": "Чироқ",
@@ -123,6 +303,11 @@
   "ru": "Тормоз",
   "uz_cyrl": "Тормоз",
   "uz_latn": "Tormoz"
+ },
+ "hud.camera_self": {
+  "ru": "Камера зафиксировала вас: {0} км/ч ({1})",
+  "uz_cyrl": "Камера сизни қайд этди: {0} км/соат ({1})",
+  "uz_latn": "Kamera sizni qayd etdi: {0} km/soat ({1})"
  },
  "hud.clutch": {
   "ru": "Сцепл.",
@@ -201,7 +386,7 @@
  },
  "hud.quality_lowered": {
   "ru": "Качество графики снижено",
-  "uz_cyrl": "График сифати пасайтирилди",
+  "uz_cyrl": "Графика сифати пасайтирилди",
   "uz_latn": "Grafika sifati pasaytirildi"
  },
  "hud.ready": {
@@ -449,6 +634,11 @@
   "uz_cyrl": "Нейтрал",
   "uz_latn": "Neytral"
  },
+ "keys.patrol": {
+  "ru": "F маячок · Z сирена · Y радар · X фиксация · T остановка · Enter выйти/сесть · E документы",
+  "uz_cyrl": "F маёқча · Z сирена · Y радар · X қайд · T тўхтатиш · Enter тушиш/ўтириш · E ҳужжатлар",
+  "uz_latn": "F mayoqcha · Z sirena · Y radar · X qayd · T to‘xtatish · Enter tushish/o‘tirish · E hujjatlar"
+ },
  "keys.pause": {
   "ru": "Пауза",
   "uz_cyrl": "Пауза",
@@ -468,6 +658,16 @@
   "ru": "Управление с клавиатуры",
   "uz_cyrl": "Клавиатура тугмалари",
   "uz_latn": "Klaviatura tugmalari"
+ },
+ "kind.furgon": {
+  "ru": "фургон",
+  "uz_cyrl": "фургон",
+  "uz_latn": "furgon"
+ },
+ "kind.sedan": {
+  "ru": "седан",
+  "uz_cyrl": "седан",
+  "uz_latn": "sedan"
  },
  "layout.done": {
   "ru": "Готово",
@@ -594,6 +794,11 @@
   "uz_cyrl": "Эски шаҳар · кундузги навбат",
   "uz_latn": "Eski shahar · kunduzgi navbat"
  },
+ "menu.profile": {
+  "ru": "Служебная книжка",
+  "uz_cyrl": "Хизмат дафтари",
+  "uz_latn": "Xizmat daftari"
+ },
  "menu.quit": {
   "ru": "Выход",
   "uz_cyrl": "Чиқиш",
@@ -604,10 +809,20 @@
   "uz_cyrl": "Созламалар",
   "uz_latn": "Sozlamalar"
  },
+ "menu.shop": {
+  "ru": "Снаряжение",
+  "uz_cyrl": "Асбоблар",
+  "uz_latn": "Asboblar"
+ },
  "menu.version": {
   "ru": "Версия {0} · ранний тест",
   "uz_cyrl": "Версия {0} · эрта синов",
   "uz_latn": "Versiya {0} · erta sinov"
+ },
+ "menu.where": {
+  "ru": "Где начать",
+  "uz_cyrl": "Қаердан бошлаш",
+  "uz_latn": "Qayerdan boshlash"
  },
  "pause.layout": {
   "ru": "Расположение кнопок",
@@ -638,6 +853,221 @@
   "ru": "Выход или перезапуск — эта попытка не сдана",
   "uz_cyrl": "Чиқсангиз ёки қайтадан бошласангиз — бу уриниш ўтмаган ҳисобланади",
   "uz_latn": "Chiqsangiz yoki qaytadan boshlasangiz — bu urinish o‘tmagan hisoblanadi"
+ },
+ "profile.honesty": {
+  "ru": "Честность {0} · Доверие {1}",
+  "uz_cyrl": "Ҳалоллик {0} · Ишонч {1}",
+  "uz_latn": "Halollik {0} · Ishonch {1}"
+ },
+ "profile.money": {
+  "ru": "Счёт: {0}  ·  Монеты: {1}",
+  "uz_cyrl": "Ҳисоб: {0}  ·  Тангалар: {1}",
+  "uz_latn": "Hisob: {0}  ·  Tangalar: {1}"
+ },
+ "profile.rank": {
+  "ru": "Звание: {0}",
+  "uz_cyrl": "Унвон: {0}",
+  "uz_latn": "Unvon: {0}"
+ },
+ "profile.stats": {
+  "ru": "Смен {0} · Остановок {1} · Протоколов {2} · Предупреждений {3} · Необоснованных обвинений {4} · Погонь {5} (ушли {6}) · Отказов от взятки {7}",
+  "uz_cyrl": "Навбатлар {0} · Тўхтатишлар {1} · Баённомалар {2} · Огоҳлантиришлар {3} · Далилсиз айбловлар {4} · Таъқиблар {5} (қочган {6}) · Рад этилган пора {7}",
+  "uz_latn": "Navbatlar {0} · To‘xtatishlar {1} · Bayonnomalar {2} · Ogohlantirishlar {3} · Dalilsiz ayblovlar {4} · Ta’qiblar {5} (qochgan {6}) · Rad etilgan pora {7}"
+ },
+ "profile.title": {
+  "ru": "Служебная книжка",
+  "uz_cyrl": "Хизмат дафтари",
+  "uz_latn": "Xizmat daftari"
+ },
+ "profile.xp": {
+  "ru": "Опыт: {0} (до следующего звания {1})",
+  "uz_cyrl": "Тажриба: {0} (кейинги унвонгача {1})",
+  "uz_latn": "Tajriba: {0} (keyingi unvongacha {1})"
+ },
+ "prompt.exit": {
+  "ru": "Enter — выйти из машины",
+  "uz_cyrl": "Enter — машинадан тушиш",
+  "uz_latn": "Enter — mashinadan tushish"
+ },
+ "prompt.stop": {
+  "ru": "T — сигнал остановки",
+  "uz_cyrl": "T — тўхтатиш сигнали",
+  "uz_latn": "T — to‘xtatish signali"
+ },
+ "prompt.talk": {
+  "ru": "E — запросить документы",
+  "uz_cyrl": "E — ҳужжатларни сўраш",
+  "uz_latn": "E — hujjatlarni so‘rash"
+ },
+ "radar.already": {
+  "ru": "Эта машина уже зафиксирована",
+  "uz_cyrl": "Бу машина аллақачон қайд этилган",
+  "uz_latn": "Bu mashina allaqachon qayd etilgan"
+ },
+ "radar.recorded": {
+  "ru": "Зафиксировано: {0} — {1} км/ч ({2})",
+  "uz_cyrl": "Қайд этилди: {0} — {1} км/соат ({2})",
+  "uz_latn": "Qayd etildi: {0} — {1} km/soat ({2})"
+ },
+ "radar.search": {
+  "ru": "Наведите на машину",
+  "uz_cyrl": "Машинага қаратинг",
+  "uz_latn": "Mashinaga qarating"
+ },
+ "radar.stand": {
+  "ru": "В движении не измеряет: остановитесь",
+  "uz_cyrl": "Ҳаракатда ўлчамайди: тўхтанг",
+  "uz_latn": "Harakatda o‘lchamaydi: to‘xtang"
+ },
+ "radar.within": {
+  "ru": "{0} км/ч — в пределах ({1})",
+  "uz_cyrl": "{0} км/соат — чегарада ({1})",
+  "uz_latn": "{0} km/soat — chegarada ({1})"
+ },
+ "radio.camera": {
+  "ru": "Камера {0}: {1} {2}, {3} — {4} км/ч ({5}). {6}.",
+  "uz_cyrl": "{0} камераси: {1} {2}, {3} — {4} км/соат ({5}). {6}.",
+  "uz_latn": "{0} kamerasi: {1} {2}, {3} — {4} km/soat ({5}). {6}."
+ },
+ "radio.chase": {
+  "ru": "Лочин-7, {0} не остановился. Преследуйте безопасно.",
+  "uz_cyrl": "Лочин-7, {0} тўхтамади. Таъқибни хавфсиз олиб боринг.",
+  "uz_latn": "Lochin-7, {0} to‘xtamadi. Ta’qibni xavfsiz olib boring."
+ },
+ "radio.prefix": {
+  "ru": "Центр:",
+  "uz_cyrl": "Марказ:",
+  "uz_latn": "Markaz:"
+ },
+ "radio.to_navkent": {
+  "ru": "В сторону Навкента",
+  "uz_cyrl": "Навкент томонга",
+  "uz_latn": "Navkent tomonga"
+ },
+ "radio.to_tolzor": {
+  "ru": "В сторону Толзора",
+  "uz_cyrl": "Толзор томонга",
+  "uz_latn": "Tolzor tomonga"
+ },
+ "radio.wanted": {
+  "ru": "{0} в розыске! Задержите водителя, экипаж в пути.",
+  "uz_cyrl": "{0} қидирувда! Ҳайдовчини ушлаб туринг, экипаж йўлда.",
+  "uz_latn": "{0} qidiruvda! Haydovchini ushlab turing, ekipaj yo‘lda."
+ },
+ "rank.0": {
+  "ru": "Стажёр",
+  "uz_cyrl": "Стажёр",
+  "uz_latn": "Stajyor"
+ },
+ "rank.1": {
+  "ru": "Сержант",
+  "uz_cyrl": "Сержант",
+  "uz_latn": "Serjant"
+ },
+ "rank.2": {
+  "ru": "Старший сержант",
+  "uz_cyrl": "Катта сержант",
+  "uz_latn": "Katta serjant"
+ },
+ "rank.3": {
+  "ru": "Лейтенант",
+  "uz_cyrl": "Лейтенант",
+  "uz_latn": "Leytenant"
+ },
+ "rank.4": {
+  "ru": "Старший лейтенант",
+  "uz_cyrl": "Катта лейтенант",
+  "uz_latn": "Katta leytenant"
+ },
+ "rank.5": {
+  "ru": "Капитан",
+  "uz_cyrl": "Капитан",
+  "uz_latn": "Kapitan"
+ },
+ "rank.6": {
+  "ru": "Майор",
+  "uz_cyrl": "Майор",
+  "uz_latn": "Mayor"
+ },
+ "res.base_ok": {
+  "ru": "База: не в розыске",
+  "uz_cyrl": "База: қидирувда эмас",
+  "uz_latn": "Baza: qidiruvda emas"
+ },
+ "res.drunk": {
+  "ru": "Алкотестер: {0} промилле",
+  "uz_cyrl": "Алкотестер: {0} промилле",
+  "uz_latn": "Alkotester: {0} promille"
+ },
+ "res.insurance_bad": {
+  "ru": "Страхового полиса нет",
+  "uz_cyrl": "Суғурта полиси йўқ",
+  "uz_latn": "Sug‘urta polisi yo‘q"
+ },
+ "res.insurance_ok": {
+  "ru": "Страховой полис есть",
+  "uz_cyrl": "Суғурта полиси бор",
+  "uz_latn": "Sug‘urta polisi bor"
+ },
+ "res.license_bad": {
+  "ru": "Удостоверение просрочено ({0})",
+  "uz_cyrl": "Гувоҳнома муддати ўтган ({0})",
+  "uz_latn": "Guvohnoma muddati o‘tgan ({0})"
+ },
+ "res.license_ok": {
+  "ru": "Удостоверение: категория B, действует",
+  "uz_cyrl": "Гувоҳнома: B тоифа, амал қилади",
+  "uz_latn": "Guvohnoma: B toifa, amal qiladi"
+ },
+ "res.no_smell": {
+  "ru": "Водитель спокоен, ничего подозрительного",
+  "uz_cyrl": "Ҳайдовчи хотиржам, шубҳали нарса сезилмади",
+  "uz_latn": "Haydovchi xotirjam, shubhali narsa sezilmadi"
+ },
+ "res.reg_bad": {
+  "ru": "Техпаспорт от другой машины!",
+  "uz_cyrl": "Техпаспорт бошқа машинаники!",
+  "uz_latn": "Texpasport boshqa mashinaniki!"
+ },
+ "res.reg_ok": {
+  "ru": "Техпаспорт соответствует машине",
+  "uz_cyrl": "Техпаспорт машинага мос",
+  "uz_latn": "Texpasport mashinaga mos"
+ },
+ "res.smell": {
+  "ru": "Пахнет спиртным (это не доказательство — нужен алкотестер)",
+  "uz_cyrl": "Спиртли ичимлик ҳиди келяпти (бу далил эмас — алкотестер керак)",
+  "uz_latn": "Spirtli ichimlik hidi kelyapti (bu dalil emas — alkotester kerak)"
+ },
+ "res.sober": {
+  "ru": "Алкотестер: 0,00",
+  "uz_cyrl": "Алкотестер: 0,00",
+  "uz_latn": "Alkotester: 0,00"
+ },
+ "res.tint_bad": {
+  "ru": "Тауметр: светопропускание {0}% — ниже нормы",
+  "uz_cyrl": "Тауметр: ойна ўтказувчанлиги {0}% — меъёрдан паст",
+  "uz_latn": "Taumetr: oyna o‘tkazuvchanligi {0}% — me’yordan past"
+ },
+ "res.tint_ok": {
+  "ru": "Тауметр: стекло в норме",
+  "uz_cyrl": "Тауметр: ойна меъёрда",
+  "uz_latn": "Taumetr: oyna me’yorda"
+ },
+ "res.unpaid": {
+  "ru": "Неоплаченных штрафов: {0}",
+  "uz_cyrl": "Тўланмаган жарималар: {0} та",
+  "uz_latn": "To‘lanmagan jarimalar: {0} ta"
+ },
+ "res.wanted": {
+  "ru": "База: машина в розыске!",
+  "uz_cyrl": "База: машина қидирувда!",
+  "uz_latn": "Baza: mashina qidiruvda!"
+ },
+ "reward": {
+  "ru": "+{0}, опыт +{1}",
+  "uz_cyrl": "+{0}, тажриба +{1}",
+  "uz_latn": "+{0}, tajriba +{1}"
  },
  "safe.auto": {
   "ru": "Во время загрузки графический драйвер перестал отвечать. Игра сама переключилась на OpenGL (совместимость), снизила качество и перезапустилась. Вернуть можно в Настройки → Графика.",
@@ -709,10 +1139,30 @@
   "uz_cyrl": "Манбалар",
   "uz_latn": "Manbalar"
  },
+ "set.credits_game": {
+  "ru": "Авто Терговчи — игра о вымышленной Навкентской области. Город, люди, организации и названия машин вымышлены. Форма трассы — по данным OpenStreetMap (© участники OpenStreetMap, ODbL). Физика и графика — на основе проекта Автодром.",
+  "uz_cyrl": "Авто Терговчи — тўқима Навкент вилояти ҳақидаги ўйин. Шаҳар, одамлар, ташкилотлар ва машина номлари тўқима. Трасса шакли OpenStreetMap маълумотларидан (© OpenStreetMap ҳиссачилари, ODbL). Физика ва графика асоси — Автодром лойиҳаси.",
+  "uz_latn": "Avto Tergovchi — to‘qima Navkent viloyati haqidagi o‘yin. Shahar, odamlar, tashkilotlar va mashina nomlari to‘qima. Trassa shakli OpenStreetMap ma’lumotlaridan (© OpenStreetMap hissachilari, ODbL). Fizika va grafika asosi — Avtodrom loyihasi."
+ },
  "set.credits_text": {
   "ru": "3D-модель Gentra: «Daewoo_ Gentra», автор Doniyor 3D (sketchfab.com/doniyorgroup), лицензия CC BY 4.0 (creativecommons.org/licenses/by/4.0); изменена для игры. 3D-модель Gazelle NEXT: «[FREE] GAZelle Next - Pro», автор UralStrong_lybnineg (sketchfab.com/lybnineg), лицензия CC BY 4.0; изменена для игры. 3D-модель Onix: «chevrolet onix», автор uzb_rx7 (sketchfab.com/uzbek_supra), лицензия CC BY 4.0; изменена для игры. Текстуры и небо: Poly Haven (CC0). Шрифты: Inter, Montserrat (SIL OFL).",
   "uz_cyrl": "Gentra 3D модели: «Daewoo_ Gentra», муаллиф Doniyor 3D (sketchfab.com/doniyorgroup), CC BY 4.0 лицензияси (creativecommons.org/licenses/by/4.0); ўйин учун ўзгартирилган. Gazelle NEXT 3D модели: «[FREE] GAZelle Next - Pro», муаллиф UralStrong_lybnineg (sketchfab.com/lybnineg), CC BY 4.0; ўйин учун ўзгартирилган. Onix 3D модели: «chevrolet onix», муаллиф uzb_rx7 (sketchfab.com/uzbek_supra), CC BY 4.0; ўйин учун ўзгартирилган. Текстуралар ва осмон: Poly Haven (CC0). Шрифтлар: Inter, Montserrat (SIL OFL).",
   "uz_latn": "Gentra 3D modeli: «Daewoo_ Gentra», muallif Doniyor 3D (sketchfab.com/doniyorgroup), CC BY 4.0 litsenziyasi (creativecommons.org/licenses/by/4.0); o‘yin uchun o‘zgartirilgan. Gazelle NEXT 3D modeli: «[FREE] GAZelle Next - Pro», muallif UralStrong_lybnineg (sketchfab.com/lybnineg), CC BY 4.0; o‘yin uchun o‘zgartirilgan. Onix 3D modeli: «chevrolet onix», muallif uzb_rx7 (sketchfab.com/uzbek_supra), CC BY 4.0; o‘yin uchun o‘zgartirilgan. Teksturalar va osmon: Poly Haven (CC0). Shriftlar: Inter, Montserrat (SIL OFL)."
+ },
+ "set.d_few": {
+  "ru": "Мало",
+  "uz_cyrl": "Кам",
+  "uz_latn": "Kam"
+ },
+ "set.d_many": {
+  "ru": "Много",
+  "uz_cyrl": "Кўп",
+  "uz_latn": "Ko‘p"
+ },
+ "set.d_normal": {
+  "ru": "Средне",
+  "uz_cyrl": "Ўртача",
+  "uz_latn": "O‘rtacha"
  },
  "set.diagnostics": {
   "ru": "Если что-то не так",
@@ -779,6 +1229,11 @@
   "uz_cyrl": "Бинолар, машиналар ва безакларсиз — кучсиз телефонлар учун (кейинги ҳайдашдан)",
   "uz_latn": "Binolar, mashinalar va bezaklarsiz — kuchsiz telefonlar uchun (keyingi haydashdan)"
  },
+ "set.minimap": {
+  "ru": "Мини-карта",
+  "uz_cyrl": "Мини-харита",
+  "uz_latn": "Mini-xarita"
+ },
  "set.mirrors": {
   "ru": "Зеркала",
   "uz_cyrl": "Кўзгулар",
@@ -803,6 +1258,26 @@
   "ru": "Включите, если игра зависает. Приложение перезапустится",
   "uz_cyrl": "Ўйин қотиб қолса ёқинг. Илова қайта ишга тушади",
   "uz_latn": "O‘yin qotib qolsa yoqing. Ilova qayta ishga tushadi"
+ },
+ "set.patrol": {
+  "ru": "Патруль",
+  "uz_cyrl": "Патрул",
+  "uz_latn": "Patrul"
+ },
+ "set.patrol_keys": {
+  "ru": "Клавиши патруля",
+  "uz_cyrl": "Патрул тугмалари",
+  "uz_latn": "Patrul tugmalari"
+ },
+ "set.people_density": {
+  "ru": "Пешеходы",
+  "uz_cyrl": "Пиёдалар",
+  "uz_latn": "Piyodalar"
+ },
+ "set.people_density_desc": {
+  "ru": "Сколько людей на тротуарах",
+  "uz_cyrl": "Тротуарлардаги одамлар сони",
+  "uz_latn": "Trotuarlardagi odamlar soni"
  },
  "set.q0": {
   "ru": "Низкое",
@@ -919,6 +1394,16 @@
   "uz_cyrl": "Кейинги ҳайдашдан бошлаб",
   "uz_latn": "Keyingi haydashdan boshlab"
  },
+ "set.traffic_density": {
+  "ru": "Машины на улицах",
+  "uz_cyrl": "Кўчадаги машиналар",
+  "uz_latn": "Ko‘chadagi mashinalar"
+ },
+ "set.traffic_density_desc": {
+  "ru": "Мало — легче для телефона",
+  "uz_cyrl": "Кам — телефон учун енгилроқ",
+  "uz_latn": "Kam — telefon uchun yengilroq"
+ },
  "set.traffic_desc": {
   "ru": "По автодрому ездят и другие учебные машины: соблюдают правила и уступают вам",
   "uz_cyrl": "Автодромда бошқа ўқув машиналари ҳам юради: қоидага амал қилади ва сизга йўл беради",
@@ -1008,5 +1493,195 @@
   "ru": "Сдвиг руля вверх",
   "uz_cyrl": "Рулни тепага суриш",
   "uz_latn": "Rulni tepaga surish"
+ },
+ "shop.bought": {
+  "ru": "Куплено: {0}",
+  "uz_cyrl": "Сотиб олинди: {0}",
+  "uz_latn": "Sotib olindi: {0}"
+ },
+ "shop.buy": {
+  "ru": "Купить",
+  "uz_cyrl": "Сотиб олиш",
+  "uz_latn": "Sotib olish"
+ },
+ "shop.locked": {
+  "ru": "С звания {0}",
+  "uz_cyrl": "{0} унвонидан",
+  "uz_latn": "{0} unvonidan"
+ },
+ "shop.owned": {
+  "ru": "Есть",
+  "uz_cyrl": "Бор",
+  "uz_latn": "Bor"
+ },
+ "shop.title": {
+  "ru": "Снаряжение",
+  "uz_cyrl": "Асбоблар",
+  "uz_latn": "Asboblar"
+ },
+ "stop.bribe_accept": {
+  "ru": "Взять",
+  "uz_cyrl": "Олиш",
+  "uz_latn": "Olish"
+ },
+ "stop.bribe_refuse": {
+  "ru": "Отказаться",
+  "uz_cyrl": "Рад этиш",
+  "uz_latn": "Rad etish"
+ },
+ "stop.busy": {
+  "ru": "Завершите предыдущую остановку",
+  "uz_cyrl": "Аввалги тўхтатишни тугатинг",
+  "uz_latn": "Avvalgi to‘xtatishni tugating"
+ },
+ "stop.charges": {
+  "ru": "Нарушения для протокола",
+  "uz_cyrl": "Баённомага киритиладиган бузилишлар",
+  "uz_latn": "Bayonnomaga kiritiladigan buzilishlar"
+ },
+ "stop.checks": {
+  "ru": "Проверки",
+  "uz_cyrl": "Текширувлар",
+  "uz_latn": "Tekshiruvlar"
+ },
+ "stop.driver": {
+  "ru": "Водитель: {0}, {1} г. р.",
+  "uz_cyrl": "Ҳайдовчи: {0}, {1}-йилда туғилган",
+  "uz_latn": "Haydovchi: {0}, {1}-yilda tug‘ilgan"
+ },
+ "stop.missed": {
+  "ru": "Упущено: {0}. Дисциплина −5",
+  "uz_cyrl": "Эътиборсиз қолди: {0}. Интизом −5",
+  "uz_latn": "E’tiborsiz qoldi: {0}. Intizom −5"
+ },
+ "stop.nobody": {
+  "ru": "Впереди нет машины",
+  "uz_cyrl": "Олдингизда машина йўқ",
+  "uz_latn": "Oldingizda mashina yo‘q"
+ },
+ "stop.pick": {
+  "ru": "Отметьте нарушение для протокола",
+  "uz_cyrl": "Баённома учун бузилишни белгиланг",
+  "uz_latn": "Bayonnoma uchun buzilishni belgilang"
+ },
+ "stop.protocol": {
+  "ru": "Протокол",
+  "uz_cyrl": "Баённома",
+  "uz_latn": "Bayonnoma"
+ },
+ "stop.pulling": {
+  "ru": "{0} останавливается у обочины",
+  "uz_cyrl": "{0} йўл четига тўхтамоқда",
+  "uz_latn": "{0} yo‘l chetiga to‘xtamoqda"
+ },
+ "stop.release": {
+  "ru": "Отпустить",
+  "uz_cyrl": "Қўйиб юбориш",
+  "uz_latn": "Qo‘yib yuborish"
+ },
+ "stop.stopped": {
+  "ru": "Машина остановилась. Выйдите и поговорите с водителем",
+  "uz_cyrl": "Машина тўхтади. Тушиб, ҳайдовчи билан гаплашинг",
+  "uz_latn": "Mashina to‘xtadi. Tushib, haydovchi bilan gaplashing"
+ },
+ "stop.too_soft": {
+  "ru": "Серьёзное нарушение осталось без ответа. Дисциплина −5",
+  "uz_cyrl": "Жиддий бузилиш жавобсиз қолди. Интизом −5",
+  "uz_latn": "Jiddiy buzilish javobsiz qoldi. Intizom −5"
+ },
+ "stop.unfounded": {
+  "ru": "Обвинение без доказательства: {0}. Дисциплина −15",
+  "uz_cyrl": "Далилсиз айблов: {0}. Интизом −15",
+  "uz_latn": "Dalilsiz ayblov: {0}. Intizom −15"
+ },
+ "stop.warning": {
+  "ru": "Предупреждение",
+  "uz_cyrl": "Огоҳлантириш",
+  "uz_latn": "Ogohlantirish"
+ },
+ "tool.alko": {
+  "ru": "Алкотестер",
+  "uz_cyrl": "Алкотестер",
+  "uz_latn": "Alkotester"
+ },
+ "tool.alko.d": {
+  "ru": "Выявление опьянения — доказательство",
+  "uz_cyrl": "Мастликни аниқлаш — далил",
+  "uz_latn": "Mastlikni aniqlash — dalil"
+ },
+ "tool.bodycam": {
+  "ru": "Бодикамера",
+  "uz_cyrl": "Боди-камера",
+  "uz_latn": "Bodi-kamera"
+ },
+ "tool.bodycam.d": {
+  "ru": "Защита от жалоб, сильное доказательство",
+  "uz_cyrl": "Шикоятдан ҳимоя, кучли далил",
+  "uz_latn": "Shikoyatdan himoya, kuchli dalil"
+ },
+ "tool.fonar": {
+  "ru": "Фонарь",
+  "uz_cyrl": "Фонар",
+  "uz_latn": "Fonar"
+ },
+ "tool.fonar.d": {
+  "ru": "Ночной поиск, салон",
+  "uz_cyrl": "Тунги қидирув, салон",
+  "uz_latn": "Tungi qidiruv, salon"
+ },
+ "tool.planshet": {
+  "ru": "Планшет",
+  "uz_cyrl": "Планшет",
+  "uz_latn": "Planshet"
+ },
+ "tool.planshet.d": {
+  "ru": "База, протокол, карта",
+  "uz_cyrl": "База, баённома, харита",
+  "uz_latn": "Baza, bayonnoma, xarita"
+ },
+ "tool.radar": {
+  "ru": "Радар",
+  "uz_cyrl": "Радар",
+  "uz_latn": "Radar"
+ },
+ "tool.radar.d": {
+  "ru": "Замер скорости, 320 м, стоя",
+  "uz_cyrl": "Тезликни ўлчаш, 320 м, тўхтаб туриб",
+  "uz_latn": "Tezlikni o‘lchash, 320 m, to‘xtab turib"
+ },
+ "tool.radar2": {
+  "ru": "Радар II",
+  "uz_cyrl": "Радар II",
+  "uz_latn": "Radar II"
+ },
+ "tool.radar2.d": {
+  "ru": "620 м, измеряет и в движении",
+  "uz_cyrl": "620 м, ҳаракатда ҳам ўлчайди",
+  "uz_latn": "620 m, harakatda ham o‘lchaydi"
+ },
+ "tool.taumetr": {
+  "ru": "Тауметр",
+  "uz_cyrl": "Тауметр",
+  "uz_latn": "Taumetr"
+ },
+ "tool.taumetr.d": {
+  "ru": "Замер тонировки",
+  "uz_cyrl": "Ойна қорайтирилишини ўлчаш",
+  "uz_latn": "Oyna qoraytirilishini o‘lchash"
+ },
+ "where.navkent": {
+  "ru": "Навкент, Старый город",
+  "uz_cyrl": "Навкент, Эски шаҳар",
+  "uz_latn": "Navkent, Eski shahar"
+ },
+ "where.post": {
+  "ru": "Пост ДПС, Толзорская дорога",
+  "uz_cyrl": "ЙПХ пости, Толзор йўли",
+  "uz_latn": "YPX posti, Tolzor yo‘li"
+ },
+ "where.tolzor": {
+  "ru": "Городок Толзор",
+  "uz_cyrl": "Толзор шаҳарчаси",
+  "uz_latn": "Tolzor shaharchasi"
  }
 }

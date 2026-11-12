@@ -13,11 +13,13 @@ var city_id := "region"
 ## Where the shift starts: "navkent" (the old town), "post" (the YPX post on
 ## the Tolzor road), "tolzor" (the small town at its end).
 var start_at := "navkent"
+
 ## Car preset forced from the command line (automated checks); "" = settings.
 var car_override := ""
 
 
 func _ready() -> void:
+	start_at = str(Settings.get_value("start_at"))
 	# Automated checks open the patrol directly:  -- --car=cobalt_at --mode=free
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--mode="):

@@ -85,6 +85,8 @@ var _log_t := 0.0
 var radars: Array = []
 ## Somebody on foot the cars must not run over (the player out of the car).
 var walker: Node3D
+## People crossing the road now (PedestrianSystem): the cars stop for them.
+var walkers: PackedVector2Array = []
 var _plates: Array = []
 var _plate_tex: Texture2D
 var _plate_cols := 4
@@ -110,6 +112,7 @@ func setup(p_net: RoadNetwork, p_signals: SignalController, p_player: Car, p_cam
 	target_count = [16, 26, 34][clampi(quality, 0, 2)]
 	if mobile:
 		target_count = [10, 14, 18][clampi(quality, 0, 2)]
+	target_count = roundi(target_count * [0.6, 1.0, 1.35][clampi(int(Settings.get_value("traffic_density")), 0, 2)])
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--traffic="):
 			target_count = int(arg.substr(10))
@@ -517,11 +520,13 @@ func _drive(i: int, car: Dictionary, dt: float) -> void:
 				if v < 0.3:
 					car["wait"] = float(car["wait"]) + dt
 	# Intelligent-driver acceleration.
-	var a := A_MAX * (1.0 - pow(v / maxf(v0, 0.5), 4.0))
+	# A runaway floors it.
+	var a_max := A_MAX * (2.0 if mode == "flee" else 1.0)
+	var a := a_max * (1.0 - pow(v / maxf(v0, 0.5), 4.0))
 	if gap < INF:
-		var s_star := GAP_MIN + v * HEADWAY + v * (v - lead_v) / (2.0 * sqrt(A_MAX * B_COMF))
-		a -= A_MAX * pow(maxf(s_star, 0.0) / maxf(gap, 0.05), 2.0)
-	a = clampf(a, -B_MAX, A_MAX)
+		var s_star := GAP_MIN + v * HEADWAY + v * (v - lead_v) / (2.0 * sqrt(a_max * B_COMF))
+		a -= a_max * pow(maxf(s_star, 0.0) / maxf(gap, 0.05), 2.0)
+	a = clampf(a, -B_MAX, a_max)
 	v = maxf(v + a * dt, 0.0)
 	if gap < 0.3:
 		v = 0.0
@@ -599,18 +604,24 @@ func _radar_ahead(car: Dictionary) -> bool:
 
 ## Gap (m) to the player on foot if in this car's way, else INF.
 func _walker_gap(car: Dictionary) -> float:
-	if walker == null or not walker.is_inside_tree():
-		return INF
 	var pos := _path_point(car, 0.0)
-	var wp := Vector2(walker.global_position.x, walker.global_position.z)
-	if pos.distance_squared_to(wp) > 40.0 * 40.0:
+	var near := PackedVector2Array()
+	if walker != null and walker.is_inside_tree():
+		var wp := Vector2(walker.global_position.x, walker.global_position.z)
+		if pos.distance_squared_to(wp) < 40.0 * 40.0:
+			near.append(wp)
+	for wp in walkers:
+		if pos.distance_squared_to(wp) < 30.0 * 30.0:
+			near.append(wp)
+	if near.is_empty():
 		return INF
 	var half_len: float = car["half_len"]
 	var d := 0.0
-	while d < 30.0:
+	while d < 26.0:
 		var q := _path_point(car, half_len + d)
-		if q.distance_squared_to(wp) < 1.6 * 1.6:
-			return maxf(d - 2.0, -0.5)
+		for wp in near:
+			if q.distance_squared_to(wp) < 1.8 * 1.8:
+				return maxf(d - 2.5, -0.5)
 		d += 1.5
 	return INF
 
@@ -1001,7 +1012,7 @@ func info(i: int) -> Dictionary:
 	var node: Node3D = car["node"]
 	return {"plate": str(car.get("plate", "")), "kind": str(MODELS[int(car.get("model", 0))][5]),
 			"model": str(MODELS[int(car.get("model", 0))][0]),
-			"colour": COLOUR_NAMES[int(car.get("colour", 0))], "kmh": float(car["v"]) * 3.6, "limit": limit,
+			"colour": Loc.t("col.%d" % int(car.get("colour", 0))), "kmh": float(car["v"]) * 3.6, "limit": limit,
 			"pos": node.global_position, "uid": int(car.get("uid", 0)), "mode": str(car.get("mode", "drive")),
 			"edge": int(lane["edge"]), "index": i}
 

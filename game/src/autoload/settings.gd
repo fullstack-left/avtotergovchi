@@ -62,6 +62,12 @@ const DEFAULTS := {
 	"weather": "day", # day | evening | night | rain (EnvironmentSetup.LOOKS, Weather)
 	"traffic": false,
 	"traffic_count": 2,
+	# The patrol: how busy the roads and the sidewalks are (0 few, 1 normal,
+	# 2 many), where the shift starts (Session.start_at), the minimap.
+	"traffic_density": 1,
+	"people_density": 1,
+	"start_at": "navkent",
+	"minimap": true,
 	# Computers: full screen without a window frame (F11 / Alt+Enter toggle it).
 	"fullscreen": true,
 	# The player picked the quality in Settings: it is then never lowered

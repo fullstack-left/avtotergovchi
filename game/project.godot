@@ -33,6 +33,7 @@ Settings="*res://src/autoload/settings.gd"
 Loc="*res://src/autoload/loc.gd"
 Loading="*res://src/autoload/loading_screen.gd"
 Session="*res://src/autoload/session.gd"
+Profile="*res://src/autoload/profile.gd"
 DebugShots="*res://src/autoload/debug_shots.gd"
 
 [debug]

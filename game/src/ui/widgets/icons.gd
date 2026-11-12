@@ -201,6 +201,37 @@ static func draw(ci: CanvasItem, icon: String, c: Vector2, s: float, color: Colo
 				var corner := c + q * s * 0.85
 				ci.draw_line(corner, corner - Vector2(q.x, 0) * s * 0.35, color, s * 0.12, true)
 				ci.draw_line(corner, corner - Vector2(0, q.y) * s * 0.35, color, s * 0.12, true)
+		"radar":
+			# A radar gun: a barrel, a grip, waves going out.
+			ci.draw_rect(Rect2(c + Vector2(-s * 0.85, -s * 0.42), Vector2(s * 0.95, s * 0.45)), color)
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.55, s * 0.0), c + Vector2(-s * 0.2, s * 0.0),
+					c + Vector2(-s * 0.35, s * 0.85), c + Vector2(-s * 0.7, s * 0.85)]), color)
+			for k in 3:
+				ci.draw_arc(c + Vector2(s * 0.05, -s * 0.2), s * (0.35 + k * 0.28), -0.7, 0.7, 10, color, s * 0.1, true)
+		"baton":
+			# The traffic baton, striped, held up.
+			var a0 := c + Vector2(-s * 0.55, s * 0.75)
+			var a1 := c + Vector2(s * 0.55, -s * 0.75)
+			ci.draw_line(a0, a1, color, s * 0.3, true)
+			for k in 3:
+				var t := 0.2 + k * 0.28
+				var q := a0.lerp(a1, t)
+				var d := (a1 - a0).normalized() * s * 0.09
+				ci.draw_line(q - d, q + d, Color(0.85, 0.15, 0.15), s * 0.32, true)
+		"door":
+			# A person stepping out, an arrow.
+			ci.draw_circle(c + Vector2(-s * 0.3, -s * 0.62), s * 0.2, color)
+			ci.draw_line(c + Vector2(-s * 0.3, -s * 0.38), c + Vector2(-s * 0.3, s * 0.25), color, s * 0.2, true)
+			ci.draw_line(c + Vector2(-s * 0.3, s * 0.2), c + Vector2(-s * 0.6, s * 0.85), color, s * 0.16, true)
+			ci.draw_line(c + Vector2(-s * 0.3, s * 0.2), c + Vector2(0.0, s * 0.85), color, s * 0.16, true)
+			ci.draw_line(c + Vector2(s * 0.15, -s * 0.05), c + Vector2(s * 0.85, -s * 0.05), color, s * 0.14, true)
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(s * 0.95, -s * 0.05), c + Vector2(s * 0.62, -s * 0.32),
+					c + Vector2(s * 0.62, s * 0.22)]), color)
+		"docs":
+			ci.draw_rect(Rect2(c + Vector2(-s * 0.6, -s * 0.85), Vector2(s * 1.2, s * 1.7)), color, false, s * 0.14)
+			for k in 4:
+				var y := -s * 0.45 + k * s * 0.32
+				ci.draw_line(c + Vector2(-s * 0.35, y), c + Vector2(s * 0.35, y), color, s * 0.1, true)
 		_:
 			_letter(ci, icon, c, s, color)
 

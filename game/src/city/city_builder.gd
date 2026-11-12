@@ -42,6 +42,10 @@ var washed := {}
 ## Parked cars: {p: Vector2, dir: Vector2}.
 var parked: Array = []
 var _rural_signs: Array = []
+## Where people walk: the middle of each block's sidewalk (closed loops),
+## and the crosswalks between them {a, b (ends on the sidewalks), node, edge}.
+var walk_loops: Array[PackedVector2Array] = []
+var crossings: Array = []
 var _rng := RandomNumberGenerator.new()
 var _mat := {}
 var _sts := {} # Vector2i -> {material key: SurfaceTool}
@@ -345,6 +349,9 @@ func _build_markings() -> void:
 					xb = L - 1.5
 				continue
 			# Zebra: bars along the road, 0.5 m wide, 0.5 m apart, 4 m long.
+			var reach := h + KERB_TOP + float(spec["ariq"]) + 1.0
+			var cm := base + into * 2.6
+			crossings.append({"a": cm - n * reach, "b": cm + n * reach, "node": nid, "edge": int(e["id"])})
 			var w0 := -h + 0.5
 			while w0 < h - 0.4:
 				var c0 := base + into * 0.6 + n * (w0 + 0.25)
@@ -501,6 +508,11 @@ func _build_blocks() -> void:
 		var o1 := offset_loop(P, d1)
 		var o2 := offset_loop(P, d2)
 		var o3 := offset_loop(P, d3)
+		if not outer:
+			var dm := PackedFloat32Array()
+			for i in nv:
+				dm.append((d2[i] + d3[i]) * 0.5)
+			walk_loops.append(offset_loop(P, dm))
 		var landmark := "" if outer else _landmark_in(P)
 		for i in nv:
 			var j := (i + 1) % nv

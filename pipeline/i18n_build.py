@@ -60,11 +60,23 @@ GAME: dict[str, tuple[str, str, str]] = {
 }
 
 
+def _typography(s: str) -> str:
+    """o' / g' -> o‘ / g‘, other apostrophes -> ’ (as Loc.uz_typography)."""
+    for a, b in (("o'", "o‘"), ("O'", "O‘"), ("g'", "g‘"), ("G'", "G‘")):
+        s = s.replace(a, b)
+    return s.replace("'", "’")
+
+
 def main() -> None:
     base = json.loads(BASE.read_text(encoding="utf-8"))
     out = {k: v for k, v in base.items() if k.startswith(KEEP_PREFIXES)}
     for k, (lat, cyr, ru) in GAME.items():
         out[k] = {"uz_latn": lat, "uz_cyrl": cyr, "ru": ru}
+    import sys
+    sys.path.insert(0, str(ROOT / "pipeline"))
+    from i18n_patrol import PATROL
+    for k, (lat, cyr, ru) in PATROL.items():
+        out[k] = {"uz_latn": _typography(lat), "uz_cyrl": cyr, "ru": ru}
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(out, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8")
     print(f"wrote {OUT}: {len(out)} keys")

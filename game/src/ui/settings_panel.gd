@@ -9,7 +9,7 @@ signal closed
 
 const TABS := [
 	["general", "set.general", "gear"],
-	["avtodrom", "set.avtodrom", "flag"],
+	["avtodrom", "set.patrol", "beacon"],
 	["controls", "set.controls", "wheel"],
 	["graphics", "set.graphics", "lights"],
 	["sound", "set.sound", "sound"],
@@ -280,18 +280,15 @@ func _build_general() -> void:
 	_row("set.reset_title", reset, "set.reset_desc")
 
 
+## The patrol: the weather, how busy the roads and sidewalks are, the map.
 func _build_avtodrom() -> void:
-	var on := bool(Settings.get_value("traffic"))
-	var head := _row("set.traffic", _toggle("traffic", true), "set.traffic_desc")
-	head.add_theme_stylebox_override("panel", UITheme.box(Color(UITheme.GO.r, UITheme.GO.g, UITheme.GO.b,
-			0.1 if on else 0.045), 16, 1 if on else 0, UITheme.GO, 20))
-	if on:
-		_row("set.traffic_count", _segmented("traffic_count", [[1, "1"], [2, "2"], [3, "3"], [4, "4"]]),
-				"set.traffic_count_desc")
 	_row("set.weather", _segmented("weather", [["day", Loc.t("set.w_day")], ["evening", Loc.t("set.w_evening")],
 			["night", Loc.t("set.w_night")], ["rain", Loc.t("set.w_rain")]]), "set.weather_desc")
-	_row("set.route", _toggle("show_route"), "set.route_desc")
-	_row("set.hints", _toggle("show_hints"))
+	var dens := [[0, Loc.t("set.d_few")], [1, Loc.t("set.d_normal")], [2, Loc.t("set.d_many")]]
+	_row("set.traffic_density", _segmented("traffic_density", dens), "set.traffic_density_desc")
+	_row("set.people_density", _segmented("people_density", dens), "set.people_density_desc")
+	_row("set.minimap", _toggle("minimap"))
+	_row("set.patrol_keys", Control.new(), "keys.patrol")
 
 
 func _build_controls() -> void:
@@ -361,25 +358,23 @@ func _build_about() -> void:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 22)
 	card.add_child(h)
-	var mark := TextureRect.new()
-	mark.texture = load("res://assets/ui/brand_mark.png")
+	var mark := Control.new()
 	mark.custom_minimum_size = Vector2(96, 96)
-	mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	mark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	mark.draw.connect(func() -> void: Icons.draw(mark, "beacon", Vector2(48, 48), 40.0, UITheme.CAUTION))
 	h.add_child(mark)
 	var tv := VBoxContainer.new()
 	tv.alignment = BoxContainer.ALIGNMENT_CENTER
 	tv.add_theme_constant_override("separation", 2)
 	h.add_child(tv)
 	var name_l := Label.new()
-	name_l.text = "AvtoSmart Avtodrom"
+	name_l.text = Loc.t("app.title")
 	name_l.add_theme_font_override("font", load("res://assets/fonts/Montserrat-ExtraBold.ttf"))
 	name_l.add_theme_font_size_override("font_size", 30)
 	name_l.add_theme_color_override("font_color", UITheme.TEXT)
 	tv.add_child(name_l)
 	tv.add_child(UITheme.label(Loc.t("app.tagline"), 18, Color(0.73, 0.97, 0.82)))
 	var ver := str(ProjectSettings.get_setting("application/config/version", "1.0"))
-	tv.add_child(UITheme.label(Loc.t("set.version", [ver]) + "  ·  avtotestu.uz", 16, UITheme.TEXT_DIM))
+	tv.add_child(UITheme.label(Loc.t("set.version", [ver]), 16, UITheme.TEXT_DIM))
 	_list.add_child(card)
 	var copy := UITheme.button(Loc.t("load.copy_log"), 19, 56)
 	copy.custom_minimum_size.x = 260
@@ -388,7 +383,7 @@ func _build_about() -> void:
 		copy.text = Loc.t("load.copied"))
 	_row("set.diagnostics", copy, "set.diagnostics_desc")
 	_section("set.credits")
-	var credits := UITheme.label(Loc.t("set.credits_text"), 16, UITheme.TEXT_DIM)
+	var credits := UITheme.label(Loc.t("set.credits_game"), 16, UITheme.TEXT_DIM)
 	credits.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	credits.custom_minimum_size = Vector2(200, 0)
 	_list.add_child(credits)

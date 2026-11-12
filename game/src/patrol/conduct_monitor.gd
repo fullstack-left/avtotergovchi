@@ -95,6 +95,13 @@ func _ready_for(kind: String) -> bool:
 	return float(_cool.get(kind, 0.0)) <= 0.0
 
 
+## A penalty from outside the driving (a stop judged wrong, a camera).
+func penalize(kind: String, text: String, points: int) -> void:
+	discipline = maxi(0, discipline - points)
+	offence.emit(kind, text, points)
+	discipline_changed.emit(discipline)
+
+
 func _punish(kind: String, text: String, points: int) -> void:
 	_cool[kind] = COOLDOWN
 	discipline = maxi(0, discipline - points)

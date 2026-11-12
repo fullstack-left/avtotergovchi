@@ -18,6 +18,8 @@ var traffic: TrafficSystem
 var pause_menu: PauseMenu
 var mirrors: MirrorViews
 var conduct: ConductMonitor
+var peds: PedestrianSystem
+var director: PatrolDirector
 var quality := 1
 var _crank_t := -1.0
 const CRANK_MAX_S := 2.5
@@ -81,6 +83,9 @@ func _ready() -> void:
 	add_child(traffic)
 	traffic.setup(net, city.signals, car, rig.camera, quality)
 	traffic.radars = city.radars
+	peds = PedestrianSystem.new()
+	add_child(peds)
+	peds.setup(city, traffic, rig.camera, car, quality)
 
 	Loading.stage("hud")
 	hud = PatrolHud.new()
@@ -110,6 +115,10 @@ func _ready() -> void:
 	add_child(mirrors)
 	mirrors.setup(car, hud.root, quality, sun, rig.camera)
 	mirrors.hide_exterior_in_cockpit(rig)
+
+	director = PatrolDirector.new()
+	add_child(director)
+	director.setup(self)
 
 	pause_menu = PauseMenu.new()
 	add_child(pause_menu)
@@ -263,7 +272,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	match k.keycode:
 		KEY_F:
 			toggle_beacon()
-		KEY_G:
+		KEY_Z:
 			toggle_siren()
 
 
@@ -352,6 +361,12 @@ func _physics_process(delta: float) -> void:
 			car.starter = false
 			_crank_t = -1.0
 	controls.car_speed = car.get_forward_speed()
+	if director and director.on_foot:
+		# Out of the car: it stands on the handbrake, the keys walk.
+		car.throttle = 0.0
+		car.brake = 0.3
+		car.steering_wheel = 0.0
+		return
 	if _drive_ahead > 0.0:
 		_drive_ahead -= delta
 		car.throttle = 0.35
