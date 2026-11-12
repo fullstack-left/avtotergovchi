@@ -1,0 +1,769 @@
+class_name CityBuilder
+extends Node3D
+## Builds the town from its RoadNetwork at load time: carriageways and
+## junctions, road paint, kerbs, ariqs and sidewalks, the yards, every
+## building (BlockBuilder), street trees, street lamps, traffic signals and
+## priority signs, the river, the far town on the horizon, and the collision.
+##
+## Draw calls are the budget on a phone (see docs/09-texnik-reja.md), so the
+## geometry is merged into one mesh per material per CHUNK x CHUNK square:
+## a chunk costs about ten draws (asphalt, paint, kerb, sidewalk, water,
+## yards, buildings, lamp posts, trees) and is culled as a whole.
+
+const CHUNK := 160.0
+const KERB_H := 0.15
+const KERB_TOP := 0.3 # width of the kerb stone's top
+const GROUND_Y := -0.04
+const PAINT_Y := 0.006
+const LAMP_SPACING := 34.0
+const LAMP_H := 8.6
+const LAMP_REACH := 1.9
+const WATER_Y := -1.1
+const ARIQ_WATER_Y := -0.025
+const WALK_COL := Color(0.8, 0.77, 0.73)
+const WATER_COL := Color(0.07, 0.12, 0.12)
+const RIVER_BED := -1.8
+## Physics layers (as the avtodrom's: 1 = ground the wheels ride on,
+## 4 = obstacles).
+const LAYER_GROUND := 1
+const LAYER_OBSTACLE := 4
+
+var net: RoadNetwork
+var signals: SignalController
+var quality := 1
+var lite := false
+## Street lamp heads for the night look: [Vector3 head, Vector2 arm direction].
+var lamp_heads: Array = []
+var _rng := RandomNumberGenerator.new()
+var _mat := {}
+var _sts := {} # Vector2i -> {material key: SurfaceTool}
+var _faces := {} # Vector2i -> PackedVector3Array (collision triangles)
+var _trees := {}
+var _stats := {}
+
+
+func build(p_net: RoadNetwork, p_quality: int, p_lite: bool) -> void:
+	net = p_net
+	quality = p_quality
+	lite = p_lite
+	name = "CityBuilder"
+	_rng.seed = 20261112
+	for k in TreeKit.KINDS:
+		_trees[k] = []
+	var t0 := Time.get_ticks_msec()
+	_make_materials()
+	_build_ground()
+	_build_roads()
+	_build_markings()
+	_build_blocks()
+	_build_far_town()
+	_commit()
+	_build_signals()
+	_build_signs()
+	var tree_range := 260.0 if quality >= 2 else (190.0 if quality >= 1 else 140.0)
+	var tree_root := Node3D.new()
+	tree_root.name = "Trees"
+	add_child(tree_root)
+	# Trees in cells of two chunks a side: fewer, larger MultiMeshes (draws).
+	TreeKit.plant(tree_root, _trees, quality, func(p: Vector2) -> Vector2i:
+		return Vector2i(floori(p.x / (CHUNK * 2.0)), floori(p.y / (CHUNK * 2.0))), tree_range, 99)
+	print("CITY built %s in %d ms: %d blocks, %d chunks" % [net.name, Time.get_ticks_msec() - t0,
+			net.blocks.size(), _sts.size()])
+
+
+static func chunk_of(p: Vector2) -> Vector2i:
+	return Vector2i(floori(p.x / CHUNK), floori(p.y / CHUNK))
+
+
+func _st(p: Vector2, key: String) -> SurfaceTool:
+	var ck := chunk_of(p)
+	if not _sts.has(ck):
+		_sts[ck] = {}
+	var d: Dictionary = _sts[ck]
+	if not d.has(key):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		d[key] = st
+	return d[key]
+
+
+func _collide(p: Vector2, tris: PackedVector3Array) -> void:
+	var ck := chunk_of(p)
+	if not _faces.has(ck):
+		_faces[ck] = PackedVector3Array()
+	(_faces[ck] as PackedVector3Array).append_array(tris)
+
+
+# ------------------------------------------------------------------ materials
+func _ground_material(dir: String, tint: Color, normal_strength: float, macro: float) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shaders/ground.gdshader")
+	m.set_shader_parameter("albedo_tex", load("res://assets/textures/%s/albedo.jpg" % dir))
+	m.set_shader_parameter("normal_tex", load("res://assets/textures/%s/normal.jpg" % dir))
+	m.set_shader_parameter("arm_tex", load("res://assets/textures/%s/arm.jpg" % dir))
+	m.set_shader_parameter("tint", tint)
+	m.set_shader_parameter("normal_strength", normal_strength)
+	m.set_shader_parameter("macro_strength", macro)
+	return m
+
+
+func _grass_material(lush: Color, dry: Color, detail: float) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shaders/grass.gdshader")
+	m.set_shader_parameter("albedo_tex", load("res://assets/textures/grass/albedo.jpg"))
+	m.set_shader_parameter("normal_tex", load("res://assets/textures/grass/normal.jpg"))
+	m.set_shader_parameter("lush", lush)
+	m.set_shader_parameter("dry", dry)
+	m.set_shader_parameter("detail", detail)
+	return m
+
+
+func _make_materials() -> void:
+	_mat["asphalt"] = _ground_material("asphalt", Color(0.66, 0.67, 0.7), 0.8, 0.34)
+	# Kerb stones and sidewalk slabs (WALK_COL darkens these to the slabs).
+	_mat["pave"] = _ground_material("concrete", Color(1.22, 1.21, 1.18), 0.55, 0.16)
+	_mat["stone"] = _ground_material("concrete", Color(0.8, 0.76, 0.7), 0.7, 0.3)
+	_mat["yard"] = _grass_material(Color(0.42, 0.42, 0.26), Color(0.56, 0.5, 0.36), 0.55)
+	_mat["grass"] = _grass_material(Color(0.29, 0.44, 0.17), Color(0.47, 0.5, 0.26), 0.5)
+	_mat["field"] = _grass_material(Color(0.4, 0.44, 0.24), Color(0.58, 0.54, 0.34), 0.45)
+	var paint := ShaderMaterial.new()
+	paint.shader = load("res://assets/shaders/marking.gdshader")
+	paint.set_shader_parameter("wear_tex", load("res://assets/textures/asphalt/albedo.jpg"))
+	paint.set_shader_parameter("wear", 0.3)
+	_mat["paint"] = paint
+	var water := StandardMaterial3D.new()
+	water.albedo_color = Color(0.1, 0.17, 0.16)
+	water.roughness = 0.06
+	water.metallic_specular = 0.9
+	_mat["water"] = water
+	var facade := ShaderMaterial.new()
+	facade.shader = load("res://assets/shaders/city_facade.gdshader")
+	facade.set_shader_parameter("night_lights", 1.0 if EnvironmentSetup.weather() == "night" else 0.0)
+	_mat["facade"] = facade
+	var metal := StandardMaterial3D.new()
+	metal.albedo_color = Color(0.46, 0.48, 0.5)
+	metal.roughness = 0.45
+	metal.metallic = 0.55
+	metal.vertex_color_use_as_albedo = true
+	_mat["metal"] = metal
+
+
+# ------------------------------------------------------------------ ground
+func _build_ground() -> void:
+	var area := net.bounds.grow(900.0)
+	var x0: float = float(net.river.get("x0", INF))
+	var x1: float = float(net.river.get("x1", INF))
+	var parts: Array[Rect2] = []
+	if x0 < area.end.x:
+		parts.append(Rect2(area.position, Vector2(x0 - area.position.x, area.size.y)))
+		parts.append(Rect2(Vector2(x1, area.position.y), Vector2(area.end.x - x1, area.size.y)))
+	else:
+		parts.append(area)
+	# One big ground mesh outside the chunks (always in view anyway).
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for r in parts:
+		_rect_poly(st, r, GROUND_Y)
+	_add_mesh(st, "Ground", _mat["field"], false, 0.0)
+	var body := StaticBody3D.new()
+	body.name = "GroundBody"
+	body.collision_layer = LAYER_GROUND
+	body.collision_mask = 0
+	add_child(body)
+	for r in parts:
+		var cs := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(r.size.x, 2.0, r.size.y)
+		cs.shape = box
+		cs.position = Vector3(r.get_center().x, -1.0, r.get_center().y)
+		body.add_child(cs)
+	if x0 < area.end.x:
+		# The river: water, stone embankments, a bed to land on.
+		var ws := SurfaceTool.new()
+		ws.begin(Mesh.PRIMITIVE_TRIANGLES)
+		_rect_poly(ws, Rect2(Vector2(x0, area.position.y), Vector2(x1 - x0, area.size.y)), WATER_Y)
+		_add_mesh(ws, "River", _mat["water"], false, 0.0)
+		var es := SurfaceTool.new()
+		es.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for side in [[x0, 1.0], [x1, -1.0]]:
+			var x: float = side[0]
+			var n := Vector3(float(side[1]), 0, 0)
+			var za := area.position.y
+			var zb := area.end.y
+			MeshUtil.tri(es, Vector3(x, GROUND_Y, za), Vector3(x, GROUND_Y, zb), Vector3(x, RIVER_BED, zb), n, 2.0)
+			MeshUtil.tri(es, Vector3(x, GROUND_Y, za), Vector3(x, RIVER_BED, zb), Vector3(x, RIVER_BED, za), n, 2.0)
+		_add_mesh(es, "Embankment", _mat["stone"], false, 0.0)
+		var cs := CollisionShape3D.new()
+		var bed := BoxShape3D.new()
+		bed.size = Vector3(x1 - x0, 1.0, area.size.y)
+		cs.shape = bed
+		cs.position = Vector3((x0 + x1) * 0.5, RIVER_BED - 0.5, area.get_center().y)
+		body.add_child(cs)
+
+
+func _rect_poly(st: SurfaceTool, r: Rect2, y: float) -> void:
+	var a := Vector3(r.position.x, y, r.position.y)
+	var b := Vector3(r.end.x, y, r.position.y)
+	var c := Vector3(r.end.x, y, r.end.y)
+	var d := Vector3(r.position.x, y, r.end.y)
+	MeshUtil.tri(st, a, b, c, Vector3.UP, 4.0)
+	MeshUtil.tri(st, a, c, d, Vector3.UP, 4.0)
+
+
+func _add_mesh(st: SurfaceTool, node_name: String, mat: Material, shadows: bool, range_end: float) -> MeshInstance3D:
+	st.index()
+	var mi := MeshInstance3D.new()
+	mi.name = node_name
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows \
+			else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if range_end > 0.0:
+		mi.visibility_range_end = range_end
+		mi.visibility_range_end_margin = 20.0
+	add_child(mi)
+	return mi
+
+
+# ------------------------------------------------------------------ roads
+func _build_roads() -> void:
+	for e in net.edges:
+		var d: Vector2 = e["dir"]
+		var n := Vector2(-d.y, d.x)
+		var h: float = e["half"]
+		var a: Vector2 = e["pa"] + d * float(e["s_a"])
+		var b: Vector2 = e["pb"] - d * float(e["s_b"])
+		if a.distance_to(b) < 0.05 or (b - a).dot(d) <= 0.0:
+			continue
+		var poly := PackedVector2Array([a - n * h, b - n * h, b + n * h, a + n * h])
+		# Long roads in pieces, so each lies in its own chunk.
+		var L := a.distance_to(b)
+		var pieces := maxi(1, int(ceil(L / (CHUNK * 0.5))))
+		for k in pieces:
+			var p0 := a.lerp(b, float(k) / pieces)
+			var p1 := a.lerp(b, float(k + 1) / pieces)
+			var q := PackedVector2Array([p0 - n * h, p1 - n * h, p1 + n * h, p0 + n * h])
+			MeshUtil.add_polygon(_st((p0 + p1) * 0.5, "asphalt"), q, 0.0, 4.0)
+		poly.clear()
+	for nd in net.nodes:
+		var poly: PackedVector2Array = nd["poly"]
+		if poly.size() >= 3 and absf(MeshUtil.signed_area(poly)) > 0.5:
+			MeshUtil.add_polygon(_st(nd["p"], "asphalt"), poly, 0.0, 4.0)
+
+
+# ------------------------------------------------------------------ paint
+func _line(p: Vector2, pts: PackedVector2Array, w: float) -> void:
+	MeshUtil.add_ribbon(_st(p, "paint"), pts, w, PAINT_Y, false)
+
+
+func _dashed(p: Vector2, pts: PackedVector2Array, w: float, on: float, off: float) -> void:
+	MeshUtil.add_dashed(_st(p, "paint"), pts, w, PAINT_Y, on, off)
+
+
+func _real_junction(node_id: int) -> bool:
+	return (net.nodes[node_id]["out"] as Array).size() >= 3
+
+
+func _build_markings() -> void:
+	for e in net.edges:
+		var spec: Dictionary = e["spec"]
+		var d: Vector2 = e["dir"]
+		var n := Vector2(-d.y, d.x)
+		var h: float = e["half"]
+		var a: Vector2 = e["pa"] + d * float(e["s_a"])
+		var b: Vector2 = e["pb"] - d * float(e["s_b"])
+		var L := a.distance_to(b)
+		if L < 2.0 or e["type"] == "lane":
+			continue
+		var mid := (a + b) * 0.5
+		var lw: float = spec["lane_w"]
+		var xa := 0.0 # where the lines start / end (clear of the crosswalks)
+		var xb := L
+		for end in [0, 1]:
+			var nid: int = e["a"] if end == 0 else e["b"]
+			if not _real_junction(nid):
+				continue
+			var base := a if end == 0 else b
+			var into := d if end == 0 else -d # from the junction along the road
+			# Zebra: bars along the road, 0.5 m wide, 0.5 m apart, 4 m long.
+			var w0 := -h + 0.5
+			while w0 < h - 0.4:
+				var c0 := base + into * 0.6 + n * (w0 + 0.25)
+				var bar := PackedVector2Array([c0, c0 + into * 4.0])
+				_line(c0, bar, 0.5)
+				w0 += 1.0
+			# Stop line across the lanes arriving at this junction.
+			var side := -1.0 if end == 0 else 1.0 # arriving lanes: cw side at a, ccw side at b
+			var s0 := base + into * 5.6
+			_line(s0, PackedVector2Array([s0 + n * side * 0.1, s0 + n * side * (h - 0.15)]), 0.4)
+			if end == 0:
+				xa = 6.0
+			else:
+				xb = L - 6.0
+		if xb - xa < 3.0:
+			continue
+		var p0 := a + d * xa
+		var p1 := a + d * xb
+		match str(spec["center"]):
+			"double":
+				_line(mid, PackedVector2Array([p0 + n * 0.12, p1 + n * 0.12]), 0.12)
+				_line(mid, PackedVector2Array([p0 - n * 0.12, p1 - n * 0.12]), 0.12)
+			"dashed":
+				_dashed(mid, PackedVector2Array([p0, p1]), 0.12, 3.0, 6.0)
+		var lanes := int(spec["lanes"])
+		for k in range(1, lanes):
+			for sgn in [1.0, -1.0]:
+				_dashed(mid, PackedVector2Array([p0 + n * sgn * k * lw, p1 + n * sgn * k * lw]), 0.12, 3.0, 6.0)
+		if lanes >= 2:
+			# Edge lines by the kerb on the avenues.
+			for sgn in [1.0, -1.0]:
+				_line(mid, PackedVector2Array([p0 + n * sgn * (h - 0.3), p1 + n * sgn * (h - 0.3)]), 0.12)
+	# Centre lines carried round the bends (nodes joining two roads).
+	for nd in net.nodes:
+		var outs: Array = nd["out"]
+		if outs.size() != 2:
+			continue
+		var ea: Dictionary = net.edges[outs[0]["edge"]]
+		var eb: Dictionary = net.edges[outs[1]["edge"]]
+		if ea["type"] != eb["type"] or str(ea["spec"]["center"]) == "none":
+			continue
+		var pa := RoadNetwork.along(nd, outs[0], float(outs[0]["setback"]), 0.0)
+		var pb := RoadNetwork.along(nd, outs[1], float(outs[1]["setback"]), 0.0)
+		var c: Vector2 = nd["p"]
+		var pts := PackedVector2Array()
+		for k in 9:
+			var t := k / 8.0
+			pts.append(pa.lerp(c, t).lerp(c.lerp(pb, t), t))
+		if str(ea["spec"]["center"]) == "double":
+			for sgn in [1.0, -1.0]:
+				_line(c, MeshUtil.offset_polyline(pts, sgn * 0.12, false), 0.12)
+		else:
+			_dashed(c, pts, 0.12, 3.0, 6.0)
+
+
+# ------------------------------------------------------------------ blocks
+## Each vertex of a loop moved by its own distance to the loop's ccw side
+## (the block's inside), mitred, the mitre limited at sharp corners.
+static func offset_loop(poly: PackedVector2Array, dist: PackedFloat32Array) -> PackedVector2Array:
+	var n := poly.size()
+	var out := PackedVector2Array()
+	out.resize(n)
+	for i in n:
+		var prev := poly[(i - 1 + n) % n]
+		var next := poly[(i + 1) % n]
+		var d0 := (poly[i] - prev).normalized()
+		var d1 := (next - poly[i]).normalized()
+		var n0 := Vector2(-d0.y, d0.x)
+		var n1 := Vector2(-d1.y, d1.x)
+		var m := n0 + n1
+		if m.length_squared() < 1e-6:
+			m = n1
+		m = m.normalized()
+		out[i] = poly[i] + m * dist[i] / maxf(m.dot(n1), 0.4)
+	return out
+
+
+func _band(st: SurfaceTool, a: PackedVector2Array, b: PackedVector2Array, y: float, i: int, j: int,
+		col := Color.WHITE) -> void:
+	MeshUtil.tri(st, Vector3(a[i].x, y, a[i].y), Vector3(a[j].x, y, a[j].y), Vector3(b[j].x, y, b[j].y), Vector3.UP, 2.0,
+			col)
+	MeshUtil.tri(st, Vector3(a[i].x, y, a[i].y), Vector3(b[j].x, y, b[j].y), Vector3(b[i].x, y, b[i].y), Vector3.UP, 2.0,
+			col)
+
+
+## A vertical face between two loop points from y0 to y1, facing `nrm`.
+## UVs run along the face and up it (a top-down mapping would smear the
+## texture into streaks on a vertical face).
+func _face(st: SurfaceTool, p: Vector2, q: Vector2, y0: float, y1: float, nrm: Vector2, col := Color.WHITE) -> void:
+	var n3 := Vector3(nrm.x, 0, nrm.y)
+	var along := Vector2(-nrm.y, nrm.x)
+	var u0 := p.dot(along)
+	var u1 := q.dot(along)
+	MeshUtil.tri_uv(st, Vector3(p.x, y0, p.y), Vector3(q.x, y0, q.y), Vector3(q.x, y1, q.y),
+			Vector2(u0, y0), Vector2(u1, y0), Vector2(u1, y1), n3, col)
+	MeshUtil.tri_uv(st, Vector3(p.x, y0, p.y), Vector3(q.x, y1, q.y), Vector3(p.x, y1, p.y),
+			Vector2(u0, y0), Vector2(u1, y1), Vector2(u0, y1), n3, col)
+
+
+func _landmark_in(poly: PackedVector2Array) -> String:
+	for lm in net.landmarks:
+		var p := Vector2(float(lm["p"][0]), float(lm["p"][1]))
+		if Geometry2D.is_point_in_polygon(p, poly):
+			return str(lm["kind"])
+	return ""
+
+
+func _build_blocks() -> void:
+	var river_x: float = float(net.river.get("x0", INF))
+	for blk in net.blocks:
+		var P: PackedVector2Array = blk["poly"]
+		var nv := P.size()
+		if nv < 3:
+			continue
+		var outer: bool = blk["outer"]
+		var sw: PackedFloat32Array = blk["sidewalk"]
+		var ar: PackedFloat32Array = blk["ariq"]
+		var tags: PackedInt32Array = blk["edge"]
+		var d1 := PackedFloat32Array()
+		var d2 := PackedFloat32Array()
+		var d3 := PackedFloat32Array()
+		for i in nv:
+			d1.append(KERB_TOP)
+			d2.append(KERB_TOP + ar[i])
+			d3.append(maxf(sw[i], KERB_TOP + ar[i] + 0.9))
+		var o1 := offset_loop(P, d1)
+		var o2 := offset_loop(P, d2)
+		var o3 := offset_loop(P, d3)
+		var landmark := "" if outer else _landmark_in(P)
+		for i in nv:
+			var j := (i + 1) % nv
+			var p := P[i]
+			var q := P[j]
+			if p.distance_to(q) < 0.01:
+				continue
+			var seg := (q - p).normalized()
+			var inward := Vector2(-seg.y, seg.x)
+			var at := (p + q) * 0.5
+			# Kerb, sidewalk: one material, told apart by the vertex colour.
+			var kerb := _st(at, "pave")
+			_face(kerb, p, q, 0.0, KERB_H, -inward)
+			_band(kerb, P, o1, KERB_H, i, j)
+			if ar[i] + ar[j] > 0.01:
+				# The water lies just above the big ground plane (GROUND_Y), which
+				# runs under the whole town and would hide anything lower.
+				var wst := _st(at, "metal")
+				_band(wst, o1, o2, ARIQ_WATER_Y, i, j, WATER_COL)
+				_face(kerb, o1[i], o1[j], ARIQ_WATER_Y, KERB_H, inward)
+				_face(kerb, o2[i], o2[j], ARIQ_WATER_Y, KERB_H, -inward)
+			_band(kerb, o2, o3, KERB_H, i, j, WALK_COL)
+			if outer:
+				# The sidewalk's outer edge drops to the land outside.
+				_face(kerb, o3[i], o3[j], GROUND_Y, KERB_H, inward)
+			# Collision: the raised sidewalk and the kerb face the wheels climb.
+			var tris := PackedVector3Array()
+			for t in [[P[i], P[j], o3[j]], [P[i], o3[j], o3[i]]]:
+				for v: Vector2 in t:
+					tris.append(Vector3(v.x, KERB_H, v.y))
+			tris.append_array([Vector3(p.x, 0, p.y), Vector3(q.x, 0, q.y), Vector3(q.x, KERB_H, q.y),
+					Vector3(p.x, 0, p.y), Vector3(q.x, KERB_H, q.y), Vector3(p.x, KERB_H, p.y)])
+			_collide(at, tris)
+			# Street trees and lamps along a road's frontage.
+			if tags[i] >= 0 and tags[i] == tags[j]:
+				var e: Dictionary = net.edges[tags[i]]
+				var by_river := outer and at.x > river_x - 60.0
+				_street_trees(e, p, q, inward, (ar[i] + ar[j]) * 0.5, by_river)
+				_street_lamps(e, p, q, inward)
+		# The lot behind the building line.
+		var kinds: Array = []
+		for i in nv:
+			var j := (i + 1) % nv
+			var kind := ""
+			if tags[i] >= 0 and tags[i] == tags[j]:
+				kind = str(net.edges[tags[i]]["spec"]["frontage"])
+			var mid := (o3[i] + o3[j]) * 0.5
+			if outer and mid.x > river_x - 70.0:
+				kind = "none"
+			kinds.append(kind)
+		var fill_st := _st(BlockBuilder._centroid(P), "facade")
+		var bb := BlockBuilder.new(fill_st, _rng)
+		bb.st_for = func(pt: Vector2) -> SurfaceTool: return _st(pt, "facade")
+		bb.base_y = GROUND_Y if outer else KERB_H
+		bb.lite = lite
+		if outer:
+			_outer_embankment(o3, kinds)
+		bb.fill(o3, kinds, outer, landmark)
+		_collect(bb)
+		if not outer:
+			var ground := "grass" if landmark == "park" else ("pave" if landmark == "bazaar" else "yard")
+			MeshUtil.add_polygon(_st(BlockBuilder._centroid(P), ground), o3, KERB_H, 4.0 if ground != "pave" else 2.0,
+					WALK_COL if ground == "pave" else Color.WHITE)
+			var tri_idx := Geometry2D.triangulate_polygon(o3)
+			var tris := PackedVector3Array()
+			for k in tri_idx:
+				tris.append(Vector3(o3[k].x, KERB_H, o3[k].y))
+			_collide(BlockBuilder._centroid(P), tris)
+
+
+## Trees by the kerb: plane trees on the avenues, mulberries and poplars
+## along the ariqs of the streets.
+func _street_trees(e: Dictionary, p: Vector2, q: Vector2, inward: Vector2, ariq: float, by_river: bool) -> void:
+	var spacing: float = e["spec"]["trees"]
+	if spacing <= 0.0:
+		return
+	if lite:
+		spacing *= 1.8
+	var L := p.distance_to(q)
+	var d := (q - p) / maxf(L, 0.001)
+	var off := KERB_TOP + ariq + 0.55
+	var s := 7.0 + _rng.randf() * spacing * 0.5
+	while s < L - 7.0:
+		if _rng.randf() > 0.08:
+			var at := p + d * s + inward * off
+			var kind := "chinor"
+			if e["type"] != "avenue":
+				kind = "tut" if _rng.randf() < 0.7 else "terak"
+			if by_river:
+				kind = "terak" if _rng.randf() < 0.5 else "chinor"
+			(_trees[kind] as Array).append(Vector3(at.x, KERB_H, at.y))
+		s += spacing * _rng.randf_range(0.85, 1.15)
+
+
+## Street lamps by the kerb (both sides of an avenue, one side of a street),
+## their arms over the road.
+func _street_lamps(e: Dictionary, p: Vector2, q: Vector2, inward: Vector2) -> void:
+	if e["type"] == "lane":
+		return
+	var d := (q - p).normalized()
+	if e["type"] == "street" and d.dot(e["dir"]) < 0.0:
+		return
+	var L := p.distance_to(q)
+	var s := 12.0
+	while s < L - 8.0:
+		var base := p + d * s + inward * 0.5
+		var st := _st(base, "metal")
+		var col := Color(0.5, 0.52, 0.55)
+		var xf := Transform3D.IDENTITY
+		ProcGeo.cylinder(st, xf, Vector3(base.x, KERB_H, base.y), 0.11, 0.07, LAMP_H, 6, col)
+		var head := base - inward * LAMP_REACH
+		# The arm: a thin slab from the pole to the head; the head a flat box.
+		var arm_c := (base + head) * 0.5
+		_slab(st, arm_c, -inward, LAMP_REACH * 0.5, 0.05, KERB_H + LAMP_H - 0.1, KERB_H + LAMP_H, col)
+		_slab(st, head, -inward, 0.38, 0.17, KERB_H + LAMP_H - 0.14, KERB_H + LAMP_H + 0.05, Color(0.3, 0.31, 0.33))
+		lamp_heads.append([Vector3(head.x, KERB_H + LAMP_H - 0.16, head.y), -inward])
+		_collide(base, _box_tris(base, d, 0.12, 0.12, KERB_H, KERB_H + 3.0))
+		s += LAMP_SPACING
+
+
+func _slab(st: SurfaceTool, c: Vector2, axis: Vector2, half_a: float, half_b: float, y0: float, y1: float, col: Color) -> void:
+	var fp := BlockBuilder.rect(c, axis, half_a, half_b)
+	for i in 4:
+		var p := fp[i]
+		var q := fp[(i + 1) % 4]
+		var dd := (q - p).normalized()
+		var nn := Vector2(dd.y, -dd.x)
+		if nn.dot((p + q) * 0.5 - c) < 0.0:
+			nn = -nn
+		var n3 := Vector3(nn.x, 0, nn.y)
+		MeshUtil.tri(st, Vector3(p.x, y0, p.y), Vector3(q.x, y0, q.y), Vector3(q.x, y1, q.y), n3, 1.0, col)
+		MeshUtil.tri(st, Vector3(p.x, y0, p.y), Vector3(q.x, y1, q.y), Vector3(p.x, y1, p.y), n3, 1.0, col)
+	for t in [[0, 1, 2], [0, 2, 3]]:
+		MeshUtil.tri(st, Vector3(fp[t[0]].x, y1, fp[t[0]].y), Vector3(fp[t[1]].x, y1, fp[t[1]].y),
+				Vector3(fp[t[2]].x, y1, fp[t[2]].y), Vector3.UP, 1.0, col)
+		MeshUtil.tri(st, Vector3(fp[t[0]].x, y0, fp[t[0]].y), Vector3(fp[t[1]].x, y0, fp[t[1]].y),
+				Vector3(fp[t[2]].x, y0, fp[t[2]].y), Vector3.DOWN, 1.0, col)
+
+
+## The river side of the outer land: a promenade parapet instead of houses.
+func _outer_embankment(lot: PackedVector2Array, kinds: Array) -> void:
+	var x0: float = float(net.river.get("x0", INF))
+	if x0 == INF:
+		return
+	var stn := Color(0.78, 0.74, 0.68)
+	for i in lot.size():
+		if kinds[i] != "none":
+			continue
+		var a := lot[i]
+		var b := lot[(i + 1) % lot.size()]
+		if a.x < x0 - 60.0:
+			continue
+		# A parapet on the river's edge, level with this stretch.
+		var pa := Vector2(x0 - 0.4, a.y)
+		var pb := Vector2(x0 - 0.4, b.y)
+		if pa.distance_to(pb) < 0.1:
+			continue
+		var st := _st((pa + pb) * 0.5, "facade")
+		var bb := BlockBuilder.new(st, _rng)
+		bb.st_for = func(pt: Vector2) -> SurfaceTool: return _st(pt, "facade")
+		bb.base_y = GROUND_Y
+		bb.wall_piece(pa, pb, Vector2(1, 0), stn, 1.0)
+		_collect(bb)
+		# A paved promenade from the sidewalk to the parapet.
+		var quad := PackedVector2Array([a, b, Vector2(x0, b.y), Vector2(x0, a.y)])
+		MeshUtil.add_polygon(_st((a + b) * 0.5, "pave"), quad, GROUND_Y + 0.02, 2.0, WALK_COL)
+
+
+func _collect(bb: BlockBuilder) -> void:
+	for s in bb.solids:
+		var fp: PackedVector2Array = s[0]
+		var top: float = s[1]
+		var tris := PackedVector3Array()
+		for i in fp.size():
+			var p := fp[i]
+			var q := fp[(i + 1) % fp.size()]
+			tris.append_array([Vector3(p.x, bb.base_y, p.y), Vector3(q.x, bb.base_y, q.y), Vector3(q.x, top, q.y),
+					Vector3(p.x, bb.base_y, p.y), Vector3(q.x, top, q.y), Vector3(p.x, top, p.y)])
+		_collide(fp[0], tris)
+	for w in bb.walls:
+		var a: Vector2 = w[0]
+		var b: Vector2 = w[1]
+		var top: float = w[2]
+		var d := (b - a).normalized()
+		_collide(a, _box_tris((a + b) * 0.5, d, a.distance_to(b) * 0.5, 0.15, bb.base_y, top))
+	for k in bb.trees:
+		(_trees[k] as Array).append_array(bb.trees[k])
+
+
+func _box_tris(c: Vector2, axis: Vector2, half_a: float, half_b: float, y0: float, y1: float) -> PackedVector3Array:
+	var fp := BlockBuilder.rect(c, axis, half_a, half_b)
+	var tris := PackedVector3Array()
+	for i in 4:
+		var p := fp[i]
+		var q := fp[(i + 1) % 4]
+		tris.append_array([Vector3(p.x, y0, p.y), Vector3(q.x, y0, q.y), Vector3(q.x, y1, q.y),
+				Vector3(p.x, y0, p.y), Vector3(q.x, y1, q.y), Vector3(p.x, y1, p.y)])
+	return tris
+
+
+# ------------------------------------------------------------------ far town
+## Panel blocks and poplar rows on the horizon round the old town (beyond
+## the outer ring of houses, softened by the fog).
+func _build_far_town() -> void:
+	var inner := net.bounds.grow(110.0)
+	var outer := net.bounds.grow(420.0)
+	var river_x0: float = float(net.river.get("x0", INF))
+	var river_x1: float = float(net.river.get("x1", INF))
+	var count := 70 if lite else 140
+	var placed: Array[Rect2] = []
+	var tries := 0
+	while placed.size() < count and tries < count * 12:
+		tries += 1
+		var p := Vector2(_rng.randf_range(outer.position.x, outer.end.x), _rng.randf_range(outer.position.y, outer.end.y))
+		if inner.has_point(p) or (p.x > river_x0 - 30.0 and p.x < river_x1 + 30.0):
+			continue
+		var horiz := _rng.randf() < 0.5
+		var size := Vector2(_rng.randf_range(36.0, 70.0), _rng.randf_range(12.0, 14.0))
+		if not horiz:
+			size = Vector2(size.y, size.x)
+		var r := Rect2(p - size * 0.5, size)
+		var clash := false
+		for o in placed:
+			if o.grow(12.0).intersects(r):
+				clash = true
+				break
+		if clash:
+			continue
+		placed.append(r)
+		var floors := _rng.randi_range(4, 9)
+		var top := GROUND_Y + floors * 2.8
+		var st := _st(p, "facade")
+		var bb := BlockBuilder.new(st, _rng)
+		var fp := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
+		var col: Color = [Color(0.86, 0.84, 0.78), Color(0.78, 0.74, 0.66), Color(0.9, 0.88, 0.84),
+				Color(0.72, 0.7, 0.66)][_rng.randi() % 4]
+		bb.walls_round(fp, GROUND_Y, top, BlockBuilder._c(col, BlockBuilder.PANEL))
+		bb.flat_top(fp, top, BlockBuilder._c(col.darkened(0.4), BlockBuilder.PLAIN))
+		if _rng.randf() < 0.5:
+			for k in _rng.randi_range(3, 7):
+				var tp := p + Vector2(_rng.randf_range(-40, 40), _rng.randf_range(-40, 40))
+				if not inner.has_point(tp):
+					(_trees["terak"] as Array).append(Vector3(tp.x, GROUND_Y, tp.y))
+
+
+# ------------------------------------------------------------------ commit
+## How far the town is drawn at a quality level (m); the fog closes in at
+## this distance (patrol.gd sets the depth fog from it), so nothing pops.
+static func draw_range(q: int, mobile: bool) -> float:
+	var r: float = [380.0, 560.0, 900.0][clampi(q, 0, 2)]
+	return r * (0.75 if mobile else 1.0)
+
+
+func _commit() -> void:
+	var k := draw_range(quality, Settings.is_mobile()) / 900.0
+	var ranges := {"facade": 900.0 * k, "metal": 300.0 * k, "paint": 260.0 * k, "pave": 420.0 * k, "yard": 520.0 * k, "grass": 520.0 * k, "asphalt": 0.0,
+			"stone": 0.0}
+	var shadow_keys := ["facade", "metal"] if quality >= 1 else []
+	# Grouped (not one node per chunk under the builder): the loading page's
+	# shader warm-up shows the scene a group per frame (ShaderWarmup._parts).
+	var chunks := Node3D.new()
+	chunks.name = "Chunks"
+	add_child(chunks)
+	var bodies := Node3D.new()
+	bodies.name = "Collision"
+	add_child(bodies)
+	for ck in _sts:
+		var holder := Node3D.new()
+		holder.name = "Chunk_%d_%d" % [ck.x, ck.y]
+		chunks.add_child(holder)
+		var d: Dictionary = _sts[ck]
+		for key in d:
+			var st: SurfaceTool = d[key]
+			st.index()
+			var mi := MeshInstance3D.new()
+			mi.name = key
+			mi.mesh = st.commit()
+			mi.material_override = _mat[key]
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if key in shadow_keys \
+					else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var r: float = ranges.get(key, 0.0)
+			if r > 0.0:
+				mi.visibility_range_end = r
+				mi.visibility_range_end_margin = 20.0
+			holder.add_child(mi)
+	_sts.clear()
+	for ck in _faces:
+		var body := StaticBody3D.new()
+		body.name = "Collision_%d_%d" % [ck.x, ck.y]
+		body.collision_layer = LAYER_GROUND | LAYER_OBSTACLE
+		body.collision_mask = 0
+		var shape := ConcavePolygonShape3D.new()
+		shape.backface_collision = true
+		shape.set_faces(_faces[ck])
+		var cs := CollisionShape3D.new()
+		cs.shape = shape
+		body.add_child(cs)
+		bodies.add_child(body)
+	_faces.clear()
+
+
+# ------------------------------------------------------------------ signals
+func _build_signals() -> void:
+	signals = SignalController.new()
+	signals.setup(net, _rng)
+	add_child(signals)
+	var holder := Node3D.new()
+	holder.name = "TrafficLights"
+	add_child(holder)
+	for nid in signals.junctions:
+		var nd: Dictionary = net.nodes[nid]
+		for o in nd["out"]:
+			var d: Vector2 = o["dir"]
+			var p := RoadNetwork.along(nd, o, float(o["setback"]) + 6.2, -(float(o["half"]) + 0.9))
+			var light := TrafficLight.new()
+			light.setup("%d_%d" % [nid, int(o["edge"])], str(nid))
+			light.position = Vector3(p.x, KERB_H, p.y)
+			light.basis = Basis.looking_at(-Vector3(d.x, 0, d.y))
+			holder.add_child(light)
+			for gi in light.find_children("*", "GeometryInstance3D", true, false):
+				(gi as GeometryInstance3D).visibility_range_end = 110.0 if Settings.is_mobile() else 180.0
+			signals.add_light(nid, int(o["edge"]), light)
+
+
+## Priority signs at the junctions without signals: "main road" (2.1) on
+## the higher roads, "give way" (2.4) on the others; nothing where all the
+## roads are equal (the right-hand rule applies).
+func _build_signs() -> void:
+	var holder := Node3D.new()
+	holder.name = "Signs"
+	add_child(holder)
+	for nd in net.nodes:
+		var outs: Array = nd["out"]
+		if outs.size() < 3 or signals.is_signalled(int(nd["id"])):
+			continue
+		var ranks := {}
+		for o in outs:
+			ranks[int(o["rank"])] = true
+		if ranks.size() < 2:
+			continue
+		for o in outs:
+			var main := net.has_priority(int(nd["id"]), int(o["edge"]))
+			if main and lite:
+				continue
+			var code := "2.1" if main else "2.4"
+			var d: Vector2 = o["dir"]
+			var p := RoadNetwork.along(nd, o, float(o["setback"]) + 7.0, -(float(o["half"]) + 0.7))
+			var sign := SignFactory.make(code, 2.2, 0.7, [])
+			sign.position = Vector3(p.x, KERB_H, p.y)
+			sign.basis = Basis.looking_at(-Vector3(d.x, 0, d.y))
+			holder.add_child(sign)
+			for gi in sign.find_children("*", "GeometryInstance3D", true, false):
+				(gi as GeometryInstance3D).visibility_range_end = 70.0 if Settings.is_mobile() else 110.0

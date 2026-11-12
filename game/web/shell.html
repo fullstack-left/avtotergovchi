@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0b1f17">
+<title>Avtodrom simulyatori onlayn — 3D amaliy imtihon | AvtoSmart</title>
+<meta name="description" content="Avtodrom onlayn: haydovchilik amaliy imtihonining 3D simulyatori. Estakada, boks (garaj), parallel to‘xtash, ilon izi, chorrahalar — haqiqiy avtodrom mashqlari va jarima ballari bilan. Bepul, brauzerda.">
+<meta name="keywords" content="avtodrom, avtodrom simulyatori, avtodrom onlayn, avtodrom o‘yini, amaliy imtihon, haydovchilik imtihoni, prava, YHQ, автодром, симулятор автодрома">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://avtodrom.avtotestu.uz/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AvtoSmart">
+<meta property="og:locale" content="uz_UZ">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:url" content="https://avtodrom.avtotestu.uz/">
+<meta property="og:title" content="Avtodrom simulyatori onlayn — 3D amaliy imtihon">
+<meta property="og:description" content="Haqiqiy avtodrom mashqlari 3D da: estakada, boks, parallel to‘xtash, chorrahalar va jarima ballari. Bepul, brauzerda.">
+<meta property="og:image" content="https://avtodrom.avtotestu.uz/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Avtodrom simulyatori onlayn — 3D amaliy imtihon">
+<meta name="twitter:description" content="Haqiqiy avtodrom mashqlari 3D da: estakada, boks, parallel to‘xtash, chorrahalar va jarima ballari.">
+<meta name="twitter:image" content="https://avtodrom.avtotestu.uz/og.jpg">
+<script type="application/ld+json">
+{
+	"@context": "https://schema.org",
+	"@type": "WebApplication",
+	"name": "Avtodrom — AvtoSmart",
+	"alternateName": ["Avtodrom simulyatori", "AvtoSmart Avtodrom", "Avtodrom onlayn", "Автодром"],
+	"url": "https://avtodrom.avtotestu.uz/",
+	"description": "Haydovchilik amaliy imtihonining (avtodrom) 3D simulyatori: estakada, boks, parallel to‘xtash, ilon izi, chorrahalar, temir yo‘l kesishmasi — imtihon tartibi va jarima ballari bilan.",
+	"image": "https://avtodrom.avtotestu.uz/og.jpg",
+	"applicationCategory": "EducationalApplication",
+	"applicationSubCategory": "Driving simulator",
+	"operatingSystem": "Web browser, Windows",
+	"browserRequirements": "WebGL 2",
+	"inLanguage": ["uz", "ru"],
+	"isAccessibleForFree": true,
+	"offers": { "@type": "Offer", "price": "0", "priceCurrency": "UZS" },
+	"publisher": { "@type": "Organization", "name": "AvtoSmart", "url": "https://www.avtotestu.uz/", "logo": "https://www.avtotestu.uz/avtosmart-logo.webp" }
+}
+</script>
+<style>
+html, body, #canvas { margin: 0; padding: 0; border: 0; }
+html, body { overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+body { color: #e8f5ee; background: #0b1f17; overflow: hidden; touch-action: none;
+	font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; }
+#canvas { display: block; }
+#canvas:focus { outline: none; }
+
+#status { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+	justify-content: center; gap: 18px; padding: 24px; box-sizing: border-box; visibility: hidden;
+	background: radial-gradient(ellipse at 50% 35%, #1b5a3c 0%, #0f3324 45%, #071811 100%); }
+#status-splash { width: min(72vmin, 560px); max-height: 44vh; object-fit: contain; }
+#status-splash.show-image--false { display: none; }
+#about { width: min(620px, 92vw); text-align: center; }
+#about h1 { margin: 0; font-size: 22px; line-height: 1.25; color: #fff; }
+#about p { margin: 6px 0 0; font-size: 14px; line-height: 1.45; color: rgba(232,245,238,.72); }
+#load-box { width: min(560px, 88vw); text-align: center; }
+#load-bar { height: 8px; border-radius: 4px; background: rgba(255,255,255,.12); overflow: hidden; }
+#load-fill { height: 100%; width: 0; border-radius: 4px; background: #a3e635; transition: width .2s; }
+#load-text { margin-top: 10px; font-size: 16px; font-variant-numeric: tabular-nums; }
+#load-note { margin-top: 4px; font-size: 13px; color: rgba(232,245,238,.6); }
+#app-card { display: none; width: min(560px, 88vw); box-sizing: border-box; padding: 14px 16px; border-radius: 14px;
+	background: rgba(255,255,255,.07); border: 1px solid rgba(163,230,53,.35); text-align: left; font-size: 14px;
+	line-height: 1.4; align-items: center; gap: 14px; }
+#app-card b { color: #a3e635; }
+#app-card a { flex: none; padding: 10px 16px; border-radius: 10px; background: #22c55e; color: #052e16;
+	font-weight: 700; text-decoration: none; white-space: nowrap; }
+#status-notice { display: none; max-width: 88vw; padding: 1rem; border-radius: .5rem; background: #5b3943;
+	border: 1px solid #9b3943; color: #e0e0e0; text-align: center; }
+@media (max-height: 480px) {
+	#status { gap: 10px; padding: 12px; }
+	#status-splash { max-height: 26vh; }
+	#about h1 { font-size: 17px; }
+	#about p { display: none; }
+	#app-card { padding: 10px 12px; font-size: 13px; }
+}
+
+#rotate-hint { display: none; position: fixed; inset: 0; z-index: 10; background: #0b1f17; color: #e8f5ee;
+	font: 600 20px/1.5 system-ui, sans-serif; align-items: center; justify-content: center; flex-direction: column;
+	text-align: center; padding: 24px; }
+#rotate-hint b { font-size: 56px; line-height: 1.2; }
+@media (orientation: portrait) and (pointer: coarse) { #rotate-hint { display: flex; } }
+
+#stopped { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; gap: 18px;
+	align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; text-align: center;
+	background: rgba(7, 24, 17, .94); font-size: 16px; line-height: 1.5; }
+#stopped b { font-size: 22px; color: #a3e635; }
+#stopped small { color: rgba(232,245,238,.6); }
+#stopped button { padding: 12px 28px; border: 0; border-radius: 12px; background: #22c55e; color: #052e16;
+	font: 700 17px system-ui, sans-serif; }
+</style>
+$GODOT_HEAD_INCLUDE
+</head>
+<body>
+<canvas id="canvas">Brauzeringiz canvas'ni qo'llamaydi.</canvas>
+<noscript>
+	<h1>Avtodrom simulyatori onlayn — 3D amaliy imtihon</h1>
+	<p>Haydovchilik guvohnomasi amaliy imtihonining (avtodrom) 3D simulyatori: start, piyodalar o‘tish joyi, estakada,
+	90° burilish, ilon izi, boks (garaj), favqulodda to‘xtash, temir yo‘l kesishmasi, tezlanish, parallel to‘xtash
+	va chorrahalar — imtihon tartibi va jarima ballari bilan. Nexia, Gentra, Cobalt, Onix va Gazelle mashinalari.</p>
+	<p>O‘yin uchun JavaScript va WebGL 2 kerak. Nazariy testlar: <a href="https://www.avtotestu.uz/">avtotestu.uz</a>.</p>
+</noscript>
+
+<div id="status">
+	<img id="status-splash" class="$GODOT_SPLASH_CLASSES" src="$GODOT_SPLASH" alt="AvtoSmart Avtodrom">
+	<div id="about">
+		<h1>Avtodrom simulyatori — 3D amaliy imtihon</h1>
+		<p>Estakada, boks, parallel to‘xtash, ilon izi va chorrahalar — haqiqiy avtodrom mashqlari va jarima ballari
+		bilan. Bepul, ro‘yxatdan o‘tmasdan.</p>
+	</div>
+	<div id="load-box">
+		<div id="load-bar"><div id="load-fill"></div></div>
+		<div id="load-text">Yuklanmoqda…</div>
+		<div id="load-note">Birinchi kirishda biroz kutasiz — keyingi safar ancha tez ochiladi.</div>
+	</div>
+	<div id="app-card"></div>
+	<div id="status-notice"></div>
+</div>
+<div id="rotate-hint"><b>&#8635;</b>Telefonni gorizontal holatga o&#8216;giring<br><small>Поверните телефон горизонтально</small></div>
+
+<script>
+// Where the apps are, and what this device is (the game reads both too).
+window.AVTODROM = {
+	site: 'https://www.avtotestu.uz/',
+	windows: 'https://pub-ada2d6b89d42476e891d0e3b45ca4777.r2.dev/AvtoSmart-Avtodrom-Setup-1.0.7.exe',
+	platform: /android/i.test(navigator.userAgent) ? 'android'
+		: /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'ios'
+		: /windows/i.test(navigator.userAgent) ? 'windows' : 'other',
+	// From the URL: ?lang=uz_lat|uz_cyr|ru (the site's and the app's codes)
+	// opens the game in that language; ?src=app says the page runs inside
+	// the AvtoSmart mobile app (no "the app is coming", no "back to the site").
+	lang: ({ uz_lat: 'uz_latn', uz_latn: 'uz_latn', uz: 'uz_latn', uz_cyr: 'uz_cyrl', uz_cyrl: 'uz_cyrl', ru: 'ru' })[
+		(new URLSearchParams(location.search).get('lang') || '').toLowerCase()] || '',
+	src: new URLSearchParams(location.search).get('src') || '',
+};
+
+// The game pack with the textures in the format the engine will ask for:
+// S3TC where WebGL has it (computers), ETC2 otherwise (phones) - in the
+// browser the engine takes ETC2 as always there and prefers S3TC.
+(function () {
+	let s3tc = true;
+	try {
+		const g = document.createElement('canvas').getContext('webgl2');
+		if (g) {
+			s3tc = !!g.getExtension('WEBGL_compressed_texture_s3tc');
+			const lose = g.getExtension('WEBGL_lose_context');
+			if (lose) lose.loseContext();
+		}
+	} catch (e) { /* no WebGL 2: the engine says so */ }
+	window.AVTODROM.pack = s3tc ? 'index.pck' : 'index.mobile.pck';
+})();
+
+// The canvas follows devicePixelRatio, and every frame the engine copies it
+// to the screen: on a 2.6x phone that copy of a 2400x1100 canvas took two
+// thirds of the frame. So phones get less than their screen's 2.5-3x, and
+// computers at most 2x.
+//  - A phone's browser: 2x. Everything is drawn into this canvas, the menus
+//    and the HUD too, and at 1.5x on a 3x screen their text was a blur (the
+//    owner, 2026-11-11). Measured in Chrome on an Adreno 710, 120 Hz: the
+//    menu 9.2 ms a frame at 1.5x, 10.5 at 2x, 12.5 at 2.5x, 16 at 3x; driving
+//    11.3 -> 12.3 ms. The game holds its 3D picture to a pixel budget inside
+//    it (Settings.render_scale).
+//  - A weak phone (2 GB or four cores) and the AvtoSmart app's WebView stay
+//    at 1.5x: in the WebView 2x cost 12.7 -> 20 ms (2026-11-06).
+// `?dpr=2` overrides it, for measuring.
+(function () {
+	const real = window.devicePixelRatio || 1;
+	const asked = parseFloat(new URLSearchParams(location.search).get('dpr') || '');
+	const weak = (navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
+	const phone = matchMedia('(pointer:coarse)').matches;
+	const cap = asked > 0 ? asked : (phone && (weak || window.AVTODROM.src === 'app') ? 1.5 : 2);
+	window.AVTODROM.pixelRatio = Math.min(real, cap);
+	try {
+		Object.defineProperty(window, 'devicePixelRatio', { get: function () { return window.AVTODROM.pixelRatio; } });
+	} catch (e) { /* read-only here: the full ratio stays */ }
+})();
+
+// Each frame ends with the engine copying its picture to the canvas
+// (Emscripten's blitOffscreenFramebuffer), and before that it asks WebGL for
+// the scissor test and the bound framebuffer. In Chrome each such question
+// waits for the GPU process to answer: a quarter of the game thread on a
+// phone. The page keeps those two values as they are set and answers itself.
+(function () {
+	const P = window.WebGL2RenderingContext && WebGL2RenderingContext.prototype;
+	if (!P) return;
+	const SCISSOR = 0x0C11, FB = 0x8D40, DRAW_FB = 0x8CA9, DRAW_FB_BINDING = 0x8CA6;
+	const known = new WeakMap();
+	function state(gl) {
+		let s = known.get(gl);
+		if (!s) { s = { scissor: false, draw: null }; known.set(gl, s); }
+		return s;
+	}
+	const enable = P.enable, disable = P.disable, bind = P.bindFramebuffer, del = P.deleteFramebuffer, get = P.getParameter;
+	P.enable = function (cap) { if (cap === SCISSOR) state(this).scissor = true; return enable.call(this, cap); };
+	P.disable = function (cap) { if (cap === SCISSOR) state(this).scissor = false; return disable.call(this, cap); };
+	P.bindFramebuffer = function (target, fb) {
+		if (target === FB || target === DRAW_FB) state(this).draw = fb;
+		return bind.call(this, target, fb);
+	};
+	P.deleteFramebuffer = function (fb) {
+		const s = known.get(this);
+		if (s && fb && s.draw === fb) s.draw = null;
+		return del.call(this, fb);
+	};
+	P.getParameter = function (name) {
+		if (name === SCISSOR) return state(this).scissor;
+		if (name === DRAW_FB_BINDING) return state(this).draw;
+		return get.call(this, name);
+	};
+})();
+
+// Download progress in megabytes. Each file arrives gzipped; the build step
+// writes every file's size (unpacked, packed) here so the page can show the
+// real traffic. Bytes are counted as the engine reads them.
+//
+// The engine and the game pack are also kept in the page's own storage (Cache
+// API): a phone browser's HTTP cache often drops files this big, and then
+// every visit downloaded 40 MB again. Each file is kept under the hash of its
+// content (from the build step), so a release downloads only what it changed:
+// mostly the pack, not the 44 MB engine. The page asks for the storage to be
+// kept (persist): otherwise the browser may clear it when space runs low.
+(function () {
+	let sizes = null;
+	try { sizes = JSON.parse('__AVTODROM_SIZES__'); } catch (e) { /* local run: no sizes */ }
+	if (sizes) delete sizes[window.AVTODROM.pack === 'index.pck' ? 'index.mobile.pck' : 'index.pck'];
+	const build = '__AVTODROM_BUILD__';
+	const store = sizes && build.indexOf('__') !== 0 && window.caches ? 'avtodrom-files' : '';
+	function keyOf(name) {
+		return new URL(name, location.href).href + '?v=' + sizes[name][2];
+	}
+	if (store) {
+		caches.keys().then(function (keys) {
+			// Caches of earlier page versions (one per build) and of the old
+			// service worker.
+			keys.forEach(function (k) {
+				if ((k.indexOf('avtodrom-') === 0 && k !== store) || k.indexOf('-sw-cache-') >= 0) caches.delete(k);
+			});
+		}).catch(function () {});
+		const wanted = {};
+		for (const n in sizes) wanted[keyOf(n)] = true;
+		caches.open(store).then(function (cache) {
+			return cache.keys().then(function (reqs) {
+				reqs.forEach(function (r) { if (!(r.url in wanted)) cache.delete(r).catch(function () {}); });
+			});
+		}).catch(function () {});
+		if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
+	}
+	const fill = document.getElementById('load-fill');
+	const text = document.getElementById('load-text');
+	const got = {};
+	let rawTotal = 0, packedTotal = 0;
+	if (sizes) {
+		for (const k in sizes) { rawTotal += sizes[k][0]; packedTotal += sizes[k][1]; }
+	}
+	function show() {
+		let raw = 0;
+		for (const k in got) raw += got[k];
+		if (!sizes) {
+			text.textContent = 'Yuklanmoqda… ' + (raw / 1048576).toFixed(1) + ' MB';
+			return;
+		}
+		const f = Math.min(1, raw / rawTotal);
+		fill.style.width = (f * 100).toFixed(1) + '%';
+		text.textContent = f >= 1 ? 'Ishga tushirilmoqda…'
+			: 'Yuklanmoqda… ' + (f * packedTotal / 1048576).toFixed(1) + ' / ' + (packedTotal / 1048576).toFixed(1)
+				+ ' MB · ' + Math.floor(f * 100) + '%';
+	}
+	window.AVTODROM.progressShow = show;
+	const realFetch = window.fetch.bind(window);
+	window.fetch = function (input, init) {
+		const url = typeof input === 'string' ? input : input.url;
+		const name = new URL(url, location.href).pathname.split('/').pop();
+		const counted = sizes ? name in sizes : /\.(pck|wasm)$/.test(name);
+		if (!counted || !store || (init && init.method && init.method !== 'GET')) {
+			return realFetch(input, init).then(track);
+		}
+		const key = keyOf(name);
+		const type = /\.wasm$/.test(name) ? 'application/wasm' : 'application/octet-stream';
+		const fromNet = function (cache) {
+			return realFetch(input, init).then(function (r) {
+				if (cache && r.ok && r.body) {
+					const copy = r.clone();
+					cache.put(key, new Response(copy.body, { headers: { 'Content-Type': type } })).catch(function () {
+						cache.delete(key).catch(function () {}); // full storage: no half file
+					});
+				}
+				return track(r);
+			});
+		};
+		return caches.open(store).then(function (cache) {
+			return cache.match(key).then(function (hit) { return hit ? track(hit) : fromNet(cache); });
+		}, function () { return fromNet(null); });
+		function track(r) {
+			if (!counted || !r.ok || !r.body) return r;
+			got[name] = 0;
+			const reader = r.body.getReader();
+			const body = new ReadableStream({
+				pull(c) {
+					return reader.read().then(function (res) {
+						if (res.done) { c.close(); return; }
+						got[name] += res.value.byteLength;
+						show();
+						c.enqueue(res.value);
+					});
+				},
+				cancel(why) { return reader.cancel(why); },
+			});
+			return new Response(body, { status: r.status, statusText: r.statusText, headers: r.headers });
+		}
+	};
+})();
+
+// The app is smoother: say so - on Windows with its download; on Android
+// it is not out yet, so only that it comes to Google Play (no link).
+(function () {
+	const A = window.AVTODROM, card = document.getElementById('app-card');
+	if (A.src === 'app') return;
+	if (A.platform === 'android') {
+		card.innerHTML = '<div><b>Android ilova tez orada Google Play&#8217;da</b> — grafika yuqori, qotishlar'
+			+ ' bo&#8216;lmaydi, internetsiz ishlaydi.</div>';
+		card.style.display = 'flex';
+		return;
+	}
+	if (A.platform !== 'windows') return;
+	card.innerHTML = '<div><b>Windows uchun ilova</b> — yuklab olinsa yuklanishni kutmaysiz, grafika yuqori'
+		+ ' va qotishlar bo&#8216;lmaydi.</div><a target="_blank" rel="noopener"></a>';
+	card.querySelector('a').href = A.windows;
+	card.querySelector('a').textContent = 'Yuklab olish';
+	card.style.display = 'flex';
+})();
+
+// Full screen at the first tap or key (browsers allow it only then); on
+// phones again at every tap after the player leaves it, and turned sideways.
+(function () {
+	const phone = matchMedia('(pointer:coarse)').matches;
+	let asked = false;
+	function full(e) {
+		if (e && e.target && e.target.closest && e.target.closest('a')) return; // the download link
+		if (document.fullscreenElement || document.webkitFullscreenElement || (asked && !phone)) return;
+		asked = true;
+		const d = document.documentElement, req = d.requestFullscreen || d.webkitRequestFullscreen;
+		if (!req) return;
+		const after = function () {
+			if (phone && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(function () {});
+			// Esc pauses the game: the browser leaves full screen on a long press instead.
+			if (!phone && navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(['Escape']).catch(function () {});
+		};
+		const r = req.call(d, { navigationUI: 'hide' });
+		if (r && r.then) r.then(after).catch(function () {}); else after();
+	}
+	addEventListener('pointerup', full, true);
+	addEventListener('keydown', full, true);
+	addEventListener('contextmenu', function (e) { e.preventDefault(); });
+})();
+
+// When the game cannot go on: the phone took the GPU away while the browser
+// was in the background, or the engine stopped (most often out of memory).
+// Instead of a frozen picture (or the engine's English alert box), a note
+// with a button that loads the game again.
+(function () {
+	let shown = false;
+	function stopped(why) {
+		if (shown) return;
+		shown = true;
+		console.error('STOPPED', why);
+		const box = document.createElement('div');
+		box.id = 'stopped';
+		box.innerHTML = '<div><b>O&#8216;yin to&#8216;xtab qoldi</b><br>' + why + '<br><small>Игра остановилась — '
+			+ 'перезагрузите страницу.</small></div><button>Qayta yuklash</button>';
+		box.querySelector('button').onclick = function () { location.reload(); };
+		document.body.appendChild(box);
+	}
+	window.AVTODROM.stopped = stopped;
+	addEventListener('webglcontextlost', function (e) {
+		e.stopImmediatePropagation();
+		stopped('Brauzer grafikani o&#8216;chirib qo&#8216;ydi (boshqa ilovaga o&#8216;tilganda yoki ekran o&#8216;chganda '
+			+ 'shunday bo&#8216;ladi).');
+	}, true);
+	function crash(text) {
+		if (/RuntimeError|Aborted|out of memory|OOM|unreachable|memory access/i.test(String(text))) {
+			stopped('Brauzerda xotira yetmadi. Boshqa tablarni yopib, qayta yuklang.');
+		}
+	}
+	addEventListener('error', function (e) { crash(e.message || (e.error && e.error.message)); });
+	addEventListener('unhandledrejection', function (e) { crash(e.reason && (e.reason.message || e.reason)); });
+})();
+
+// The engine's sound on the browser's audio thread. Without threads the
+// engine mixes its sound on the game's own thread: every slow frame left a
+// gap (crackling). The same synthesis as the game's EngineSound (C++) runs
+// here in an AudioWorklet; the game only sends rpm and load each frame
+// (WebEngineSound). Other sounds play as browser samples.
+(function () {
+	const PROC = `
+const TWO_PI = 6.283185307179586, GAIN = [1.0, 0.86, 0.95, 0.9];
+function bp(f, freq, q) {
+	const w = TWO_PI * Math.min(freq, sampleRate * 0.45) / sampleRate, al = Math.sin(w) / (2 * q), a0 = 1 + al;
+	f.b0 = al / a0; f.b2 = -al / a0; f.a1 = -2 * Math.cos(w) / a0; f.a2 = (1 - al) / a0;
+}
+function tick(f, x) {
+	const y = f.b0 * x + f.z1;
+	f.z1 = -f.a1 * y + f.z2;
+	f.z2 = f.b2 * x - f.a2 * y;
+	return y;
+}
+class EngineVoice extends AudioWorkletProcessor {
+	constructor() {
+		super();
+		this.p = { rpm: 0, load: 0, running: false, cranking: false, interior: 1, volume: 0, hold: false };
+		this.rpm = 0; this.load = 0; this.level = 0; this.crank = 0; this.vol = 0;
+		this.phase = 0; this.starter = 0; this.cyl = 0; this.rng = 0x2468ace1;
+		this.res = [0, 1, 2, 3].map(() => ({ b0: 0, b2: 0, a1: 0, a2: 0, z1: 0, z2: 0 }));
+		this.lp = 0; this.dc = 0; this.dcPrev = 0; this.alive = true;
+		this.port.onmessage = (e) => { if (e.data === 'end') this.alive = false; else Object.assign(this.p, e.data); };
+	}
+	noise() {
+		let r = this.rng;
+		r ^= r << 13; r ^= r >>> 17; r ^= r << 5;
+		this.rng = r >>> 0;
+		return this.rng / 2147483648 - 1;
+	}
+	process(inputs, outputs) {
+		const out = outputs[0][0], rate = sampleRate, p = this.p;
+		const smooth = 1 - Math.exp(-1 / (rate * 0.035)), vs = 1 - Math.exp(-1 / (rate * 0.02));
+		const ld = Math.min(1, Math.max(0, p.load)), rpmNow = this.rpm;
+		const target = Math.max(0, p.rpm), level = (p.running || p.cranking) && !p.hold ? 1 : 0;
+		bp(this.res[0], 70 + rpmNow * 0.012, 2.2);
+		bp(this.res[1], 210 + rpmNow * 0.05, 3.0);
+		bp(this.res[2], 620 + rpmNow * 0.09, 4.0);
+		bp(this.res[3], 2100, 1.4);
+		const gInt = 0.35 + 0.65 * ld, gPan = 0.12 + 0.35 * ld;
+		const gNoise = 0.02 + 0.10 * ld * Math.min(1, rpmNow / 3000);
+		const inside = p.interior > 0.5;
+		const cutoff = inside ? 900 + rpmNow * 0.35 + ld * 900 : 2500 + rpmNow * 0.6;
+		const lpA = 1 - Math.exp(-TWO_PI * cutoff / rate);
+		const volume = 0.30 * (inside ? 0.85 : 1) * Math.max(0, p.volume);
+		for (let i = 0; i < out.length; i++) {
+			this.rpm += (target - this.rpm) * smooth;
+			this.load += (ld - this.load) * smooth;
+			this.level += (level - this.level) * smooth * 0.5;
+			this.crank += ((p.cranking ? 1 : 0) - this.crank) * smooth;
+			this.vol += (volume - this.vol) * vs;
+			const prev = this.phase;
+			this.phase += this.rpm / 60 / rate;
+			let ex = 0;
+			if (Math.floor(this.phase * 2) !== Math.floor(prev * 2)) {
+				ex = (0.55 + 0.9 * this.load) * GAIN[this.cyl] * (1 + 0.08 * this.noise());
+				this.cyl = (this.cyl + 1) & 3;
+			}
+			if (this.phase > 1e6) this.phase -= Math.floor(this.phase);
+			const env = 0.5 + 0.5 * Math.cos(TWO_PI * this.phase * 2);
+			const n = this.noise();
+			let s = tick(this.res[0], ex * 3) + gInt * tick(this.res[1], ex * 2)
+				+ gPan * tick(this.res[2], ex + n * 0.03) + gNoise * tick(this.res[3], n * env);
+			if (this.crank > 0.001) {
+				this.starter += 190 / rate;
+				if (this.starter > 1) this.starter -= 1;
+				const whine = Math.sin(TWO_PI * this.starter) * 0.25 + 0.08 * n;
+				s = s * (1 - this.crank) + this.crank * (whine * (0.6 + 0.4 * env) + s * 0.8);
+			}
+			s = Math.tanh(s * 1.6) * this.level;
+			this.lp += (s - this.lp) * lpA;
+			const y = this.lp - this.dcPrev + 0.995 * this.dc;
+			this.dcPrev = this.lp;
+			this.dc = y;
+			out[i] = y * this.vol;
+		}
+		for (let c = 1; c < outputs[0].length; c++) outputs[0][c].set(out);
+		return this.alive;
+	}
+}
+registerProcessor('avtodrom-engine', EngineVoice);
+`;
+	const AC = window.AudioContext || window.webkitAudioContext;
+	if (!AC || !window.AudioWorkletNode) return; // the game's own EngineSound then
+	let ctx = null, ready = null;
+	function context() {
+		if (!ctx) {
+			ctx = new AC({ latencyHint: 'interactive' });
+			const url = URL.createObjectURL(new Blob([PROC], { type: 'application/javascript' }));
+			ready = ctx.audioWorklet.addModule(url).catch(function (e) { console.error('engine sound', e); throw e; });
+		}
+		return ctx;
+	}
+	// Audio starts only after a tap or a key; hidden tabs stay quiet.
+	function wake() {
+		if (ctx && ctx.state !== 'running' && !document.hidden) ctx.resume().catch(function () {});
+	}
+	['pointerdown', 'touchend', 'keydown', 'mousedown'].forEach(function (t) { addEventListener(t, wake, true); });
+	document.addEventListener('visibilitychange', function () {
+		if (!ctx) return;
+		if (document.hidden) ctx.suspend().catch(function () {}); else wake();
+	});
+	let voices = 0;
+	const api = window.avtodromEngine = {
+		// True once the processor is loaded: until then (or if it never loads)
+		// the game uses its own EngineSound.
+		ok: false,
+		// For a look from the console: the audio state and the cars heard.
+		status: function () { return (ctx ? ctx.state : 'none') + ' ' + voices; },
+		// One voice per car: update() each frame, release() when the car goes.
+		create: function () {
+			const c = context();
+			let node = null, last = null, gone = false;
+			ready.then(function () {
+				if (gone) return;
+				node = new AudioWorkletNode(c, 'avtodrom-engine', { numberOfInputs: 0, outputChannelCount: [2] });
+				node.connect(c.destination);
+				voices++;
+				if (last) node.port.postMessage(last);
+				wake();
+			}).catch(function () {});
+			return {
+				update: function (rpm, load, running, cranking, interior, volume, hold) {
+					last = { rpm: rpm, load: load, running: !!running, cranking: !!cranking, interior: interior,
+						volume: volume, hold: !!hold };
+					if (node) node.port.postMessage(last);
+				},
+				release: function () {
+					gone = true;
+					if (node) { node.port.postMessage('end'); node.disconnect(); node = null; voices--; }
+				},
+			};
+		},
+	};
+	// Loaded at once (a context may load modules before it may play).
+	try {
+		context();
+		ready.then(function () { api.ok = true; }, function () {});
+	} catch (e) { console.error('engine sound', e); }
+})();
+</script>
+
+<script src="$GODOT_URL"></script>
+<script>
+const GODOT_CONFIG = $GODOT_CONFIG;
+const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+GODOT_CONFIG.mainPack = window.AVTODROM.pack;
+// No engine service worker (see web/service_worker.js): the page caches the
+// game itself. One left from an earlier visit goes, with its copy.
+GODOT_CONFIG.serviceWorker = '';
+if (navigator.serviceWorker) {
+	navigator.serviceWorker.getRegistrations().then(function (all) {
+		all.forEach(function (r) { r.unregister(); });
+	}).catch(function () {});
+}
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const status = document.getElementById('status');
+	const notice = document.getElementById('status-notice');
+	status.style.visibility = 'visible';
+
+	function fail(err) {
+		console.error(err);
+		const msg = err instanceof Error ? err.message : typeof err === 'string' ? err : 'Noma’lum xato.';
+		document.getElementById('load-box').style.display = 'none';
+		notice.textContent = 'O‘yinni ishga tushirib bo‘lmadi: ' + msg;
+		notice.style.display = 'block';
+	}
+
+	const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
+	if (missing.length !== 0) {
+		fail('brauzerda kerakli imkoniyatlar yo‘q (' + missing.join(', ') + '). Chrome yoki Edge’ning yangi versiyasida oching.');
+		return;
+	}
+	// ?args=--perf (debugging): extra command-line arguments for the game;
+	// ?lang= picks the language for this visit (Loc reads --lang=).
+	const extra = new URLSearchParams(location.search).get('args');
+	const args = extra ? extra.split(' ') : [];
+	if (window.AVTODROM.lang) args.push('--lang=' + window.AVTODROM.lang);
+	engine.startGame({
+		args: args.length ? ['--'].concat(args) : [],
+		onProgress: function () { window.AVTODROM.progressShow(); },
+	}).then(function () { status.remove(); }, fail);
+}());
+</script>
+</body>
+</html>

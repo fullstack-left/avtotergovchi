@@ -1,0 +1,1012 @@
+{
+ "app.tagline": {
+  "ru": "Дорожно-патрульная служба Навкента",
+  "uz_cyrl": "Навкент йўл-патрул хизмати",
+  "uz_latn": "Navkent yo‘l-patrul xizmati"
+ },
+ "app.title": {
+  "ru": "Авто Терговчи",
+  "uz_cyrl": "Авто Терговчи",
+  "uz_latn": "Avto Tergovchi"
+ },
+ "car.auto": {
+  "ru": "Автомат",
+  "uz_cyrl": "Автомат",
+  "uz_latn": "Avtomat"
+ },
+ "car.cobalt_at": {
+  "ru": "Cobalt",
+  "uz_cyrl": "Cobalt",
+  "uz_latn": "Cobalt"
+ },
+ "car.cobalt_at_desc": {
+  "ru": "кат. B · автомат",
+  "uz_cyrl": "B тоифа · автомат",
+  "uz_latn": "B toifa · avtomat"
+ },
+ "car.done": {
+  "ru": "Готово",
+  "uz_cyrl": "Тайёр",
+  "uz_latn": "Tayyor"
+ },
+ "car.gazelle": {
+  "ru": "Газель NEXT",
+  "uz_cyrl": "Gazelle NEXT",
+  "uz_latn": "Gazelle NEXT"
+ },
+ "car.gazelle_desc": {
+  "ru": "кат. BC · механика, фургон",
+  "uz_cyrl": "BC тоифа · механика, фургон",
+  "uz_latn": "BC toifa · mexanika, furgon"
+ },
+ "car.gearbox": {
+  "ru": "Коробка передач",
+  "uz_cyrl": "Узатмалар қутиси",
+  "uz_latn": "Uzatmalar qutisi"
+ },
+ "car.gearbox_desc": {
+  "ru": "Onix бывает с обеими коробками",
+  "uz_cyrl": "Onix иккала қутида ҳам бор",
+  "uz_latn": "Onix ikkala qutida ham bor"
+ },
+ "car.gentra": {
+  "ru": "Gentra",
+  "uz_cyrl": "Gentra",
+  "uz_latn": "Gentra"
+ },
+ "car.gentra_desc": {
+  "ru": "кат. B · механика",
+  "uz_cyrl": "B тоифа · механика",
+  "uz_latn": "B toifa · mexanika"
+ },
+ "car.manual": {
+  "ru": "Механика",
+  "uz_cyrl": "Механика",
+  "uz_latn": "Mexanika"
+ },
+ "car.nexia2": {
+  "ru": "Nexia 2",
+  "uz_cyrl": "Nexia 2",
+  "uz_latn": "Nexia 2"
+ },
+ "car.nexia2_desc": {
+  "ru": "кат. B · механика",
+  "uz_cyrl": "B тоифа · механика",
+  "uz_latn": "B toifa · mexanika"
+ },
+ "car.onix": {
+  "ru": "Onix",
+  "uz_cyrl": "Onix",
+  "uz_latn": "Onix"
+ },
+ "car.onix_at": {
+  "ru": "Onix",
+  "uz_cyrl": "Onix",
+  "uz_latn": "Onix"
+ },
+ "car.onix_at_desc": {
+  "ru": "кат. B · автомат",
+  "uz_cyrl": "B тоифа · автомат",
+  "uz_latn": "B toifa · avtomat"
+ },
+ "car.onix_desc": {
+  "ru": "кат. B · механика",
+  "uz_cyrl": "B тоифа · механика",
+  "uz_latn": "B toifa · mexanika"
+ },
+ "car.options": {
+  "ru": "Цвет и коробка",
+  "uz_cyrl": "Ранг ва узатма",
+  "uz_latn": "Rang va uzatma"
+ },
+ "car.paint": {
+  "ru": "Цвет",
+  "uz_cyrl": "Ранги",
+  "uz_latn": "Rangi"
+ },
+ "car.paint_title": {
+  "ru": "Цвет машины",
+  "uz_cyrl": "Машина ранги",
+  "uz_latn": "Mashina rangi"
+ },
+ "hud.beacon": {
+  "ru": "Маячок",
+  "uz_cyrl": "Чироқ",
+  "uz_latn": "Chiroq"
+ },
+ "hud.beacon_on": {
+  "ru": "Спецсигнал включён",
+  "uz_cyrl": "Махсус сигнал ёқилди",
+  "uz_latn": "Maxsus signal yoqildi"
+ },
+ "hud.brake": {
+  "ru": "Тормоз",
+  "uz_cyrl": "Тормоз",
+  "uz_latn": "Tormoz"
+ },
+ "hud.clutch": {
+  "ru": "Сцепл.",
+  "uz_cyrl": "Муфта",
+  "uz_latn": "Mufta"
+ },
+ "hud.clutch_needed": {
+  "ru": "Выжмите сцепление",
+  "uz_cyrl": "Муфтани босинг",
+  "uz_latn": "Muftani bosing"
+ },
+ "hud.clutch_to_start": {
+  "ru": "Сцепление или N",
+  "uz_cyrl": "Муфтани босинг ёки N қўйинг",
+  "uz_latn": "Muftani bosing yoki N qo‘ying"
+ },
+ "hud.demo": {
+  "ru": "ОБРАЗЕЦ",
+  "uz_cyrl": "НАМУНА",
+  "uz_latn": "NAMUNA"
+ },
+ "hud.discipline": {
+  "ru": "Дисциплина",
+  "uz_cyrl": "Интизом",
+  "uz_latn": "Intizom"
+ },
+ "hud.emergency": {
+  "ru": "СТОП!",
+  "uz_cyrl": "ТЎХТАНГ!",
+  "uz_latn": "TO‘XTANG!"
+ },
+ "hud.gas": {
+  "ru": "Газ",
+  "uz_cyrl": "Газ",
+  "uz_latn": "Gaz"
+ },
+ "hud.hit": {
+  "ru": "Столкновение! Дисциплина −{0}",
+  "uz_cyrl": "Тўқнашув! Интизом −{0}",
+  "uz_latn": "To‘qnashuv! Intizom −{0}"
+ },
+ "hud.in_m": {
+  "ru": "{0} м",
+  "uz_cyrl": "{0} м",
+  "uz_latn": "{0} m"
+ },
+ "hud.kmh": {
+  "ru": "км/ч",
+  "uz_cyrl": "км/соат",
+  "uz_latn": "km/soat"
+ },
+ "hud.limit": {
+  "ru": "{0} км/ч",
+  "uz_cyrl": "{0} км/соат",
+  "uz_latn": "{0} km/soat"
+ },
+ "hud.next": {
+  "ru": "Далее",
+  "uz_cyrl": "Кейинги",
+  "uz_latn": "Keyingi"
+ },
+ "hud.penalty": {
+  "ru": "Штраф",
+  "uz_cyrl": "Жарима",
+  "uz_latn": "Jarima"
+ },
+ "hud.points": {
+  "ru": "балл.",
+  "uz_cyrl": "балл",
+  "uz_latn": "ball"
+ },
+ "hud.prepare": {
+  "ru": "Подготовка",
+  "uz_cyrl": "Тайёргарлик",
+  "uz_latn": "Tayyorgarlik"
+ },
+ "hud.quality_lowered": {
+  "ru": "Качество графики снижено",
+  "uz_cyrl": "График сифати пасайтирилди",
+  "uz_latn": "Grafika sifati pasaytirildi"
+ },
+ "hud.ready": {
+  "ru": "Готов",
+  "uz_cyrl": "Тайёр",
+  "uz_latn": "Tayyor"
+ },
+ "hud.record": {
+  "ru": "Фикс.",
+  "uz_cyrl": "Қайд",
+  "uz_latn": "Qayd"
+ },
+ "hud.red_self": {
+  "ru": "Вы проехали на красный",
+  "uz_cyrl": "Қизил чироқда ўтдингиз",
+  "uz_latn": "Qizil chiroqda o‘tdingiz"
+ },
+ "hud.shift": {
+  "ru": "Смена",
+  "uz_cyrl": "Навбат",
+  "uz_latn": "Navbat"
+ },
+ "hud.siren": {
+  "ru": "Сирена",
+  "uz_cyrl": "Сирена",
+  "uz_latn": "Sirena"
+ },
+ "hud.speeding_self": {
+  "ru": "Вы превысили скорость: {0} км/ч",
+  "uz_cyrl": "Тезликни оширдингиз: {0} км/соат",
+  "uz_latn": "Tezlikni oshirdingiz: {0} km/soat"
+ },
+ "hud.stalled": {
+  "ru": "Двигатель заглох",
+  "uz_cyrl": "Двигател ўчди",
+  "uz_latn": "Dvigatel o‘chdi"
+ },
+ "hud.start_signal": {
+  "ru": "СТАРТ!",
+  "uz_cyrl": "СТАРТ!",
+  "uz_latn": "START!"
+ },
+ "hud.street": {
+  "ru": "{0}",
+  "uz_cyrl": "{0}",
+  "uz_latn": "{0}"
+ },
+ "hud.turn_left": {
+  "ru": "Налево",
+  "uz_cyrl": "Чапга",
+  "uz_latn": "Chapga"
+ },
+ "hud.turn_right": {
+  "ru": "Направо",
+  "uz_cyrl": "Ўнгга",
+  "uz_latn": "O‘ngga"
+ },
+ "key.auto": {
+  "ru": "Автомат: P R N D",
+  "uz_cyrl": "Автомат: P R N D",
+  "uz_latn": "Avtomat: P R N D"
+ },
+ "key.belt": {
+  "ru": "Ремень",
+  "uz_cyrl": "Камар",
+  "uz_latn": "Kamar"
+ },
+ "key.camera": {
+  "ru": "Камера",
+  "uz_cyrl": "Камера",
+  "uz_latn": "Kamera"
+ },
+ "key.clutch": {
+  "ru": "Сцепление",
+  "uz_cyrl": "Муфта",
+  "uz_latn": "Mufta"
+ },
+ "key.drive": {
+  "ru": "Газ / тормоз / руль",
+  "uz_cyrl": "Газ / тормоз / рул",
+  "uz_latn": "Gaz / tormoz / rul"
+ },
+ "key.gears": {
+  "ru": "Передачи",
+  "uz_cyrl": "Узатмалар",
+  "uz_latn": "Uzatmalar"
+ },
+ "key.handbrake": {
+  "ru": "Ручник",
+  "uz_cyrl": "Қўл тормози",
+  "uz_latn": "Qo‘l tormozi"
+ },
+ "key.hazard": {
+  "ru": "Аварийка",
+  "uz_cyrl": "Авария чироғи",
+  "uz_latn": "Avariya chirog‘i"
+ },
+ "key.indicators": {
+  "ru": "Поворотники",
+  "uz_cyrl": "Бурилиш чироқлари",
+  "uz_latn": "Burilish chiroqlari"
+ },
+ "key.key": {
+  "ru": "Ключ (нажатие — запуск / выключение)",
+  "uz_cyrl": "Калит (бир босиш — ўт олдириш / ўчириш)",
+  "uz_latn": "Kalit (bir bosish — o‘t oldirish / o‘chirish)"
+ },
+ "key.look": {
+  "ru": "Перетаскивание — поворот камеры, колесо — зум",
+  "uz_cyrl": "Суриш — камерани айлантириш, ғилдирак — яқинлаштириш",
+  "uz_latn": "Surish — kamerani aylantirish, g‘ildirak — yaqinlashtirish"
+ },
+ "key.mouse": {
+  "ru": "Мышь",
+  "uz_cyrl": "Сичқонча",
+  "uz_latn": "Sichqoncha"
+ },
+ "key.pause": {
+  "ru": "Пауза",
+  "uz_cyrl": "Пауза",
+  "uz_latn": "Pauza"
+ },
+ "key.space": {
+  "ru": "Пробел",
+  "uz_cyrl": "Пробел",
+  "uz_latn": "Probel"
+ },
+ "keys.auto": {
+  "ru": "На автомате: P паркинг, R назад, N нейтраль, G движение (D)",
+  "uz_cyrl": "Автомат қутида: P туриш, R орқага, N нейтрал, G юриш (D)",
+  "uz_latn": "Avtomat qutida: P turish, R orqaga, N neytral, G yurish (D)"
+ },
+ "keys.belt": {
+  "ru": "Ремень безопасности",
+  "uz_cyrl": "Хавфсизлик камари",
+  "uz_latn": "Xavfsizlik kamari"
+ },
+ "keys.brake": {
+  "ru": "Тормоз. Отпустите — педаль вернётся",
+  "uz_cyrl": "Тормоз. Қўйиб юборсангиз педаль қайтади",
+  "uz_latn": "Tormoz. Qo‘yib yuborsangiz pedal qaytadi"
+ },
+ "keys.camera": {
+  "ru": "Камера: из салона / сзади / сверху",
+  "uz_cyrl": "Камера: кабинадан / орқадан / юқоридан",
+  "uz_latn": "Kamera: kabinadan / orqadan / yuqoridan"
+ },
+ "keys.close": {
+  "ru": "или Esc — закрыть",
+  "uz_cyrl": "ёки Esc — ёпиш",
+  "uz_latn": "yoki Esc — yopish"
+ },
+ "keys.clutch": {
+  "ru": "Сцепление. Удерживайте, отпускается плавно (с автосцеплением не нужно)",
+  "uz_cyrl": "Муфта. Босиб туринг, қўйиб юборганда секин чиқади (автомат муфтада керак эмас)",
+  "uz_latn": "Mufta. Bosib turing, qo‘yib yuborganda sekin chiqadi (avtomat muftada kerak emas)"
+ },
+ "keys.fullscreen": {
+  "ru": "Полный экран / окно (также Alt+Enter)",
+  "uz_cyrl": "Тўлиқ экран / ойна (Alt+Enter ҳам)",
+  "uz_latn": "To‘liq ekran / oyna (Alt+Enter ham)"
+ },
+ "keys.gas": {
+  "ru": "Газ. Удерживайте — педаль плавно дожимается, короткое нажатие — лёгкий газ",
+  "uz_cyrl": "Газ. Босиб турсангиз педаль аста-секин охиригача босилади, қисқа босиш — енгил газ",
+  "uz_latn": "Gaz. Bosib tursangiz pedal asta-sekin oxirigacha bosiladi, qisqa bosish — yengil gaz"
+ },
+ "keys.gear_n": {
+  "ru": "1–5 передача",
+  "uz_cyrl": "1–5-узатма",
+  "uz_latn": "1–5-uzatma"
+ },
+ "keys.gear_step": {
+  "ru": "Передачу выше / ниже",
+  "uz_cyrl": "Узатмани биттага ошириш / тушириш",
+  "uz_latn": "Uzatmani bittaga oshirish / tushirish"
+ },
+ "keys.grp_cabin": {
+  "ru": "Салон",
+  "uz_cyrl": "Кабина",
+  "uz_latn": "Kabina"
+ },
+ "keys.grp_drive": {
+  "ru": "Движение",
+  "uz_cyrl": "Ҳаракат",
+  "uz_latn": "Harakat"
+ },
+ "keys.grp_gears": {
+  "ru": "Передачи",
+  "uz_cyrl": "Узатмалар",
+  "uz_latn": "Uzatmalar"
+ },
+ "keys.grp_view": {
+  "ru": "Обзор и игра",
+  "uz_cyrl": "Кўриниш ва ўйин",
+  "uz_latn": "Ko‘rinish va o‘yin"
+ },
+ "keys.handbrake": {
+  "ru": "Поднять / опустить ручник",
+  "uz_cyrl": "Қўл тормозини тортиш / тушириш",
+  "uz_latn": "Qo‘l tormozini tortish / tushirish"
+ },
+ "keys.hazard": {
+  "ru": "Аварийная сигнализация",
+  "uz_cyrl": "Авария чироғи",
+  "uz_latn": "Avariya chirog‘i"
+ },
+ "keys.help": {
+  "ru": "Этот список",
+  "uz_cyrl": "Шу рўйхат",
+  "uz_latn": "Shu ro‘yxat"
+ },
+ "keys.hint": {
+  "ru": "Посмотреть, что делает каждая клавиша",
+  "uz_cyrl": "Қайси тугма нима қилишини кўриш",
+  "uz_latn": "Qaysi tugma nima qilishini ko‘rish"
+ },
+ "keys.ignition": {
+  "ru": "Ключ. Нажатие — зажигание вкл. / выкл., удержание — запуск двигателя",
+  "uz_cyrl": "Калит. Бир босиш — ўтни ёқиш / ўчириш, босиб туриш — двигателни ўт олдириш",
+  "uz_latn": "Kalit. Bir bosish — o‘tni yoqish / o‘chirish, bosib turish — dvigatelni o‘t oldirish"
+ },
+ "keys.indicators": {
+  "ru": "Левый / правый поворотник (повторное нажатие — выкл.)",
+  "uz_cyrl": "Чап / ўнг бурилиш чироғи (яна босилса ўчади)",
+  "uz_latn": "Chap / o‘ng burilish chirog‘i (yana bosilsa o‘chadi)"
+ },
+ "keys.lights": {
+  "ru": "Фары",
+  "uz_cyrl": "Фаралар",
+  "uz_latn": "Faralar"
+ },
+ "keys.look": {
+  "ru": "Перетаскивание — осмотреться, колесо — зум",
+  "uz_cyrl": "Суриб атрофга қараш, ғилдирак — яқинлаштириш",
+  "uz_latn": "Surib atrofga qarash, g‘ildirak — yaqinlashtirish"
+ },
+ "keys.mouse": {
+  "ru": "Мышь",
+  "uz_cyrl": "Сичқонча",
+  "uz_latn": "Sichqoncha"
+ },
+ "keys.neutral": {
+  "ru": "Нейтраль",
+  "uz_cyrl": "Нейтрал",
+  "uz_latn": "Neytral"
+ },
+ "keys.pause": {
+  "ru": "Пауза",
+  "uz_cyrl": "Пауза",
+  "uz_latn": "Pauza"
+ },
+ "keys.reverse": {
+  "ru": "Задний ход (R)",
+  "uz_cyrl": "Орқага юриш (R)",
+  "uz_latn": "Orqaga yurish (R)"
+ },
+ "keys.steer": {
+  "ru": "Руль влево / вправо. Отпустите — руль вернётся прямо",
+  "uz_cyrl": "Рулни чапга / ўнгга буриш. Қўйиб юборсангиз рул ўзи тўғриланади",
+  "uz_latn": "Rulni chapga / o‘ngga burish. Qo‘yib yuborsangiz rul o‘zi to‘g‘rilanadi"
+ },
+ "keys.title": {
+  "ru": "Управление с клавиатуры",
+  "uz_cyrl": "Клавиатура тугмалари",
+  "uz_latn": "Klaviatura tugmalari"
+ },
+ "layout.done": {
+  "ru": "Готово",
+  "uz_cyrl": "Тайёр",
+  "uz_latn": "Tayyor"
+ },
+ "layout.hint": {
+  "ru": "Перетащите кнопку или педаль пальцем, размер — ползунком",
+  "uz_cyrl": "Тугма ёки педални бармоқ билан судраб жойланг, катталигини слайдер билан ўзгартиринг",
+  "uz_latn": "Tugma yoki pedalni barmoq bilan sudrab joylang, kattaligini slayder bilan o‘zgartiring"
+ },
+ "layout.reset": {
+  "ru": "По умолчанию",
+  "uz_cyrl": "Стандарт",
+  "uz_latn": "Standart"
+ },
+ "layout.size": {
+  "ru": "Размер",
+  "uz_cyrl": "Катталик",
+  "uz_latn": "Kattalik"
+ },
+ "layout.title": {
+  "ru": "Расставьте кнопки",
+  "uz_cyrl": "Тугмаларни жойлаштиринг",
+  "uz_latn": "Tugmalarni joylashtiring"
+ },
+ "load.copied": {
+  "ru": "Скопировано ✓",
+  "uz_cyrl": "Нусхаланди ✓",
+  "uz_latn": "Nusxalandi ✓"
+ },
+ "load.copy_log": {
+  "ru": "Скопировать журнал",
+  "uz_cyrl": "Журнални нусхалаш",
+  "uz_latn": "Jurnalni nusxalash"
+ },
+ "load.drive": {
+  "ru": "Машина выезжает на площадку…",
+  "uz_cyrl": "Машина майдонга чиқмоқда…",
+  "uz_latn": "Mashina maydonga chiqmoqda…"
+ },
+ "load.first_web": {
+  "ru": "Первый запуск: подготовка графики займёт немного времени (только один раз)",
+  "uz_cyrl": "Биринчи кириш: графика тайёрланмоқда, бу бир оз вақт олади (фақат бир марта)",
+  "uz_latn": "Birinchi kirish: grafika tayyorlanmoqda, bu bir oz vaqt oladi (faqat bir marta)"
+ },
+ "load.first_web_phone": {
+  "ru": "Подготовка графики — на телефоне это займёт 10–20 секунд, дальше игра идёт плавно",
+  "uz_cyrl": "Графика тайёрланмоқда — телефонда бу 10–20 сония олади, ўйин кейин равон юради",
+  "uz_latn": "Grafika tayyorlanmoqda — telefonda bu 10–20 soniya oladi, o‘yin keyin ravon yuradi"
+ },
+ "load.menu": {
+  "ru": "Возврат в отдел…",
+  "uz_cyrl": "Бўлимга қайтилмоқда…",
+  "uz_latn": "Bo‘limga qaytilmoqda…"
+ },
+ "load.patrol": {
+  "ru": "Выезд на патруль…",
+  "uz_cyrl": "Патрулга чиқилмоқда…",
+  "uz_latn": "Patrulga chiqilmoqda…"
+ },
+ "load.shaders": {
+  "ru": "Подготовка графики…",
+  "uz_cyrl": "Графика тайёрланмоқда…",
+  "uz_latn": "Grafika tayyorlanmoqda…"
+ },
+ "load.stalled": {
+  "ru": "Загрузка остановилась",
+  "uz_cyrl": "Юклаш тўхтаб қолди",
+  "uz_latn": "Yuklash to‘xtab qoldi"
+ },
+ "load.stalled_desc": {
+  "ru": "Загрузка не продолжается на шаге «{0}». Скопируйте журнал, отправьте разработчику и вернитесь в меню.",
+  "uz_cyrl": "«{0}» босқичида юклаш давом этмаяпти. Журнални нусхалаб, ишлаб чиқувчига юборинг ва менюга қайтинг.",
+  "uz_latn": "«{0}» bosqichida yuklash davom etmayapti. Jurnalni nusxalab, ishlab chiquvchiga yuboring va menyuga qayting."
+ },
+ "load.tip1": {
+  "ru": "Совет: зафиксируйте нарушение до остановки — без доказательства нет наказания",
+  "uz_cyrl": "Маслаҳат: тўхтатишдан олдин бузилишни қайд этинг — далилсиз жазо йўқ",
+  "uz_latn": "Maslahat: to‘xtatishdan oldin buzilishni qayd eting — dalilsiz jazo yo‘q"
+ },
+ "load.tip2": {
+  "ru": "Совет: прекратить опасную погоню — не поражение, а верное решение",
+  "uz_cyrl": "Маслаҳат: хавфли таъқибни тўхтатиш — мағлубият эмас, тўғри қарор",
+  "uz_latn": "Maslahat: xavfli ta’qibni to‘xtatish — mag‘lubiyat emas, to‘g‘ri qaror"
+ },
+ "load.tip3": {
+  "ru": "Совет: длина тормозного следа подскажет скорость",
+  "uz_cyrl": "Маслаҳат: тормоз изининг узунлиги тезликни айтиб беради",
+  "uz_latn": "Maslahat: tormoz izining uzunligi tezlikni aytib beradi"
+ },
+ "load.tip4": {
+  "ru": "Совет: свидетель ошибается, тормозной след — нет",
+  "uz_cyrl": "Маслаҳат: гувоҳ адашади, тормоз изи адашмайди",
+  "uz_latn": "Maslahat: guvoh adashadi, tormoz izi adashmaydi"
+ },
+ "load.to_menu": {
+  "ru": "В меню",
+  "uz_cyrl": "Менюга қайтиш",
+  "uz_latn": "Menyuga qaytish"
+ },
+ "load.world": {
+  "ru": "Навкент просыпается…",
+  "uz_cyrl": "Навкент уйғонмоқда…",
+  "uz_latn": "Navkent uyg‘onmoqda…"
+ },
+ "menu.free": {
+  "ru": "Свободная езда",
+  "uz_cyrl": "Эркин ҳайдаш",
+  "uz_latn": "Erkin haydash"
+ },
+ "menu.free_sub": {
+  "ru": "Изучите город",
+  "uz_cyrl": "Шаҳарни ўрганинг",
+  "uz_latn": "Shaharni o‘rganing"
+ },
+ "menu.patrol": {
+  "ru": "Выйти на патруль",
+  "uz_cyrl": "Патрулга чиқиш",
+  "uz_latn": "Patrulga chiqish"
+ },
+ "menu.patrol_sub": {
+  "ru": "Старый город · дневная смена",
+  "uz_cyrl": "Эски шаҳар · кундузги навбат",
+  "uz_latn": "Eski shahar · kunduzgi navbat"
+ },
+ "menu.quit": {
+  "ru": "Выход",
+  "uz_cyrl": "Чиқиш",
+  "uz_latn": "Chiqish"
+ },
+ "menu.settings": {
+  "ru": "Настройки",
+  "uz_cyrl": "Созламалар",
+  "uz_latn": "Sozlamalar"
+ },
+ "menu.version": {
+  "ru": "Версия {0} · ранний тест",
+  "uz_cyrl": "Версия {0} · эрта синов",
+  "uz_latn": "Versiya {0} · erta sinov"
+ },
+ "pause.layout": {
+  "ru": "Расположение кнопок",
+  "uz_cyrl": "Тугмаларни жойлаштириш",
+  "uz_latn": "Tugmalarni joylashtirish"
+ },
+ "pause.menu": {
+  "ru": "Меню",
+  "uz_cyrl": "Меню",
+  "uz_latn": "Menyu"
+ },
+ "pause.restart": {
+  "ru": "Заново",
+  "uz_cyrl": "Қайтадан",
+  "uz_latn": "Qaytadan"
+ },
+ "pause.resume": {
+  "ru": "Продолжить",
+  "uz_cyrl": "Давом этиш",
+  "uz_latn": "Davom etish"
+ },
+ "pause.title": {
+  "ru": "Пауза",
+  "uz_cyrl": "Пауза",
+  "uz_latn": "Pauza"
+ },
+ "pause.warn_exam": {
+  "ru": "Выход или перезапуск — эта попытка не сдана",
+  "uz_cyrl": "Чиқсангиз ёки қайтадан бошласангиз — бу уриниш ўтмаган ҳисобланади",
+  "uz_latn": "Chiqsangiz yoki qaytadan boshlasangiz — bu urinish o‘tmagan hisoblanadi"
+ },
+ "safe.auto": {
+  "ru": "Во время загрузки графический драйвер перестал отвечать. Игра сама переключилась на OpenGL (совместимость), снизила качество и перезапустилась. Вернуть можно в Настройки → Графика.",
+  "uz_cyrl": "Юклаш вақтида графика драйвери жавоб бермай қолди. Ўйин ўзи OpenGL (мослик) режимига ўтди, сифатни пасайтирди ва қайта ишга тушди. Созламалар → Графика’да қайтариш мумкин.",
+  "uz_latn": "Yuklash vaqtida grafika drayveri javob bermay qoldi. O‘yin o‘zi OpenGL (moslik) rejimiga o‘tdi, sifatni pasaytirdi va qayta ishga tushdi. Sozlamalar → Grafika’da qaytarish mumkin."
+ },
+ "safe.low": {
+  "ru": "В прошлый раз приложение зависло при загрузке. Качество графики снижено до минимума. Если повторится, скопируйте журнал и отправьте разработчику.",
+  "uz_cyrl": "Олдинги сафар илова юкланишда қотиб қолди. Графика сифати энг паст даражага туширилди. Муаммо такрорланса, журнални нусхалаб ишлаб чиқувчига юборинг.",
+  "uz_latn": "Oldingi safar ilova yuklanishda qotib qoldi. Grafika sifati eng past darajaga tushirildi. Muammo takrorlansa, jurnalni nusxalab ishlab chiquvchiga yuboring."
+ },
+ "safe.opengl": {
+  "ru": "В прошлый раз приложение зависло при загрузке. Графика переключена на OpenGL (совместимость), качество снижено. Вернуть можно в Настройки → Графика.",
+  "uz_cyrl": "Олдинги сафар илова юкланишда қотиб қолди. Графика OpenGL (мослик) режимига ўтказилди ва сифат пасайтирилди. Созламалар → Графика’да қайтариш мумкин.",
+  "uz_latn": "Oldingi safar ilova yuklanishda qotib qoldi. Grafika OpenGL (moslik) rejimiga o‘tkazildi va sifat pasaytirildi. Sozlamalar → Grafika’da qaytarish mumkin."
+ },
+ "safe.reopen": {
+  "ru": "Закрыть и открыть снова",
+  "uz_cyrl": "Ёпиш ва қайта очиш",
+  "uz_latn": "Yopish va qayta ochish"
+ },
+ "safe.title": {
+  "ru": "Безопасный режим графики",
+  "uz_cyrl": "Хавфсиз графика режими",
+  "uz_latn": "Xavfsiz grafika rejimi"
+ },
+ "set.about": {
+  "ru": "О приложении",
+  "uz_cyrl": "Илова ҳақида",
+  "uz_latn": "Ilova haqida"
+ },
+ "set.auto": {
+  "ru": "Авто",
+  "uz_cyrl": "Авто",
+  "uz_latn": "Avto"
+ },
+ "set.auto_clutch": {
+  "ru": "Автосцепление",
+  "uz_cyrl": "Автоматик муфта",
+  "uz_latn": "Avtomatik mufta"
+ },
+ "set.auto_clutch_desc": {
+  "ru": "На механике сцеплением управляет приложение",
+  "uz_cyrl": "Механикада муфтани илова ўзи бошқаради",
+  "uz_latn": "Mexanikada muftani ilova o‘zi boshqaradi"
+ },
+ "set.autocenter": {
+  "ru": "Отпущенный руль возвращается в центр",
+  "uz_cyrl": "Қўйиб юборилган рул марказга қайтади",
+  "uz_latn": "Qo‘yib yuborilgan rul markazga qaytadi"
+ },
+ "set.avtodrom": {
+  "ru": "Автодром",
+  "uz_cyrl": "Автодром",
+  "uz_latn": "Avtodrom"
+ },
+ "set.car_desc": {
+  "ru": "На какой машине сдаёте экзамен",
+  "uz_cyrl": "Имтиҳонни қайси машинада топширасиз",
+  "uz_latn": "Imtihonni qaysi mashinada topshirasiz"
+ },
+ "set.controls": {
+  "ru": "Управление",
+  "uz_cyrl": "Бошқарув",
+  "uz_latn": "Boshqaruv"
+ },
+ "set.credits": {
+  "ru": "Источники",
+  "uz_cyrl": "Манбалар",
+  "uz_latn": "Manbalar"
+ },
+ "set.credits_text": {
+  "ru": "3D-модель Gentra: «Daewoo_ Gentra», автор Doniyor 3D (sketchfab.com/doniyorgroup), лицензия CC BY 4.0 (creativecommons.org/licenses/by/4.0); изменена для игры. 3D-модель Gazelle NEXT: «[FREE] GAZelle Next - Pro», автор UralStrong_lybnineg (sketchfab.com/lybnineg), лицензия CC BY 4.0; изменена для игры. 3D-модель Onix: «chevrolet onix», автор uzb_rx7 (sketchfab.com/uzbek_supra), лицензия CC BY 4.0; изменена для игры. Текстуры и небо: Poly Haven (CC0). Шрифты: Inter, Montserrat (SIL OFL).",
+  "uz_cyrl": "Gentra 3D модели: «Daewoo_ Gentra», муаллиф Doniyor 3D (sketchfab.com/doniyorgroup), CC BY 4.0 лицензияси (creativecommons.org/licenses/by/4.0); ўйин учун ўзгартирилган. Gazelle NEXT 3D модели: «[FREE] GAZelle Next - Pro», муаллиф UralStrong_lybnineg (sketchfab.com/lybnineg), CC BY 4.0; ўйин учун ўзгартирилган. Onix 3D модели: «chevrolet onix», муаллиф uzb_rx7 (sketchfab.com/uzbek_supra), CC BY 4.0; ўйин учун ўзгартирилган. Текстуралар ва осмон: Poly Haven (CC0). Шрифтлар: Inter, Montserrat (SIL OFL).",
+  "uz_latn": "Gentra 3D modeli: «Daewoo_ Gentra», muallif Doniyor 3D (sketchfab.com/doniyorgroup), CC BY 4.0 litsenziyasi (creativecommons.org/licenses/by/4.0); o‘yin uchun o‘zgartirilgan. Gazelle NEXT 3D modeli: «[FREE] GAZelle Next - Pro», muallif UralStrong_lybnineg (sketchfab.com/lybnineg), CC BY 4.0; o‘yin uchun o‘zgartirilgan. Onix 3D modeli: «chevrolet onix», muallif uzb_rx7 (sketchfab.com/uzbek_supra), CC BY 4.0; o‘yin uchun o‘zgartirilgan. Teksturalar va osmon: Poly Haven (CC0). Shriftlar: Inter, Montserrat (SIL OFL)."
+ },
+ "set.diagnostics": {
+  "ru": "Если что-то не так",
+  "uz_cyrl": "Муаммо бўлса",
+  "uz_latn": "Muammo bo‘lsa"
+ },
+ "set.diagnostics_desc": {
+  "ru": "Скопируйте сведения об устройстве и журнал и отправьте разработчику",
+  "uz_cyrl": "Қурилма ва журнал маълумотларини нусхалаб, ишлаб чиқувчига юборинг",
+  "uz_latn": "Qurilma va jurnal ma’lumotlarini nusxalab, ishlab chiquvchiga yuboring"
+ },
+ "set.fps": {
+  "ru": "FPS",
+  "uz_cyrl": "FPS",
+  "uz_latn": "FPS"
+ },
+ "set.fullscreen": {
+  "ru": "Полный экран",
+  "uz_cyrl": "Тўлиқ экран",
+  "uz_latn": "To‘liq ekran"
+ },
+ "set.fullscreen_desc": {
+  "ru": "Переключается и клавишами F11 или Alt+Enter",
+  "uz_cyrl": "F11 ёки Alt+Enter билан ҳам алмашади",
+  "uz_latn": "F11 yoki Alt+Enter bilan ham almashadi"
+ },
+ "set.general": {
+  "ru": "Общие",
+  "uz_cyrl": "Умумий",
+  "uz_latn": "Umumiy"
+ },
+ "set.graphics": {
+  "ru": "Графика",
+  "uz_cyrl": "Графика",
+  "uz_latn": "Grafika"
+ },
+ "set.hints": {
+  "ru": "Подсказки в упражнениях",
+  "uz_cyrl": "Машқларда кўрсатмалар",
+  "uz_latn": "Mashqlarda ko‘rsatmalar"
+ },
+ "set.keys": {
+  "ru": "Клавиатура",
+  "uz_cyrl": "Клавиатура",
+  "uz_latn": "Klaviatura"
+ },
+ "set.language": {
+  "ru": "Язык",
+  "uz_cyrl": "Тил",
+  "uz_latn": "Til"
+ },
+ "set.left_handed": {
+  "ru": "Педали слева",
+  "uz_cyrl": "Педаллар чапда",
+  "uz_latn": "Pedallar chapda"
+ },
+ "set.lite": {
+  "ru": "Облегчённое окружение",
+  "uz_cyrl": "Енгил манзара",
+  "uz_latn": "Yengil manzara"
+ },
+ "set.lite_desc": {
+  "ru": "Без зданий, машин и декора — для слабых телефонов (со следующей поездки)",
+  "uz_cyrl": "Бинолар, машиналар ва безакларсиз — кучсиз телефонлар учун (кейинги ҳайдашдан)",
+  "uz_latn": "Binolar, mashinalar va bezaklarsiz — kuchsiz telefonlar uchun (keyingi haydashdan)"
+ },
+ "set.mirrors": {
+  "ru": "Зеркала",
+  "uz_cyrl": "Кўзгулар",
+  "uz_latn": "Ko‘zgular"
+ },
+ "set.off": {
+  "ru": "Выкл",
+  "uz_cyrl": "Ўчиқ",
+  "uz_latn": "O‘chiq"
+ },
+ "set.on": {
+  "ru": "Вкл",
+  "uz_cyrl": "Ёқилган",
+  "uz_latn": "Yoqilgan"
+ },
+ "set.opengl": {
+  "ru": "Режим OpenGL (совместимость)",
+  "uz_cyrl": "OpenGL (мослик) режими",
+  "uz_latn": "OpenGL (moslik) rejimi"
+ },
+ "set.opengl_desc": {
+  "ru": "Включите, если игра зависает. Приложение перезапустится",
+  "uz_cyrl": "Ўйин қотиб қолса ёқинг. Илова қайта ишга тушади",
+  "uz_latn": "O‘yin qotib qolsa yoqing. Ilova qayta ishga tushadi"
+ },
+ "set.q0": {
+  "ru": "Низкое",
+  "uz_cyrl": "Паст",
+  "uz_latn": "Past"
+ },
+ "set.q1": {
+  "ru": "Среднее",
+  "uz_cyrl": "Ўрта",
+  "uz_latn": "O‘rta"
+ },
+ "set.q2": {
+  "ru": "Высокое",
+  "uz_cyrl": "Юқори",
+  "uz_latn": "Yuqori"
+ },
+ "set.quality": {
+  "ru": "Качество",
+  "uz_cyrl": "Сифат",
+  "uz_latn": "Sifat"
+ },
+ "set.quality_desc": {
+  "ru": "Применяется со следующей поездки",
+  "uz_cyrl": "Кейинги ҳайдашдан бошлаб қўлланади",
+  "uz_latn": "Keyingi haydashdan boshlab qo‘llanadi"
+ },
+ "set.render_scale": {
+  "ru": "Разрешение",
+  "uz_cyrl": "Аниқлик",
+  "uz_latn": "Aniqlik"
+ },
+ "set.reset": {
+  "ru": "Сбросить",
+  "uz_cyrl": "Стандарт ҳолат",
+  "uz_latn": "Standart holat"
+ },
+ "set.reset_desc": {
+  "ru": "Все настройки вернутся к исходным",
+  "uz_cyrl": "Барча созламалар дастлабки ҳолатига қайтади",
+  "uz_latn": "Barcha sozlamalar dastlabki holatiga qaytadi"
+ },
+ "set.reset_title": {
+  "ru": "Сброс настроек",
+  "uz_cyrl": "Созламаларни тиклаш",
+  "uz_latn": "Sozlamalarni tiklash"
+ },
+ "set.route": {
+  "ru": "Линия маршрута на экзамене",
+  "uz_cyrl": "Имтиҳонда маршрут чизиғи",
+  "uz_latn": "Imtihonda marshrut chizig‘i"
+ },
+ "set.route_desc": {
+  "ru": "На экзамене видна синяя линия маршрута",
+  "uz_cyrl": "Имтиҳонда кўк йўналиш чизиғи кўринади",
+  "uz_latn": "Imtihonda ko‘k yo‘nalish chizig‘i ko‘rinadi"
+ },
+ "set.screen_controls": {
+  "ru": "Экранный руль и педали",
+  "uz_cyrl": "Экрандаги рул ва педаллар",
+  "uz_latn": "Ekrandagi rul va pedallar"
+ },
+ "set.sensitivity": {
+  "ru": "Чувствительность руля",
+  "uz_cyrl": "Рул сезгирлиги",
+  "uz_latn": "Rul sezgirligi"
+ },
+ "set.shadows": {
+  "ru": "Тени",
+  "uz_cyrl": "Соялар",
+  "uz_latn": "Soyalar"
+ },
+ "set.sound": {
+  "ru": "Звук",
+  "uz_cyrl": "Овоз",
+  "uz_latn": "Ovoz"
+ },
+ "set.steer_buttons": {
+  "ru": "Стрелки",
+  "uz_cyrl": "Стрелкалар",
+  "uz_latn": "Strelkalar"
+ },
+ "set.steer_tilt": {
+  "ru": "Наклон",
+  "uz_cyrl": "Қиялатиш",
+  "uz_latn": "Qiyalatish"
+ },
+ "set.steer_wheel": {
+  "ru": "Руль",
+  "uz_cyrl": "Рул",
+  "uz_latn": "Rul"
+ },
+ "set.steering": {
+  "ru": "Руль",
+  "uz_cyrl": "Рул",
+  "uz_latn": "Rul"
+ },
+ "set.title": {
+  "ru": "Настройки",
+  "uz_cyrl": "Созламалар",
+  "uz_latn": "Sozlamalar"
+ },
+ "set.traffic": {
+  "ru": "Другие участники",
+  "uz_cyrl": "Бошқа қатнашчилар",
+  "uz_latn": "Boshqa qatnashchilar"
+ },
+ "set.traffic_count": {
+  "ru": "Количество машин",
+  "uz_cyrl": "Машиналар сони",
+  "uz_latn": "Mashinalar soni"
+ },
+ "set.traffic_count_desc": {
+  "ru": "Со следующей поездки",
+  "uz_cyrl": "Кейинги ҳайдашдан бошлаб",
+  "uz_latn": "Keyingi haydashdan boshlab"
+ },
+ "set.traffic_desc": {
+  "ru": "По автодрому ездят и другие учебные машины: соблюдают правила и уступают вам",
+  "uz_cyrl": "Автодромда бошқа ўқув машиналари ҳам юради: қоидага амал қилади ва сизга йўл беради",
+  "uz_latn": "Avtodromda boshqa o‘quv mashinalari ham yuradi: qoidaga amal qiladi va sizga yo‘l beradi"
+ },
+ "set.version": {
+  "ru": "Версия {0}",
+  "uz_cyrl": "Версия {0}",
+  "uz_latn": "Versiya {0}"
+ },
+ "set.voice": {
+  "ru": "Голос инструктора",
+  "uz_cyrl": "Инструктор овози",
+  "uz_latn": "Instruktor ovozi"
+ },
+ "set.voice_desc": {
+  "ru": "Озвучивает упражнения, ошибки и результат",
+  "uz_cyrl": "Машқлар, хатолар ва натижани овоз билан айтади",
+  "uz_latn": "Mashqlar, xatolar va natijani ovoz bilan aytadi"
+ },
+ "set.vol_effects": {
+  "ru": "Эффекты",
+  "uz_cyrl": "Эффектлар",
+  "uz_latn": "Effektlar"
+ },
+ "set.vol_engine": {
+  "ru": "Двигатель",
+  "uz_cyrl": "Двигател",
+  "uz_latn": "Dvigatel"
+ },
+ "set.vol_master": {
+  "ru": "Громкость",
+  "uz_cyrl": "Овоз баландлиги",
+  "uz_latn": "Ovoz balandligi"
+ },
+ "set.w_day": {
+  "ru": "День",
+  "uz_cyrl": "Кундуз",
+  "uz_latn": "Kunduz"
+ },
+ "set.w_evening": {
+  "ru": "Вечер",
+  "uz_cyrl": "Кечқурун",
+  "uz_latn": "Kechqurun"
+ },
+ "set.w_night": {
+  "ru": "Ночь",
+  "uz_cyrl": "Тун",
+  "uz_latn": "Tun"
+ },
+ "set.w_rain": {
+  "ru": "Дождь",
+  "uz_cyrl": "Ёмғир",
+  "uz_latn": "Yomg‘ir"
+ },
+ "set.weather": {
+  "ru": "Время и погода",
+  "uz_cyrl": "Вақт ва об-ҳаво",
+  "uz_latn": "Vaqt va ob-havo"
+ },
+ "set.weather_desc": {
+  "ru": "Вечером и ночью горят фары; в дождь дорога скользче",
+  "uz_cyrl": "Кечқурун ва тунда фаралар ёнади; ёмғирда йўл сирпанчиқроқ",
+  "uz_latn": "Kechqurun va tunda faralar yonadi; yomg‘irda yo‘l sirpanchiqroq"
+ },
+ "set.wheel_group": {
+  "ru": "Положение экранного руля",
+  "uz_cyrl": "Экрандаги рул жойлашуви",
+  "uz_latn": "Ekrandagi rul joylashuvi"
+ },
+ "set.wheel_group_desc": {
+  "ru": "Руль и кнопки поворотников над ним меняются вместе",
+  "uz_cyrl": "Рул ва унинг устидаги бурилиш тугмалари бирга ўзгаради",
+  "uz_latn": "Rul va uning ustidagi burilish tugmalari birga o‘zgaradi"
+ },
+ "set.wheel_scale": {
+  "ru": "Размер руля и поворотников",
+  "uz_cyrl": "Рул ва стрелкалар катталиги",
+  "uz_latn": "Rul va strelkalar kattaligi"
+ },
+ "set.wheel_shift_x": {
+  "ru": "Сдвиг руля вправо",
+  "uz_cyrl": "Рулни ўнгга суриш",
+  "uz_latn": "Rulni o‘ngga surish"
+ },
+ "set.wheel_shift_y": {
+  "ru": "Сдвиг руля вверх",
+  "uz_cyrl": "Рулни тепага суриш",
+  "uz_latn": "Rulni tepaga surish"
+ }
+}

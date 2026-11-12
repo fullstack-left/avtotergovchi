@@ -1,0 +1,1008 @@
+{
+ "name": "Navkent - Eski shahar",
+ "nodes": [
+  {
+   "id": 0,
+   "p": [
+    -480.0,
+    -380.0
+   ],
+   "signal": false
+  },
+  {
+   "id": 1,
+   "p": [
+    -480.0,
+    -245.0
+   ],
+   "signal": false
+  },
+  {
+   "id": 2,
+   "p": [
+    -480.0,
+    -112.0
+   ],
+   "signal": false
+  },
+  {
+   "id": 3,
+   "p": [
+    -480.0,
+    0.0
+   ],
+   "signal": true
+  },
+  {
+   "id": 4,
+   "p": [
+    -480.0,
+    128.0
+   ],
+   "signal": false
+  },
+  {
+   "id": 5,
+   "p": [
+    -480.0,
+    258.0
+   ],
+   "signal": false
+  },
+  {
+   "id": 6,
+   "p": [
+    -480.0,
+    380.0
+   ],
+   "signal": false
+  },
+  {
+   "id": 7,
+   "p": [
+    -335.0,
+    -380.0
+   ],
+   "signal": false
+  },
+  {
+   "id": 8,
+   "p": [
+    -340.21,
+    -244.9
+   ],
+   "signal": false
+  },
+  {
+   "id": 9,
+   "p": [
+    -337.11,
+    -107.78
+   ],
+   "signal": false
+  },
+  {
+   "id": 10,
+   "p": [
+    -339.5,
+    0.0
+   ],
+   "signal": false
+  },
+  {
+   "id": 11,
+   "p": [
+    -330.31,
+    256.84
+   ],
+   "signal": false
+  },
+  {
+   "id": 12,
+   "p": [
+    -335.0,
+    380.0
+   ],
+   "signal": false
+  },
+  {
+   "id": 13,
+   "p": [
+    -190.0,
+    -380.0
+   ],
+   "signal": false
+  },
+  {
+   "id": 14,
+   "p": [
+    -195.83,
+    -245.46
+   ],
+   "signal": false
+  },
+  {
+   "id": 15,
+   "p": [
+    -195.26,
+    -116.83
+   ],
+   "signal": false
+  },
+  {
+   "id": 16,
+   "p": [
+    -191.24,
+    0.0
+   ],
+   "signal": true
+  },
+  {
+   "id": 17,
+   "p": [
+    -198.54,
+    124.48
+   ],
+   "signal": false
+  },
+  {
+   "id": 18,
+   "p": [
+    -197.35,
+    261.38
+   ],
+   "signal": false
+  },
+  {
+   "id": 19,
+   "p": [
+    -190.0,
+    380.0
+   ],
+   "signal": false
+  },
+  {
+   "id": 20,
+   "p": [
+    40.0,
+    -380.0
+   ],
+   "signal": false
+  },
+  {
+   "id": 21,
+   "p": [
+    40.0,
+    -238.49
+   ],
+   "signal": true
+  },
+  {
+   "id": 22,
+   "p": [
+    40.0,
+    -108.93
+   ],
+   "signal": false
+  },
+  {
+   "id": 23,
+   "p": [
+    40.0,
+    0.0
+   ],
+   "signal": true
+  },
+  {
+   "id": 24,
+   "p": [
+    40.0,
+    125.14
+   ],
+   "signal": false
+  },
+  {
+   "id": 25,
+   "p": [
+    40.0,
+    264.11
+   ],
+   "signal": true
+  },
+  {
+   "id": 26,
+   "p": [
+    40.0,
+    380.0
+   ],
+   "signal": false
+  },
+  {
+   "id": 27,
+   "p": [
+    185.0,
+    -380.0
+   ],
+   "signal": false
+  },
+  {
+   "id": 28,
+   "p": [
+    192.93,
+    -253.7
+   ],
+   "signal": false
+  },
+  {
+   "id": 29,
+   "p": [
+    187.21,
+    -115.11
+   ],
+   "signal": false
+  },
+  {
+   "id": 30,
+   "p": [
+    191.28,
+    0.0
+   ],
+   "signal": true
+  },
+  {
+   "id": 31,
+   "p": [
+    183.43,
+    124.32
+   ],
+   "signal": false
+  },
+  {
+   "id": 32,
+   "p": [
+    176.98,
+    262.48
+   ],
+   "signal": false
+  },
+  {
+   "id": 33,
+   "p": [
+    185.0,
+    380.0
+   ],
+   "signal": false
+  },
+  {
+   "id": 34,
+   "p": [
+    330.0,
+    -380.0
+   ],
+   "signal": false
+  },
+  {
+   "id": 35,
+   "p": [
+    332.33,
+    -242.16
+   ],
+   "signal": false
+  },
+  {
+   "id": 36,
+   "p": [
+    324.08,
+    -119.79
+   ],
+   "signal": false
+  },
+  {
+   "id": 37,
+   "p": [
+    332.87,
+    0.0
+   ],
+   "signal": false
+  },
+  {
+   "id": 38,
+   "p": [
+    331.07,
+    133.1
+   ],
+   "signal": false
+  },
+  {
+   "id": 39,
+   "p": [
+    327.06,
+    256.45
+   ],
+   "signal": false
+  },
+  {
+   "id": 40,
+   "p": [
+    330.0,
+    380.0
+   ],
+   "signal": false
+  },
+  {
+   "id": 41,
+   "p": [
+    480.0,
+    -380.0
+   ],
+   "signal": false
+  },
+  {
+   "id": 42,
+   "p": [
+    480.0,
+    -245.0
+   ],
+   "signal": false
+  },
+  {
+   "id": 43,
+   "p": [
+    480.0,
+    -112.0
+   ],
+   "signal": false
+  },
+  {
+   "id": 44,
+   "p": [
+    480.0,
+    0.0
+   ],
+   "signal": true
+  },
+  {
+   "id": 45,
+   "p": [
+    480.0,
+    128.0
+   ],
+   "signal": false
+  },
+  {
+   "id": 46,
+   "p": [
+    480.0,
+    258.0
+   ],
+   "signal": false
+  },
+  {
+   "id": 47,
+   "p": [
+    480.0,
+    380.0
+   ],
+   "signal": false
+  },
+  {
+   "id": 48,
+   "p": [
+    -431.87,
+    208.0
+   ],
+   "signal": false
+  },
+  {
+   "id": 49,
+   "p": [
+    -383.75,
+    159.88
+   ],
+   "signal": false
+  },
+  {
+   "id": 50,
+   "p": [
+    -342.63,
+    121.54
+   ],
+   "signal": false
+  },
+  {
+   "id": 51,
+   "p": [
+    -287.49,
+    73.88
+   ],
+   "signal": false
+  },
+  {
+   "id": 52,
+   "p": [
+    -239.37,
+    36.0
+   ],
+   "signal": false
+  },
+  {
+   "id": 53,
+   "p": [
+    -267.26,
+    -112.83
+   ],
+   "signal": false
+  }
+ ],
+ "edges": [
+  {
+   "a": 0,
+   "b": 7,
+   "type": "street",
+   "name": "Tepa ko'cha"
+  },
+  {
+   "a": 7,
+   "b": 13,
+   "type": "street",
+   "name": "Tepa ko'cha"
+  },
+  {
+   "a": 13,
+   "b": 20,
+   "type": "street",
+   "name": "Tepa ko'cha"
+  },
+  {
+   "a": 20,
+   "b": 27,
+   "type": "street",
+   "name": "Tepa ko'cha"
+  },
+  {
+   "a": 27,
+   "b": 34,
+   "type": "street",
+   "name": "Tepa ko'cha"
+  },
+  {
+   "a": 34,
+   "b": 41,
+   "type": "street",
+   "name": "Tepa ko'cha"
+  },
+  {
+   "a": 1,
+   "b": 8,
+   "type": "lane",
+   "name": "Chilonzor ko'chasi"
+  },
+  {
+   "a": 8,
+   "b": 14,
+   "type": "lane",
+   "name": "Chilonzor ko'chasi"
+  },
+  {
+   "a": 14,
+   "b": 21,
+   "type": "street",
+   "name": "Chilonzor ko'chasi"
+  },
+  {
+   "a": 21,
+   "b": 28,
+   "type": "street",
+   "name": "Chilonzor ko'chasi"
+  },
+  {
+   "a": 35,
+   "b": 42,
+   "type": "street",
+   "name": "Chilonzor ko'chasi"
+  },
+  {
+   "a": 2,
+   "b": 9,
+   "type": "street",
+   "name": "Ko'kcha ko'chasi"
+  },
+  {
+   "a": 15,
+   "b": 22,
+   "type": "street",
+   "name": "Ko'kcha ko'chasi"
+  },
+  {
+   "a": 22,
+   "b": 29,
+   "type": "street",
+   "name": "Ko'kcha ko'chasi"
+  },
+  {
+   "a": 29,
+   "b": 36,
+   "type": "street",
+   "name": "Ko'kcha ko'chasi"
+  },
+  {
+   "a": 36,
+   "b": 43,
+   "type": "street",
+   "name": "Ko'kcha ko'chasi"
+  },
+  {
+   "a": 3,
+   "b": 10,
+   "type": "avenue",
+   "name": "Bozor ko'chasi"
+  },
+  {
+   "a": 10,
+   "b": 16,
+   "type": "avenue",
+   "name": "Bozor ko'chasi"
+  },
+  {
+   "a": 16,
+   "b": 23,
+   "type": "avenue",
+   "name": "Bozor ko'chasi"
+  },
+  {
+   "a": 23,
+   "b": 30,
+   "type": "avenue",
+   "name": "Bozor ko'chasi"
+  },
+  {
+   "a": 30,
+   "b": 37,
+   "type": "avenue",
+   "name": "Bozor ko'chasi"
+  },
+  {
+   "a": 37,
+   "b": 44,
+   "type": "avenue",
+   "name": "Bozor ko'chasi"
+  },
+  {
+   "a": 50,
+   "b": 17,
+   "type": "street",
+   "name": "Mehnat ko'chasi"
+  },
+  {
+   "a": 24,
+   "b": 31,
+   "type": "street",
+   "name": "Mehnat ko'chasi"
+  },
+  {
+   "a": 31,
+   "b": 38,
+   "type": "street",
+   "name": "Mehnat ko'chasi"
+  },
+  {
+   "a": 38,
+   "b": 45,
+   "type": "street",
+   "name": "Mehnat ko'chasi"
+  },
+  {
+   "a": 5,
+   "b": 11,
+   "type": "lane",
+   "name": "Ariqbo'yi ko'chasi"
+  },
+  {
+   "a": 11,
+   "b": 18,
+   "type": "lane",
+   "name": "Ariqbo'yi ko'chasi"
+  },
+  {
+   "a": 18,
+   "b": 25,
+   "type": "street",
+   "name": "Ariqbo'yi ko'chasi"
+  },
+  {
+   "a": 25,
+   "b": 32,
+   "type": "street",
+   "name": "Ariqbo'yi ko'chasi"
+  },
+  {
+   "a": 32,
+   "b": 39,
+   "type": "lane",
+   "name": "Ariqbo'yi ko'chasi"
+  },
+  {
+   "a": 39,
+   "b": 46,
+   "type": "lane",
+   "name": "Ariqbo'yi ko'chasi"
+  },
+  {
+   "a": 6,
+   "b": 12,
+   "type": "street",
+   "name": "Janubiy ko'cha"
+  },
+  {
+   "a": 12,
+   "b": 19,
+   "type": "street",
+   "name": "Janubiy ko'cha"
+  },
+  {
+   "a": 19,
+   "b": 26,
+   "type": "street",
+   "name": "Janubiy ko'cha"
+  },
+  {
+   "a": 26,
+   "b": 33,
+   "type": "street",
+   "name": "Janubiy ko'cha"
+  },
+  {
+   "a": 33,
+   "b": 40,
+   "type": "street",
+   "name": "Janubiy ko'cha"
+  },
+  {
+   "a": 40,
+   "b": 47,
+   "type": "street",
+   "name": "Janubiy ko'cha"
+  },
+  {
+   "a": 0,
+   "b": 1,
+   "type": "street",
+   "name": "G'arbiy ko'cha"
+  },
+  {
+   "a": 1,
+   "b": 2,
+   "type": "street",
+   "name": "G'arbiy ko'cha"
+  },
+  {
+   "a": 2,
+   "b": 3,
+   "type": "street",
+   "name": "G'arbiy ko'cha"
+  },
+  {
+   "a": 3,
+   "b": 4,
+   "type": "street",
+   "name": "G'arbiy ko'cha"
+  },
+  {
+   "a": 4,
+   "b": 5,
+   "type": "street",
+   "name": "G'arbiy ko'cha"
+  },
+  {
+   "a": 5,
+   "b": 6,
+   "type": "street",
+   "name": "G'arbiy ko'cha"
+  },
+  {
+   "a": 7,
+   "b": 8,
+   "type": "lane",
+   "name": "Tikuvchilar ko'chasi"
+  },
+  {
+   "a": 8,
+   "b": 9,
+   "type": "street",
+   "name": "Tikuvchilar ko'chasi"
+  },
+  {
+   "a": 9,
+   "b": 10,
+   "type": "street",
+   "name": "Tikuvchilar ko'chasi"
+  },
+  {
+   "a": 50,
+   "b": 11,
+   "type": "lane",
+   "name": "Tikuvchilar ko'chasi"
+  },
+  {
+   "a": 11,
+   "b": 12,
+   "type": "street",
+   "name": "Tikuvchilar ko'chasi"
+  },
+  {
+   "a": 13,
+   "b": 14,
+   "type": "street",
+   "name": "Qoratosh ko'chasi"
+  },
+  {
+   "a": 14,
+   "b": 15,
+   "type": "street",
+   "name": "Qoratosh ko'chasi"
+  },
+  {
+   "a": 15,
+   "b": 16,
+   "type": "street",
+   "name": "Qoratosh ko'chasi"
+  },
+  {
+   "a": 16,
+   "b": 17,
+   "type": "street",
+   "name": "Qoratosh ko'chasi"
+  },
+  {
+   "a": 17,
+   "b": 18,
+   "type": "street",
+   "name": "Qoratosh ko'chasi"
+  },
+  {
+   "a": 20,
+   "b": 21,
+   "type": "avenue",
+   "name": "Navoiy shoh ko'chasi"
+  },
+  {
+   "a": 21,
+   "b": 22,
+   "type": "avenue",
+   "name": "Navoiy shoh ko'chasi"
+  },
+  {
+   "a": 22,
+   "b": 23,
+   "type": "avenue",
+   "name": "Navoiy shoh ko'chasi"
+  },
+  {
+   "a": 23,
+   "b": 24,
+   "type": "avenue",
+   "name": "Navoiy shoh ko'chasi"
+  },
+  {
+   "a": 24,
+   "b": 25,
+   "type": "avenue",
+   "name": "Navoiy shoh ko'chasi"
+  },
+  {
+   "a": 25,
+   "b": 26,
+   "type": "avenue",
+   "name": "Navoiy shoh ko'chasi"
+  },
+  {
+   "a": 27,
+   "b": 28,
+   "type": "street",
+   "name": "Do'stlik ko'chasi"
+  },
+  {
+   "a": 28,
+   "b": 29,
+   "type": "street",
+   "name": "Do'stlik ko'chasi"
+  },
+  {
+   "a": 29,
+   "b": 30,
+   "type": "street",
+   "name": "Do'stlik ko'chasi"
+  },
+  {
+   "a": 30,
+   "b": 31,
+   "type": "street",
+   "name": "Do'stlik ko'chasi"
+  },
+  {
+   "a": 31,
+   "b": 32,
+   "type": "street",
+   "name": "Do'stlik ko'chasi"
+  },
+  {
+   "a": 32,
+   "b": 33,
+   "type": "street",
+   "name": "Do'stlik ko'chasi"
+  },
+  {
+   "a": 34,
+   "b": 35,
+   "type": "street",
+   "name": "Chorsu ko'chasi"
+  },
+  {
+   "a": 35,
+   "b": 36,
+   "type": "lane",
+   "name": "Chorsu ko'chasi"
+  },
+  {
+   "a": 37,
+   "b": 38,
+   "type": "street",
+   "name": "Chorsu ko'chasi"
+  },
+  {
+   "a": 38,
+   "b": 39,
+   "type": "lane",
+   "name": "Chorsu ko'chasi"
+  },
+  {
+   "a": 39,
+   "b": 40,
+   "type": "street",
+   "name": "Chorsu ko'chasi"
+  },
+  {
+   "a": 41,
+   "b": 42,
+   "type": "avenue",
+   "name": "Zarsoy sohili"
+  },
+  {
+   "a": 42,
+   "b": 43,
+   "type": "avenue",
+   "name": "Zarsoy sohili"
+  },
+  {
+   "a": 43,
+   "b": 44,
+   "type": "avenue",
+   "name": "Zarsoy sohili"
+  },
+  {
+   "a": 44,
+   "b": 45,
+   "type": "avenue",
+   "name": "Zarsoy sohili"
+  },
+  {
+   "a": 45,
+   "b": 46,
+   "type": "avenue",
+   "name": "Zarsoy sohili"
+  },
+  {
+   "a": 46,
+   "b": 47,
+   "type": "avenue",
+   "name": "Zarsoy sohili"
+  },
+  {
+   "a": 5,
+   "b": 48,
+   "type": "street",
+   "name": "Karvon yo'li"
+  },
+  {
+   "a": 48,
+   "b": 49,
+   "type": "street",
+   "name": "Karvon yo'li"
+  },
+  {
+   "a": 49,
+   "b": 50,
+   "type": "street",
+   "name": "Karvon yo'li"
+  },
+  {
+   "a": 50,
+   "b": 51,
+   "type": "street",
+   "name": "Karvon yo'li"
+  },
+  {
+   "a": 51,
+   "b": 52,
+   "type": "street",
+   "name": "Karvon yo'li"
+  },
+  {
+   "a": 52,
+   "b": 16,
+   "type": "street",
+   "name": "Karvon yo'li"
+  },
+  {
+   "a": 15,
+   "b": 53,
+   "type": "lane",
+   "name": "Berk ko'cha"
+  },
+  {
+   "a": 4,
+   "b": 50,
+   "type": "street",
+   "name": "Mehnat ko'chasi"
+  },
+  {
+   "a": 10,
+   "b": 50,
+   "type": "street",
+   "name": "Tikuvchilar ko'chasi"
+  }
+ ],
+ "landmarks": [
+  {
+   "kind": "bazaar",
+   "p": [
+    112.0,
+    -56.0
+   ],
+   "name": "Eski bozor"
+  },
+  {
+   "kind": "park",
+   "p": [
+    -262.0,
+    64.0
+   ],
+   "name": "Bog'i Shamol"
+  },
+  {
+   "kind": "school",
+   "p": [
+    258.0,
+    193.0
+   ],
+   "name": "12-maktab"
+  },
+  {
+   "kind": "mosque",
+   "p": [
+    -110.0,
+    -180.0
+   ],
+   "name": "Juma masjidi"
+  },
+  {
+   "kind": "post",
+   "p": [
+    -60.0,
+    60.0
+   ],
+   "name": "YPX posti"
+  }
+ ],
+ "river": {
+  "x0": 520.0,
+  "x1": 590.0
+ },
+ "spawn": {
+  "p": [
+   -420.0,
+   5.25
+  ],
+  "heading": 0.0
+ }
+}

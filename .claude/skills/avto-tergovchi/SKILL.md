@@ -1,0 +1,111 @@
+---
+name: avto-tergovchi
+description: Avto Tergovchi (Navkent shahrida YPX inspektori haqidagi ochiq dunyoli patrul-tergov o'yini) loyihasida ishlash tartibi — hujjatlar xaritasi, o'zgarmas qoidalar, kanon (ismlar, joylar, atamalar) va o'zgartirish kiritish tartibi. Shu repozitoriyda istalgan vazifa (ssenariy, dizayn, kod, model, balans) boshlanganda ishlating.
+---
+
+# Avto Tergovchi — ish tartibi
+
+Holat: **B0 tayyor** (shahar, haydash, harakat, HUD); keyingisi B1 (qoidabuzarlik).
+
+## Hujjatlar xaritasi
+
+Faqat kerakli hujjatni oching; hammasini birdan o'qimang.
+
+| Savol | Hujjat |
+|---|---|
+| Nega shunday qaror qilingan, janr saboqlari | `docs/00-tadqiqot.md` |
+| O'yin nima, ustunlar, atamalar | `docs/01-konsepsiya.md` |
+| Shahar, tumanlar, qahramonlar | `docs/02-dunyo-va-qahramonlar.md` |
+| Hikoya, missiyalar, tanlovlar, yakunlar | `docs/03-ssenariy.md` |
+| Mexanikalar qanday ishlaydi | `docs/04-geympley-tizimlari.md` |
+| Pul, narx, unvon, ko'nikma | `docs/05-iqtisod-va-rivojlanish.md` |
+| Ekranlar, boshqaruv | `docs/06-interfeys.md` |
+| Yon ishlar, YTH andozalari, voqealar | `docs/07-yon-ishlar-katalogi.md` |
+| Qaysi modellar kerak, talablar | `docs/08-3d-modellar-royxati.md` |
+| Kod rejasi, bosqichlar, xavflar | `docs/09-texnik-reja.md` |
+
+## O'zgarmas qoidalar
+
+1. **Beshta ustun** (`01-konsepsiya.md`): har bir yangi g'oya kamida bittasiga xizmat
+   qilishi kerak, aks holda kiritilmaydi.
+2. **Dalilsiz jazo yo'q.** Har bir jazo mexanikasi qayd yoki dalilga tayanadi.
+3. **Maosh to'g'rilik uchun**, jarima soni uchun emas.
+4. **O'yinchi pora talab qila olmaydi** — faqat taklifni qabul yoki rad etadi.
+5. **Hammasi to'qima:** shahar (Navkent), hudud kodi (00), tashkilot ramzlari, shaxslar,
+   mashina nomlari. Real brend, gerb, shaxs yo'q.
+6. **12+:** qon, qurol, so'kinish yo'q. Fojia ko'rsatilmaydi, oqibati ko'rsatiladi.
+7. **Qoidalar rasmiy manbadan.** YHQ bandi yoki jarima miqdorini xotiradan yozmang:
+   lex.uz yoki avtotestu bazasidan tekshiring; tekshirilmagan bo'lsa "tekshirilmagan" deb
+   belgilang.
+8. **Raqamlar bitta joyda.** Narx va mukofotlar `05` da (keyin `game/data` jadvalida);
+   boshqa hujjatda takrorlamang, havola qiling.
+
+## Kanon (o'zgartirmang, adashmang)
+
+- Shahar: **Navkent**; daryo: Zarsoy; mo'ljallar: Ko'hna ko'prik, Bozor gumbazi, Soat
+  maydoni, Teleminora, K-7 ombori, 14-kilometr ko'prigi, Oqtosh dovoni, "Ferma".
+- O'yinchi: Sardor/Sevara Rahimov(a), chaqiriq nomi **Lochin-7**; otasi Rustam Rahimov —
+  **Lochin-12**.
+- Bo'lim: Hoshim Tursunov (ustoz), Botir Xolmatov (boshliq), Davron Ergashev (xoin),
+  Nilufar Yusupova (ekspert), Zilola opa (dispetcher, "Markaz").
+- Qarshi tomon: Baxtiyor Sodiqov ("Oltin G'ildirak", "Kafolat Sug'urta"), Sobir Jo'rayev
+  (evakuator), Erkin Vohidov, "Usta" Rahmat.
+- Shahar: Aziz Qodirov ("Navkent Yo'llari"), Kamola Nazarova ("Shamol"), akasi Jamshid,
+  Xolida opa, Ibrohim domla, Anvar aka, Mohira opa (ona), Dilbar Karimova (ichki xavfsizlik).
+- Mashinalar: "Qirchang'i" (eski), "Tulpor" (sovg'a, trekerli), ko'k yuk mashinasi.
+- Mavzu jumlasi: "Birinchi ellik ming — eng qimmat pul."
+
+## O'zgartirish kiritish tartibi
+
+- **Hikoyaga tegsangiz:** `03-ssenariy.md` dagi uchta jadvalni birga yangilang — asosiy
+  tanlovlar daftari (K1–K11), dalil zanjiri (1–9), ota daftari (12 sahifa). Yakun
+  shartlari shu jadvallarga bog'liq.
+- **Yangi mexanika:** avval `oyin-dizayni` skili bo'yicha tekshiring, keyin `04` ga
+  yozing; interfeysi bo'lsa `06` ga, narxi bo'lsa `05` ga.
+- **Yangi ish (YTH, qidiruv):** `ish-dizayni` skili andozasi bilan.
+- **Yangi missiya yoki dialog:** `ssenariy-yozish` skili bilan.
+- **Yangi model kerak bo'lsa:** `08` ga ustuvorlik bilan qo'shing.
+
+## Kod (B0 dan beri)
+
+Asos — Avtodrom: `C:\Users\Vosster PC\Desktop\avtodrom` (Godot 4.7.2 + C++). U yerdagi
+`.claude/skills/avtodrom-godot/SKILL.md` da telefon, web va Android tuzoqlari bor.
+Avtodrom repozitoriysini o'zgartirmang — faqat o'qing va nusxa oling. C++ kutubxonasi
+(`game/bin/libavtodrom.*`) tayyor holda ko'chirilgan; C++ o'zgarsa Avtodromda yig'iladi.
+
+Tuzilma: README.md "Kod tuzilishi" jadvali. Shahar = `RoadNetwork` (graf, chorraha
+ko'pburchaklari, kvartallar, qatorlar) → `CityBuilder` (160 m bo'laklar, har bo'lakka
+material boshiga bitta mesh) → `BlockBuilder` (binolar, `city_facade.gdshader` —
+hamma bino bitta material, uslub vertex rangining alfasida).
+
+### Buyruqlar (Git Bash, loyiha ildizidan)
+```
+G="/c/Users/Vosster PC/Desktop/avtodrom/tools/godot/Godot_v4.7.2-stable_win64_console.exe"
+py pipeline/city/navkent_map.py --debug          # xarita -> game/data/city/navkent.json (+ reference/navkent_map.png)
+py pipeline/i18n_build.py                        # matnlar -> game/data/i18n.json (yangi matn GAME lug'atiga)
+py pipeline/make_plate.py                        # davlat raqami tasviri
+(cd game && "$G" --headless --path . --import)   # yangi asset / class_name dan keyin
+(cd game && "$G" --headless --path . res://tests/check_scripts.tscn)   # hamma skript: "CHECKED n, 0 failed"
+(cd game && "$G" --headless --path . --script res://tests/net_report.gd) # kvartallar, qatorlar, chiqishsiz qatorlar
+(cd game && "$G" --path . --windowed --resolution 1600x900 res://scenes/patrol.tscn -- --shots=<dir> --quit-after-s=13 ...)
+```
+Patrul bayroqlari (`--` dan keyin): `--camera=cockpit|chase|top|high` (high — tumansiz
+yuqoridan), `--view=x,y,z,tx,tz` (qo'zg'almas kamera), `--drive-ahead=S` (gazni bosib
+turadi), `--beacon`, `--no-hud`, `--traffic=N`, `--traffic-log`, `--perf`, `--quality=0..2`,
+`--touch` (telefon tartibi). Telefon taqlidi: `--rendering-method gl_compatibility --touch`.
+Menyudan: `-- --start=patrol|free`.
+
+### Tuzoqlar
+- Yangi PNG qo'shilsa avval `--import`, aks holda `preload` "no resource loaders" beradi.
+- `--script` rejimida autoload yo'q: autoload ishlatadigan skriptni sahna orqali tekshiring.
+- Ko'rinish masofasi (`CityBuilder.draw_range`) va chuqurlik tumani bog'liq: birini
+  o'zgartirsangiz ikkinchisi ham (`patrol.gd _town_fog`).
+- Katta yer tekisligi `GROUND_Y` (-0.04) da: undan pastdagi narsa (ariq suvi) ko'rinmaydi.
+- Bo'lak (chunk) materiallari: asphalt, paint, pave (bordyur+trotuar, rang vertex'da),
+  metal (chiroq ustunlari + ariq suvi), facade, yard/grass. Yangi material qo'shish =
+  har bo'lakka +1 draw.
+
+## Til
+
+Hujjatlar va o'yin matni o'zbek tilida (lotin; `o'`, `g'` to'g'ri apostrof bilan).
+Kod, fayl nomlari va commit xabarlari ingliz tilida.

@@ -1,0 +1,21 @@
+# Godot
+.godot/
+*.import.bak
+export/
+build_tmp/
+output/
+
+# Keys and secrets
+keys/
+*.keystore
+*.jks
+.env
+
+# OS / editor
+Thumbs.db
+.DS_Store
+
+# Godot per-machine
+game/android/
+*.translation
+logs/
