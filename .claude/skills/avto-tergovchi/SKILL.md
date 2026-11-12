@@ -105,6 +105,12 @@ timeout 60 "$ADB" logcat -s godot:V          # LOAD / WARM / xatolar
 Telefonda o'lchash: preset'da vaqtincha `command_line/extra_args="-- --perf --start=patrol --at=km3.8 --drive-ahead=40"`
 (`--` shart, aks holda o'yin argumentlari kelmaydi), keyin qaytaring. Hozircha debug kalit bilan
 imzolanadi (Play uchun alohida kalit kerak). Mashina modeli o'zgarsa: `--script res://tests/bake_badges.gd`.
+Odamlar (`assets-src/people/CONVENTIONS.md`): `pipeline/people/rig_people.py` (tanalar) va
+`make_anims.py` (kliplar) Blenderda → `game/assets/people/`; keyin
+`"$G" --headless --path . --script res://tests/bake_people.gd` → `assets/people/baked/`
+(o'yin faqat shuni o'qiydi). Tekshiruv: `--script res://tests/people_compare.gd -- --clip=walk --frame=8`
+(chapda Godot skeleti, o'ngda shader — bir xil bo'lishi kerak); bekatdagi odamlar
+rasmi: `-- --test-stop --test-orbit --no-hud --shots=<dir>`. Transport: `py pipeline/vehicles/build.py [ids]`.
 O'lchov (POCO X6, Adreno 710): trassada 60 fps, 150–230 draw; yuklash ~5 s, birinchi ishga
 tushishda shader kompilyatsiyasi ~30 s (keyin ~1,5 s).
 
