@@ -60,6 +60,46 @@ const MODELS := {
 			"turn_glow": [0.1, 0.06, 0.12],
 			"plates": [[Vector3(0.012, 0.62, -2.712), Vector3(0.0, 0.0, -1.0)],
 					[Vector3(0.0, 0.66, 3.356), Vector3(0.0, 0.0, 1.0)]]},
+	# Traffic only (not in IDS: no cabin, gauges or collision hull), built by
+	# pipeline/vehicles/build.py; the numbers from assets-src/vehicles/work/<id>.json.
+	# badge_free: the makers' marks are taken off in the build (tests/bake_badges.gd
+	# leaves them alone).
+	# Microvan (the town's commonest commercial vehicle).
+	"damas": {"badge_free": true, "path": "res://assets/cars/damas/damas.glb", "lod": "res://assets/cars/lod/damas_lod.glb",
+			"front": 1.85, "rear": 1.615, "half_width": 0.715, "height": 1.92,
+			"mirror": Vector3(0.8, 1.2, -0.75), "speed_max": 140.0, "rpm_max": 6000.0,
+			"plates": [[Vector3(0.0, 0.53, -1.848), Vector3(0.0, 0.03, -1.0)],
+					[Vector3(0.0, 0.62, 1.552), Vector3(0.0, 0.191, 0.982)]]},
+	# Small hatchback.
+	"spark": {"badge_free": true, "path": "res://assets/cars/spark/spark.glb", "lod": "res://assets/cars/lod/spark_lod.glb",
+			"front": 1.996, "rear": 1.704, "half_width": 0.817, "height": 1.535,
+			"mirror": Vector3(0.9, 0.98, -0.6), "speed_max": 180.0, "rpm_max": 7000.0,
+			"plates": [[Vector3(0.0, 0.33, -1.993), Vector3(0.0, -0.025, -1.0)],
+					[Vector3(0.0, 0.74, 1.615), Vector3(0.0, 0.279, 0.96)]]},
+	# City bus, 10.25 m.
+	"bus": {"badge_free": true, "path": "res://assets/cars/bus/bus.glb", "lod": "res://assets/cars/lod/bus_lod.glb",
+			"front": 4.996, "rear": 5.257, "half_width": 1.25, "height": 3.139,
+			"mirror": Vector3(1.5, 2.1, -4.8), "speed_max": 120.0, "rpm_max": 3000.0,
+			"plates": [[Vector3(0.0, 0.53, -4.949), Vector3(0.0, -0.094, -0.996)],
+					[Vector3(0.0, 0.53, 5.214), Vector3(0.0, -0.181, 0.984)]]},
+	# Box lorry, 6 m.
+	"truck": {"badge_free": true, "path": "res://assets/cars/truck/truck.glb", "lod": "res://assets/cars/lod/truck_lod.glb",
+			"front": 2.893, "rear": 3.129, "half_width": 1.088, "height": 2.853,
+			"mirror": Vector3(1.2, 1.9, -2.2), "speed_max": 120.0, "rpm_max": 4000.0,
+			"plates": [[Vector3(0.0, 0.52, -2.745), Vector3(0.0, 0.0, -1.0)],
+					[Vector3(0.0, 0.59, 2.954), Vector3(0.0, -0.008, 1.0)]]},
+	# Flatbed tow truck (evakuator): the box lorry with a deck instead of the box.
+	"towtruck": {"badge_free": true, "path": "res://assets/cars/towtruck/towtruck.glb",
+			"lod": "res://assets/cars/lod/towtruck_lod.glb",
+			"front": 2.892, "rear": 3.4, "half_width": 1.15, "height": 2.36,
+			"mirror": Vector3(1.2, 1.9, -2.2), "speed_max": 120.0, "rpm_max": 4000.0,
+			"plates": [[Vector3(0.0, 0.52, -2.745), Vector3(0.0, 0.0, -1.0)],
+					[Vector3(0.0, 0.59, 2.954), Vector3(0.0, -0.008, 1.0)]]},
+	# Farm tractor (country roads only): a plate at the back only.
+	"tractor": {"badge_free": true, "path": "res://assets/cars/tractor/tractor.glb", "lod": "res://assets/cars/lod/tractor_lod.glb",
+			"front": 2.143, "rear": 2.294, "half_width": 1.245, "height": 2.735,
+			"mirror": Vector3(1.0, 2.0, 0.0), "speed_max": 40.0, "rpm_max": 2500.0,
+			"plates": [[Vector3(0.0, 1.0, 1.214), Vector3(0.0, -0.169, 0.986)]]},
 }
 const WHITE_PAINT := Color(0.93, 0.94, 0.95)
 ## The cars on offer, in the order the menu shows them ("onix" stands for

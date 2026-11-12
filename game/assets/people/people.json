@@ -1,0 +1,63 @@
+{
+ "inspector": {
+  "kind": "inspector",
+  "height_m": 1.734,
+  "hips_z": 0.9268,
+  "file": "inspector.glb",
+  "mask": "inspector_mask.png",
+  "source": "assets-src/people/source/police_man_rigged.glb",
+  "author": "Baqirali Khanushiya (https://sketchfab.com/khanushiya.baqirali429)",
+  "licence": "SKETCHFAB Standard (https://sketchfab.com/licenses)",
+  "url": "https://sketchfab.com/3d-models/police-man-rigged-cfeb768a09894579b38bd5e87d9c7e25",
+  "title": "Police man (Rigged)",
+  "vest_texture": "inspector_vest.jpg"
+ },
+ "elder": {
+  "kind": "elder",
+  "height_m": 1.723,
+  "hips_z": 0.9222,
+  "file": "elder.glb",
+  "mask": null,
+  "source": "assets-src/people/source/hendrik_the_engineer_who_became_a_sheep_herder.glb",
+  "author": "ustoopia (https://sketchfab.com/ustoopia)",
+  "licence": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+  "url": "https://sketchfab.com/3d-models/hendrik-the-engineer-who-became-a-sheep-herder-84d6704563734976982f0d3491d726c6",
+  "title": "Hendrik the engineer who became a sheep herder"
+ },
+ "young": {
+  "kind": "young",
+  "height_m": 1.778,
+  "hips_z": 0.9785,
+  "file": "young.glb",
+  "mask": "young_mask.png",
+  "source": "assets-src/people/source/character_with_clothes.glb",
+  "author": "sapenton8821 (https://sketchfab.com/sapenton8821)",
+  "licence": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+  "url": "https://sketchfab.com/3d-models/character-with-clothes-32751cc4a17d4c31a3809f16637d2150",
+  "title": "Character with Clothes"
+ },
+ "man2": {
+  "kind": "man",
+  "height_m": 1.759,
+  "hips_z": 0.9568,
+  "file": "man2.glb",
+  "mask": null,
+  "source": "assets-src/people/source/characters__extras.glb#Character_Male_33_Character_Male_33_0",
+  "author": "Elbolillo (https://sketchfab.com/Elbolilloduro)",
+  "licence": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+  "url": "https://sketchfab.com/3d-models/characters--extras-f2b0b976ecdd47b49254b512c7f152b3",
+  "title": "Characters_ Extras"
+ },
+ "woman2": {
+  "kind": "woman",
+  "height_m": 1.659,
+  "hips_z": 0.903,
+  "file": "woman2.glb",
+  "mask": null,
+  "source": "assets-src/people/source/characters__extras.glb#Character_36_Female_Character_36_Female_0",
+  "author": "Elbolillo (https://sketchfab.com/Elbolilloduro)",
+  "licence": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+  "url": "https://sketchfab.com/3d-models/characters--extras-f2b0b976ecdd47b49254b512c7f152b3",
+  "title": "Characters_ Extras"
+ }
+}

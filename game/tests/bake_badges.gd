@@ -5,6 +5,10 @@ func _init() -> void:
 	DirAccess.make_dir_recursive_absolute(Badges.CLEAN_DIR)
 	var paths := {}
 	for id in Car.MODELS:
+		# The traffic-only vehicles come without badges (pipeline/vehicles/):
+		# the heuristic would only cut into them.
+		if Car.MODELS[id].get("badge_free", false):
+			continue
 		paths[str(Car.MODELS[id]["path"])] = true
 	for path in paths:
 		var root: Node = (load(path) as PackedScene).instantiate()

@@ -2,20 +2,25 @@ class_name PedestrianSystem
 extends Node3D
 ## The people of the town and the villages:
 ##   * walkers on the sidewalks round the blocks (CityBuilder.walk_loops),
-##     who now and then cross at a zebra: with the lights where there are
-##     lights (when the cars of that road have red), elsewhere when no car
-##     is close; the cars give way to them (TrafficSystem.walkers);
+##     keeping to their right, who now and then cross at a zebra: with the
+##     lights where there are lights (when the cars of that road have red),
+##     elsewhere when no car is close; the cars give way to them
+##     (TrafficSystem.walkers);
 ##   * people standing about (CityBuilder.people): at the bus stops, the
 ##     inspectors at the post.
 ## Like the traffic, the walkers are a pool round the player: they appear
-## out of sight and go beyond ~170 m. All of them are one MultiMesh per
-## body kind (PersonKit): three draws for the crowd.
+## out of sight and go beyond ~170 m. The bodies are PeopleKit's real ones:
+## one MultiMesh per body and level of detail; the clips are played here
+## (the walk at the speed the walker really moves, so the feet do not
+## slide) and cross-faded when they change.
 
 const SIDEWALK_Y := 0.15
 const SPAWN_MIN := 35.0
 const SPAWN_MAX := 140.0
 const DESPAWN := 175.0
 const CROSS_CHANCE := 0.35
+const FADE := 0.3 # s, clip cross-fade
+const TURN := 7.0 # 1/s, how fast a walker turns to where it goes
 const KINDS := ["man", "woman", "elder"]
 
 var city: CityBuilder
@@ -31,8 +36,9 @@ var _loops: Array = [] # {pts, cum, len}
 var _loop_grid := {} # Vector2i (100 m) -> Array of loop indices
 var _cross_at: Array = [] # per loop: Array of [s, crossing index, end (0 a, 1 b)]
 var _walkers: Array = []
-var _mm := {} # kind -> MultiMesh
+var _mm := {} # body id -> [MultiMesh LOD0, MultiMesh LOD1]
 var _range := 120.0
+var _lod_dist := 30.0
 var _ends := {} # crossing index -> [[loop, s] at a, [loop, s] at b]
 
 
@@ -45,6 +51,9 @@ func setup(p_city: CityBuilder, p_traffic: TrafficSystem, p_camera: Camera3D, p_
 	camera = p_camera
 	focus = p_focus
 	_rng.randomize()
+	if not PeopleKit.available():
+		push_warning("PedestrianSystem: no baked people (run tests/bake_people.gd)")
+		return
 	var mobile := Settings.is_mobile()
 	var count: int = [14, 24, 36][clampi(quality, 0, 2)]
 	if mobile:
@@ -54,29 +63,40 @@ func setup(p_city: CityBuilder, p_traffic: TrafficSystem, p_camera: Camera3D, p_
 		if arg.begins_with("--people="):
 			count = int(arg.substr(9))
 	_range = 120.0 if not mobile else 85.0
+	_lod_dist = 32.0 if not mobile else 22.0
 	_build_paths()
-	for kind in KINDS:
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_custom_data = true
-		mm.mesh = PersonKit.mesh(kind)
-		mm.instance_count = count
-		mm.visible_instance_count = 0
-		var mmi := MultiMeshInstance3D.new()
-		mmi.name = "Crowd_" + kind
-		mmi.multimesh = mm
-		mmi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-		mmi.material_override = PersonKit.crowd_material()
-		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if quality >= 1 \
-				else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(mmi)
-		_mm[kind] = mm
+	var shadows := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if quality >= 1 \
+			else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for id in PeopleKit.ids():
+		if PeopleKit.kind_of(id) == "inspector":
+			continue
+		var pair: Array = []
+		for lod in 2:
+			var mm := PeopleKit.multimesh(id, count, lod)
+			mm.visible_instance_count = 0
+			var mmi := MultiMeshInstance3D.new()
+			mmi.name = "Crowd_%s_%d" % [id, lod]
+			mmi.multimesh = mm
+			mmi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+			mmi.material_override = PeopleKit.material(id)
+			mmi.cast_shadow = shadows if lod == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(mmi)
+			pair.append(mm)
+		_mm[id] = pair
 	for i in count:
-		var kind: String = KINDS[0 if _rng.randf() < 0.45 else (1 if _rng.randf() < 0.75 else 2)]
-		var child := kind != "elder" and _rng.randf() < 0.12
-		_walkers.append({"active": false, "kind": kind, "look": PersonKit.look(_rng, kind), "phase": _rng.randf(),
-				"scale": _rng.randf_range(0.66, 0.74) if child else _rng.randf_range(0.94, 1.06),
-				"speed": _rng.randf_range(1.15, 1.5) * (0.8 if kind == "elder" else 1.0)})
+		var r := _rng.randf()
+		var kind: String = KINDS[0 if r < 0.45 else (1 if r < 0.83 else 2)]
+		var id := PeopleKit.pick(kind, _rng)
+		if id == "" or not _mm.has(id):
+			continue
+		var elder := kind == "elder"
+		var clip := "walk_old" if elder and PeopleKit.has_clip("walk_old") else "walk"
+		_walkers.append({"active": false, "id": id, "tint": PeopleKit.random_tint(_rng),
+				"scale": _rng.randf_range(0.96, 1.04),
+				"speed": _rng.randf_range(0.8, 1.0) if elder else _rng.randf_range(1.15, 1.5),
+				"walk": clip, "lane": _rng.randf_range(0.25, 0.55),
+				"clip": "idle", "frame": _rng.randf() * 60.0, "prev": "", "pframe": 0.0, "fade": 0.0,
+				"yaw": 0.0, "moved": 0.0})
 	_place_standing()
 	for i in _walkers.size():
 		_spawn(i, true)
@@ -135,6 +155,7 @@ func _nearest_on_loops(p: Vector2, max_d: float) -> Array:
 	return best
 
 
+## [point, unit tangent] at s along loop li.
 func _loop_point(li: int, s: float) -> Array:
 	var L: Dictionary = _loops[li]
 	var pts: PackedVector2Array = L["pts"]
@@ -152,6 +173,14 @@ func _loop_point(li: int, s: float) -> Array:
 	var b := pts[(lo + 1) % pts.size()]
 	var seg := maxf(cum[lo + 1] - cum[lo], 0.001)
 	return [a.lerp(b, (s - cum[lo]) / seg), (b - a) / seg]
+
+
+## Where a walker on loop li at s going `dir` is: on its right of the middle.
+func _lane_point(w: Dictionary, li: int, s: float, dir: float) -> Array:
+	var pd := _loop_point(li, s)
+	var t: Vector2 = (pd[1] as Vector2) * dir
+	var right := Vector2(-t.y, t.x)
+	return [(pd[0] as Vector2) + right * float(w["lane"]), t]
 
 
 # ------------------------------------------------------------------ pool
@@ -172,7 +201,9 @@ func _spawn(i: int, initial := false) -> void:
 	for _t in 8:
 		var li: int = cands[_rng.randi() % cands.size()]
 		var s := _rng.randf() * float(_loops[li]["len"])
-		var p: Vector2 = _loop_point(li, s)[0]
+		var dir := 1.0 if _rng.randf() < 0.5 else -1.0
+		var lp := _lane_point(w, li, s, dir)
+		var p: Vector2 = lp[0]
 		var d := p.distance_to(fp)
 		if d < (8.0 if initial else SPAWN_MIN) or d > SPAWN_MAX:
 			continue
@@ -182,10 +213,16 @@ func _spawn(i: int, initial := false) -> void:
 		w["state"] = "walk"
 		w["loop"] = li
 		w["s"] = s
-		w["dir"] = 1.0 if _rng.randf() < 0.5 else -1.0
+		w["dir"] = dir
 		w["pos"] = p
+		w["face"] = lp[1]
+		w["yaw"] = _yaw_of(lp[1])
 		w["wait"] = 0.0
 		w["cooldown"] = 4.0
+		w["clip"] = str(w["walk"])
+		w["frame"] = _rng.randf() * float(PeopleKit.clip(str(w["walk"]))["frames"])
+		w["fade"] = 0.0
+		w["moved"] = float(w["speed"])
 		return
 
 
@@ -193,14 +230,20 @@ func _in_view(p: Vector2) -> bool:
 	return camera != null and camera.is_position_in_frustum(Vector3(p.x, 1.0, p.y))
 
 
+## The yaw that turns a person (facing -Z) to look along d.
+static func _yaw_of(d: Vector2) -> float:
+	return atan2(-d.x, -d.y)
+
+
 func _process(dt: float) -> void:
-	if focus == null:
+	if focus == null or _mm.is_empty():
 		return
 	var fp := _focus2()
+	var cam := Vector2(camera.global_position.x, camera.global_position.z) if camera else fp
 	on_road.clear()
 	var counts := {}
-	for k in KINDS:
-		counts[k] = 0
+	for id in _mm:
+		counts[id] = [0, 0]
 	var respawned := 0
 	for i in _walkers.size():
 		var w: Dictionary = _walkers[i]
@@ -209,29 +252,67 @@ func _process(dt: float) -> void:
 				respawned += 1
 				_spawn(i)
 			continue
-		var p: Vector2 = w["pos"]
-		if p.distance_to(fp) > DESPAWN:
+		var p0: Vector2 = w["pos"]
+		if p0.distance_to(fp) > DESPAWN:
 			w["active"] = false
 			continue
 		_step(w, dt)
-		p = w["pos"]
-		if p.distance_to(fp) > _range:
-			continue
-		var mm: MultiMesh = _mm[w["kind"]]
-		var k: int = counts[w["kind"]]
-		counts[w["kind"]] = k + 1
-		var d: Vector2 = w.get("face", Vector2(0, -1))
-		var y := SIDEWALK_Y if str(w["state"]) != "cross" else float(w.get("y", 0.0))
-		var b := Basis(Vector3.UP, atan2(-d.x, -d.y)).scaled(Vector3.ONE * float(w["scale"]))
-		mm.set_instance_transform(k, Transform3D(b, Vector3(p.x, y, p.y)))
-		var anim := PersonKit.IDLE if str(w["state"]) == "wait" else PersonKit.WALK
-		mm.set_instance_custom_data(k, Color(w["look"].x, w["look"].y, w["phase"], anim))
+		var p: Vector2 = w["pos"]
+		_animate(w, p.distance_to(p0) / maxf(dt, 1e-4), dt)
 		if str(w["state"]) == "cross":
 			on_road.append(p)
-	for kind in KINDS:
-		(_mm[kind] as MultiMesh).visible_instance_count = counts[kind]
+		var dist := p.distance_to(cam)
+		if dist > _range:
+			continue
+		var lod := 0 if dist < _lod_dist else 1
+		var id: String = w["id"]
+		var mm: MultiMesh = _mm[id][lod]
+		var k: int = counts[id][lod]
+		counts[id][lod] = k + 1
+		var y := SIDEWALK_Y if str(w["state"]) != "cross" else float(w.get("y", 0.0))
+		var b := Basis(Vector3.UP, float(w["yaw"])).scaled(Vector3.ONE * float(w["scale"]))
+		mm.set_instance_transform(k, Transform3D(b, Vector3(p.x, y, p.y)))
+		mm.set_instance_custom_data(k, PeopleKit.custom_a(str(w["clip"]), float(w["frame"]), int(w["tint"])))
+		mm.set_instance_color(k, PeopleKit.custom_b(str(w["prev"]), float(w["pframe"]), float(w["fade"])))
+	for id in _mm:
+		for lod in 2:
+			(_mm[id][lod] as MultiMesh).visible_instance_count = counts[id][lod]
 	if traffic:
 		traffic.walkers = on_road
+
+
+## The clip for what the walker does now, at the speed it really moved
+## (`v` m/s this frame), and its turn towards where it goes.
+func _animate(w: Dictionary, v: float, dt: float) -> void:
+	# The speed, smoothed (a frame's step can be uneven).
+	var sv := lerpf(float(w["moved"]), v, minf(dt * 8.0, 1.0))
+	w["moved"] = sv
+	var want := str(w["clip"])
+	var rate := 1.0
+	if sv > 0.15:
+		want = str(w["walk"])
+		var nat := maxf(PeopleKit.clip_speed(want), 0.3) * float(w["scale"])
+		rate = clampf(sv / nat, 0.55, 1.7)
+	elif str(w["state"]) == "wait":
+		if want == str(w["walk"]):
+			want = "idle" if _rng.randf() < 0.7 or not PeopleKit.has_clip("look") else "look"
+	if want != str(w["clip"]):
+		w["prev"] = w["clip"]
+		w["pframe"] = w["frame"]
+		w["fade"] = 1.0
+		w["clip"] = want
+		w["frame"] = 0.0 if want != str(w["walk"]) else _rng.randf_range(0.0, 2.0)
+	var c := PeopleKit.clip(want)
+	var frames := float(c["frames"])
+	w["frame"] = fposmod(float(w["frame"]) + dt * float(c["fps"]) * rate, frames) if bool(c["loop"]) \
+			else minf(float(w["frame"]) + dt * float(c["fps"]) * rate, frames - 1.0)
+	if float(w["fade"]) > 0.0:
+		var pc := PeopleKit.clip(str(w["prev"]))
+		w["pframe"] = fposmod(float(w["pframe"]) + dt * float(pc["fps"]), float(pc["frames"]))
+		w["fade"] = maxf(float(w["fade"]) - dt / FADE, 0.0)
+	var face: Vector2 = w.get("face", Vector2(0, -1))
+	if face.length_squared() > 0.0001:
+		w["yaw"] = lerp_angle(float(w["yaw"]), _yaw_of(face), 1.0 - exp(-TURN * dt))
 
 
 func _step(w: Dictionary, dt: float) -> void:
@@ -242,9 +323,9 @@ func _step(w: Dictionary, dt: float) -> void:
 		var s0: float = w["s"]
 		var s1 := s0 + float(w["dir"]) * float(w["speed"]) * dt
 		w["s"] = s1
-		var pd: Array = _loop_point(li, s1)
-		w["pos"] = pd[0]
-		w["face"] = (pd[1] as Vector2) * float(w["dir"])
+		var lp := _lane_point(w, li, s1, float(w["dir"]))
+		w["pos"] = lp[0]
+		w["face"] = lp[1]
 		if float(w["cooldown"]) <= 0.0:
 			for c in _cross_at[li]:
 				var cs: float = c[0]
@@ -263,18 +344,23 @@ func _step(w: Dictionary, dt: float) -> void:
 					w["to"] = cr["b"] if int(c[2]) == 0 else cr["a"]
 					w["t"] = 0.0
 					w["wait"] = 0.0
-					w["face"] = ((w["to"] as Vector2) - (w["from"] as Vector2)).normalized()
 					break
 				elif fposmod(cs - lo, L) <= hi - lo:
 					w["cooldown"] = 3.0
 	elif state == "wait":
-		w["wait"] = float(w["wait"]) + dt
+		# Walk to the kerb at the zebra, then stand facing across it.
 		var from: Vector2 = w["from"]
-		w["pos"] = (w["pos"] as Vector2).move_toward(from, dt * 1.2)
-		if _may_cross(int(w["cross"])):
-			w["state"] = "cross"
-		elif float(w["wait"]) > 45.0:
-			_back_to_loop(w, from)
+		var p: Vector2 = w["pos"]
+		if p.distance_to(from) > 0.05:
+			w["pos"] = p.move_toward(from, dt * float(w["speed"]))
+			w["face"] = (from - p).normalized()
+		else:
+			w["wait"] = float(w["wait"]) + dt
+			w["face"] = ((w["to"] as Vector2) - from).normalized()
+			if _may_cross(int(w["cross"])):
+				w["state"] = "cross"
+			elif float(w["wait"]) > 45.0:
+				_back_to_loop(w, from)
 	elif state == "cross":
 		var from: Vector2 = w["from"]
 		var to: Vector2 = w["to"]
@@ -282,10 +368,21 @@ func _step(w: Dictionary, dt: float) -> void:
 		w["t"] = minf(float(w["t"]) + float(w["speed"]) * 1.1 * dt / L, 1.0)
 		var t: float = w["t"]
 		w["pos"] = from.lerp(to, t)
+		w["face"] = (to - from).normalized()
 		# Down off the kerb and up again.
 		w["y"] = SIDEWALK_Y * (1.0 - smoothstep(0.0, 0.08, t) * (1.0 - smoothstep(0.92, 1.0, t)))
 		if t >= 1.0:
 			_back_to_loop(w, to)
+	elif state == "join":
+		# Off the zebra back onto the sidewalk: walk there, no jump.
+		var target: Vector2 = (_lane_point(w, int(w["loop"]), float(w["s"]), float(w["dir"])) as Array)[0]
+		var p: Vector2 = w["pos"]
+		if p.distance_to(target) < 0.08:
+			w["state"] = "walk"
+		else:
+			w["pos"] = p.move_toward(target, dt * float(w["speed"]))
+			w["face"] = (target - p).normalized()
+			w["s"] = float(w["s"]) + float(w["dir"]) * float(w["speed"]) * dt * 0.3
 
 
 func _back_to_loop(w: Dictionary, p: Vector2) -> void:
@@ -293,7 +390,7 @@ func _back_to_loop(w: Dictionary, p: Vector2) -> void:
 	if near.is_empty():
 		w["active"] = false
 		return
-	w["state"] = "walk"
+	w["state"] = "join"
 	w["loop"] = near[0]
 	w["s"] = near[1]
 	w["cooldown"] = 8.0
@@ -324,37 +421,71 @@ func _may_cross(ci: int) -> bool:
 
 
 # ------------------------------------------------------------------ standing
-## The people standing about (bus stops, the post): fixed, a MultiMesh per kind.
+## The people standing about (bus stops, the post): fixed; one MultiMesh per
+## body and 60 m cell, near (LOD0) and far (LOD1) by visibility range; the
+## shader plays their clip on its own.
 func _place_standing() -> void:
-	# Grouped by kind and by 300 m cell (each group is culled by distance).
 	var per := {}
 	for pp in city.people:
 		var kind := str(pp["kind"])
 		if kind == "villager":
 			kind = ["man", "woman", "elder"][_rng.randi() % 3]
+		var id := PeopleKit.pick(kind, _rng)
+		if id == "":
+			continue
 		var pos: Vector3 = pp["p"]
-		var key := "%s|%d|%d" % [kind, floori(pos.x / 300.0), floori(pos.z / 300.0)]
+		var key := "%s|%d|%d" % [id, floori(pos.x / 60.0), floori(pos.z / 60.0)]
 		if not per.has(key):
 			per[key] = []
-		(per[key] as Array).append(pp)
+		(per[key] as Array).append([pp, kind])
 	for key in per:
-		var kind := String(key).get_slice("|", 0)
+		var id := String(key).get_slice("|", 0)
 		var list: Array = per[key]
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_custom_data = true
-		mm.mesh = PersonKit.mesh(kind)
-		mm.instance_count = list.size()
-		for k in list.size():
-			var pp: Dictionary = list[k]
-			var anim: int = {"idle": PersonKit.IDLE, "signal": PersonKit.SIGNAL, "talk": PersonKit.TALK}.get(
-					str(pp["anim"]), PersonKit.IDLE)
-			mm.set_instance_transform(k, Transform3D(Basis(Vector3.UP, float(pp["yaw"])), pp["p"]))
-			var lk := PersonKit.look(_rng, kind)
-			mm.set_instance_custom_data(k, Color(lk.x, lk.y, _rng.randf(), anim))
-		var mmi := MultiMeshInstance3D.new()
-		mmi.name = "Standing_" + String(key).replace("|", "_")
-		mmi.multimesh = mm
-		mmi.material_override = PersonKit.crowd_material()
-		mmi.visibility_range_end = _range * 1.4
-		add_child(mmi)
+		var centre := Vector3.ZERO
+		for e in list:
+			centre += (e[0] as Dictionary)["p"]
+		centre /= float(list.size())
+		for lod in 2:
+			var mm := PeopleKit.multimesh(id, list.size(), lod)
+			var rng := RandomNumberGenerator.new()
+			rng.seed = hash(key)
+			for k in list.size():
+				var pp: Dictionary = list[k][0]
+				var kind: String = list[k][1]
+				var clip := _standing_clip(str(pp["anim"]), kind, rng)
+				var c := PeopleKit.clip(clip)
+				var p: Vector3 = pp["p"]
+				mm.set_instance_transform(k, Transform3D(Basis(Vector3.UP, float(pp["yaw"])), p - centre))
+				mm.set_instance_custom_data(k, PeopleKit.custom_a(clip, rng.randf() * float(c["frames"]),
+						PeopleKit.random_tint(rng) if kind != "inspector" else 0, rng.randf_range(0.9, 1.1)))
+				mm.set_instance_color(k, Color(0, 0, 0, 0))
+			var mmi := MultiMeshInstance3D.new()
+			mmi.name = "Standing_%s_%d" % [String(key).replace("|", "_"), lod]
+			mmi.multimesh = mm
+			mmi.position = centre
+			mmi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+			var vest := PeopleKit.kind_of(id) == "inspector"
+			mmi.material_override = PeopleKit.material(id, "vest" if vest else "")
+			if lod == 0:
+				mmi.visibility_range_end = _lod_dist + 4.0
+				mmi.visibility_range_end_margin = 4.0
+			else:
+				mmi.visibility_range_begin = _lod_dist + 4.0
+				mmi.visibility_range_begin_margin = 4.0
+				mmi.visibility_range_end = _range * 1.4
+				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(mmi)
+
+
+## The clip of someone standing: the inspector's job, or waiting about.
+static func _standing_clip(anim: String, kind: String, rng: RandomNumberGenerator) -> String:
+	if anim == "signal" or anim == "talk":
+		return anim if PeopleKit.has_clip(anim) else "idle"
+	var opts: Array = ["idle", "idle", "look"]
+	if kind == "elder":
+		opts = ["idle_alt", "idle_alt", "idle"]
+	elif kind != "inspector":
+		opts.append("phone")
+		opts.append("talk_alt")
+	var c: String = opts[rng.randi() % opts.size()]
+	return c if PeopleKit.has_clip(c) else "idle"

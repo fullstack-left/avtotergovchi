@@ -1,0 +1,184 @@
+{
+	"bones": [
+		"Hips",
+		"Spine",
+		"Spine1",
+		"Spine2",
+		"Neck",
+		"Head",
+		"LeftShoulder",
+		"LeftArm",
+		"LeftForeArm",
+		"LeftHand",
+		"RightShoulder",
+		"RightArm",
+		"RightForeArm",
+		"RightHand",
+		"LeftUpLeg",
+		"LeftLeg",
+		"LeftFoot",
+		"LeftToeBase",
+		"RightUpLeg",
+		"RightLeg",
+		"RightFoot",
+		"RightToeBase"
+	],
+	"chars": {
+		"elder": {
+			"albedo": "res://assets/people/elder_elder_basecolor.jpg",
+			"anim": "res://assets/people/baked/elder_anim.res",
+			"height": 1.723,
+			"hips_y": 0.922166109085083,
+			"kind": "elder",
+			"lod0": "res://assets/people/baked/elder_lod0.res",
+			"lod1": "res://assets/people/baked/elder_lod1.res",
+			"mask": "",
+			"rest_error_deg": 0.04,
+			"tris_lod0": 8804,
+			"tris_lod1": 2126,
+			"vest": ""
+		},
+		"inspector": {
+			"albedo": "res://assets/people/inspector_inspector_basecolor.jpg",
+			"anim": "res://assets/people/baked/inspector_anim.res",
+			"height": 1.734,
+			"hips_y": 0.926802396774292,
+			"kind": "inspector",
+			"lod0": "res://assets/people/baked/inspector_lod0.res",
+			"lod1": "res://assets/people/baked/inspector_lod1.res",
+			"mask": "res://assets/people/inspector_mask.png",
+			"rest_error_deg": 0.04,
+			"tris_lod0": 8805,
+			"tris_lod1": 2123,
+			"vest": "res://assets/people/inspector_vest.jpg"
+		},
+		"man2": {
+			"albedo": "res://assets/people/man2_man2_basecolor.jpg",
+			"anim": "res://assets/people/baked/man2_anim.res",
+			"height": 1.759,
+			"hips_y": 0.95680034160614,
+			"kind": "man",
+			"lod0": "res://assets/people/baked/man2_lod0.res",
+			"lod1": "res://assets/people/baked/man2_lod1.res",
+			"mask": "",
+			"rest_error_deg": 0.04,
+			"tris_lod0": 1338,
+			"tris_lod1": 788,
+			"vest": ""
+		},
+		"woman2": {
+			"albedo": "res://assets/people/woman2_woman2_basecolor.jpg",
+			"anim": "res://assets/people/baked/woman2_anim.res",
+			"height": 1.659,
+			"hips_y": 0.902973711490631,
+			"kind": "woman",
+			"lod0": "res://assets/people/baked/woman2_lod0.res",
+			"lod1": "res://assets/people/baked/woman2_lod1.res",
+			"mask": "",
+			"rest_error_deg": 0.04,
+			"tris_lod0": 1314,
+			"tris_lod1": 776,
+			"vest": ""
+		},
+		"young": {
+			"albedo": "res://assets/people/young_young_basecolor.jpg",
+			"anim": "res://assets/people/baked/young_anim.res",
+			"height": 1.778,
+			"hips_y": 0.978529870510101,
+			"kind": "young",
+			"lod0": "res://assets/people/baked/young_lod0.res",
+			"lod1": "res://assets/people/baked/young_lod1.res",
+			"mask": "res://assets/people/young_mask.png",
+			"rest_error_deg": 0.04,
+			"tris_lod0": 8805,
+			"tris_lod1": 2126,
+			"vest": ""
+		}
+	},
+	"clips": {
+		"give": {
+			"fps": 30.0,
+			"frames": 67,
+			"loop": false,
+			"row": 765,
+			"speed": 0.0
+		},
+		"idle": {
+			"fps": 30.0,
+			"frames": 120,
+			"loop": true,
+			"row": 0,
+			"speed": 0.0
+		},
+		"idle_alt": {
+			"fps": 30.0,
+			"frames": 150,
+			"loop": true,
+			"row": 120,
+			"speed": 0.0
+		},
+		"look": {
+			"fps": 30.0,
+			"frames": 150,
+			"loop": true,
+			"row": 952,
+			"speed": 0.0
+		},
+		"phone": {
+			"fps": 30.0,
+			"frames": 120,
+			"loop": true,
+			"row": 832,
+			"speed": 0.0
+		},
+		"run": {
+			"fps": 30.0,
+			"frames": 22,
+			"loop": true,
+			"row": 338,
+			"speed": 3.2
+		},
+		"signal": {
+			"fps": 30.0,
+			"frames": 105,
+			"loop": true,
+			"row": 660,
+			"speed": 0.0
+		},
+		"talk": {
+			"fps": 30.0,
+			"frames": 120,
+			"loop": true,
+			"row": 360,
+			"speed": 0.0
+		},
+		"talk_alt": {
+			"fps": 30.0,
+			"frames": 120,
+			"loop": true,
+			"row": 480,
+			"speed": 0.0
+		},
+		"walk": {
+			"fps": 30.0,
+			"frames": 32,
+			"loop": true,
+			"row": 270,
+			"speed": 1.35
+		},
+		"walk_old": {
+			"fps": 30.0,
+			"frames": 36,
+			"loop": true,
+			"row": 302,
+			"speed": 0.9
+		},
+		"wave": {
+			"fps": 30.0,
+			"frames": 60,
+			"loop": true,
+			"row": 600,
+			"speed": 0.0
+		}
+	}
+}

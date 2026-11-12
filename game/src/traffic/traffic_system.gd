@@ -23,7 +23,26 @@ const MODELS := [
 	["gentra", "res://assets/cars/lod/gentra_npc.glb", 0.5, 0.78, 16, "sedan"],
 	["onix", "res://assets/cars/lod/onix_lod.glb", 0.45, 0.8, 14, "sedan"],
 	["gazelle", "res://assets/cars/lod/gazelle_lod.glb", 0.62, 0.66, 10, "furgon"],
-] # [Car.MODELS id, light model, front / rear plate height, share, kind (the HUD's word)]
+	# The traffic-only vehicles (pipeline/vehicles/, sources in
+	# assets-src/vehicles/MANBALAR.md).
+	["damas", "res://assets/cars/lod/damas_npc.glb", 0.53, 0.62, 22, "mikroavtobus",
+			{"vmax": 90.0, "accel": 0.8, "colours": [0, 0, 0, 0, 0, 1, 1, 3, 4, 7]}],
+	["spark", "res://assets/cars/lod/spark_npc.glb", 0.33, 0.74, 20, "xetchbek"],
+	["bus", "res://assets/cars/lod/bus_npc.glb", 0.53, 0.53, 3, "avtobus",
+			{"vmax": 70.0, "accel": 0.55, "speeder": 0.15, "colours": [0, 0, 0, 7, 7, 1]}],
+	["truck", "res://assets/cars/lod/truck_npc.glb", 0.52, 0.59, 5, "yuk_mashinasi",
+			{"vmax": 80.0, "accel": 0.6, "speeder": 0.4, "colours": [0, 0, 0, 1, 4, 5, 6]}],
+	["towtruck", "res://assets/cars/lod/towtruck_npc.glb", 0.52, 0.59, 2, "evakuator",
+			{"vmax": 80.0, "accel": 0.6, "speeder": 0.4, "colours": [7, 7, 0]}],
+	["tractor", "res://assets/cars/lod/tractor_npc.glb", 1.0, 1.0, 3, "traktor",
+			{"rural": true, "vmax": 28.0, "accel": 0.45, "speeder": 0.0, "colours": [5]}],
+] # [Car.MODELS id, light model, front / rear plate height, share, kind (the HUD's word), options]
+## Per-vehicle driving (MODELS[i][6], all optional): vmax = top speed it
+## keeps to (km/h), accel = share of the usual acceleration, speeder = share
+## of the usual chance to be a speeder, rural = only on the country roads
+## (RoadNetwork.is_rural_edge), colours = COLOURS indices it is painted in
+## (repeat one to make it likelier).
+const NO_OPTIONS := {}
 ## Colour words for the HUD and the radio (COLOURS order).
 const COLOUR_NAMES := ["oq", "kumush", "qora", "kulrang", "to'q ko'k", "to'q qizil", "bej", "sariq", "yashil"]
 ## What Navkent drives in: mostly white, then silver, black, grey and a few colours.
@@ -93,6 +112,7 @@ var _plate_cols := 4
 var _plate_rows := 16
 var _plates_used := {}
 var _model_total := 0
+var _only: Array[int] = []
 var _seq := 0
 
 
@@ -116,6 +136,12 @@ func setup(p_net: RoadNetwork, p_signals: SignalController, p_player: Car, p_cam
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--traffic="):
 			target_count = int(arg.substr(10))
+		elif arg.begins_with("--traffic-models="):
+			# --traffic-models=damas,bus : only these (pictures of new vehicles).
+			for id in arg.substr(17).split(","):
+				for k in MODELS.size():
+					if MODELS[k][0] == id:
+						_only.append(k)
 	_full = quality >= 1
 	_hlod = (140.0 if quality >= 2 else 70.0) if not mobile else (55.0 if quality >= 2 else 40.0)
 	for c in COLOURS:
@@ -135,8 +161,13 @@ func setup(p_net: RoadNetwork, p_signals: SignalController, p_player: Car, p_cam
 	for i in target_count:
 		var k := _pick_model()
 		var ci := _colour_index()
+		var opt := _options(k)
+		if opt.has("colours"):
+			var pal: Array = opt["colours"]
+			ci = int(pal[_rng.randi() % pal.size()])
 		var car := _make_car_full(MODELS[k], COLOURS[ci][0]) if _full else _make_car_light(MODELS[k], COLOURS[ci][0])
 		car["model"] = k
+		car["opt"] = opt
 		car["colour"] = ci
 		car["active"] = false
 		_show(car, false)
@@ -155,7 +186,14 @@ func _colour_index() -> int:
 	return 0
 
 
+func _options(k: int) -> Dictionary:
+	var m: Array = MODELS[k]
+	return m[6] if m.size() > 6 else NO_OPTIONS
+
+
 func _pick_model() -> int:
+	if not _only.is_empty():
+		return _only[_rng.randi() % _only.size()]
 	var r := _rng.randi() % _model_total
 	for i in MODELS.size():
 		r -= int(MODELS[i][4])
@@ -278,11 +316,14 @@ func _plan(car: Dictionary) -> void:
 		if opts.size() > 1:
 			var weights := []
 			var total := 0.0
+			var rural_only: bool = (car.get("opt", NO_OPTIONS) as Dictionary).get("rural", false)
 			for o in opts:
 				var sg: Dictionary = _segs[o]
 				var w := 1.0
 				if sg["conn"]:
 					w = {"straight": 3.0, "right": 1.4, "left": 1.0, "uturn": 0.05}.get(str(sg["ref"]["turn"]), 1.0)
+				if rural_only and not _seg_rural(sg):
+					w *= 0.01 # a tractor turns back rather than drive into town
 				weights.append(w)
 				total += w
 			var r := _rng.randf() * total
@@ -299,8 +340,17 @@ func _plan(car: Dictionary) -> void:
 func _try_spawn(i: int, initial := false) -> bool:
 	var pp := _focus()
 	var near := net.lanes_near(pp, SPAWN_MAX_RURAL)
+	var opt: Dictionary = cars[i].get("opt", NO_OPTIONS)
+	if opt.get("rural", false):
+		# A tractor: the country roads only.
+		var rural_lanes: Array[int] = []
+		for l in near:
+			if _seg_rural(_segs[l]):
+				rural_lanes.append(l)
+		near = rural_lanes
 	if near.is_empty():
 		return false
+	var my_half: float = cars[i]["half_len"]
 	for _attempt in 12:
 		var lane_id := near[_rng.randi() % near.size()]
 		var sg: Dictionary = _segs[lane_id]
@@ -318,7 +368,8 @@ func _try_spawn(i: int, initial := false) -> bool:
 			continue
 		var clash := false
 		for j in cars.size():
-			if j != i and cars[j]["active"] and int(cars[j]["seg"]) == lane_id and absf(float(cars[j]["s"]) - s) < 14.0:
+			if j != i and cars[j]["active"] and int(cars[j]["seg"]) == lane_id \
+					and absf(float(cars[j]["s"]) - s) < 9.6 + my_half + float(cars[j]["half_len"]):
 				clash = true
 				break
 		if clash:
@@ -334,7 +385,7 @@ func _try_spawn(i: int, initial := false) -> bool:
 		car["drive"] = _rng.randf_range(0.82, 1.06) # this driver's pace
 		# Some drive too fast: the radar's work. Most of them know where the
 		# cameras stand and brake for them.
-		car["speeder"] = _rng.randf() < (0.22 if rural else 0.12)
+		car["speeder"] = _rng.randf() < (0.22 if rural else 0.12) * float(opt.get("speeder", 1.0))
 		if car["speeder"]:
 			car["drive"] = _rng.randf_range(1.16, 1.5) if rural else _rng.randf_range(1.15, 1.35)
 		car["radar_aware"] = _rng.randf() < 0.7
@@ -391,6 +442,8 @@ func _physics_process(dt: float) -> void:
 	for i in cars.size():
 		var car: Dictionary = cars[i]
 		if not car["active"]:
+			if (car.get("opt", NO_OPTIONS) as Dictionary).get("rural", false) and (Engine.get_physics_frames() + i) % 30 != 0:
+				continue # a tractor's slot: tried twice a second, outside the per-tick budget
 			if respawned < 2:
 				respawned += 1
 				_try_spawn(i)
@@ -451,6 +504,11 @@ func _drive(i: int, car: Dictionary, dt: float) -> void:
 		v0 = maxf(float(sg["speed"]) * 1.55, 16.0)
 	elif car.get("speeder", false) and car.get("radar_aware", false) and _radar_ahead(car):
 		v0 = minf(v0, float(sg["speed"]) * 0.97)
+	# A bus, a lorry, a tractor: its own top speed (a runaway gets a little more).
+	var opt: Dictionary = car.get("opt", NO_OPTIONS)
+	if opt.has("vmax"):
+		var top: float = float(opt["vmax"]) / 3.6
+		v0 = minf(v0, top * (1.12 if mode == "flee" else clampf(float(car["drive"]), 0.85, 1.05)))
 	v0 = minf(v0, _bend_speed(car))
 	var gap := INF
 	var lead_v := 0.0
@@ -527,7 +585,7 @@ func _drive(i: int, car: Dictionary, dt: float) -> void:
 					car["wait"] = float(car["wait"]) + dt
 	# Intelligent-driver acceleration.
 	# A runaway floors it.
-	var a_max := A_MAX * (2.0 if mode == "flee" else 1.0)
+	var a_max := A_MAX * float(opt.get("accel", 1.0)) * (2.0 if mode == "flee" else 1.0)
 	var a := a_max * (1.0 - pow(v / maxf(v0, 0.5), 4.0))
 	if gap < INF:
 		var s_star := GAP_MIN + v * HEADWAY + v * (v - lead_v) / (2.0 * sqrt(a_max * B_COMF))
@@ -780,7 +838,8 @@ func _place(car: Dictionary, moved: float) -> void:
 			if pv and k < 2:
 				pv.basis = Basis(Vector3.UP, -steer)
 			if sp:
-				sp.rotation.x = -float(car["spin"])
+				# Each wheel by its own size (a tractor's big rear wheels turn slower).
+				sp.rotation.x = -float(car["spin"]) * float(car["radii"][k])
 	else:
 		var wheels: Array = car["wheels"]
 		for k in wheels.size():
@@ -875,7 +934,7 @@ func _model_parts(path: String, plate_y: Array) -> Array:
 	return parts
 
 
-func _body(spec_front: float, spec_rear: float, half_w: float) -> AnimatableBody3D:
+func _body(spec_front: float, spec_rear: float, half_w: float, height := 1.45) -> AnimatableBody3D:
 	var root := AnimatableBody3D.new()
 	root.name = "TrafficCar"
 	root.sync_to_physics = false
@@ -884,9 +943,11 @@ func _body(spec_front: float, spec_rear: float, half_w: float) -> AnimatableBody
 	root.add_to_group("obstacle", true) # the player's car thumps into it (Car.obstacle_hit)
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(half_w * 2.0, 1.3, spec_front + spec_rear)
+	# A car's box from 0.15 m to 1.45 m; a taller vehicle's up to its roof.
+	var top := maxf(height, 1.45)
+	box.size = Vector3(half_w * 2.0, top - 0.15, spec_front + spec_rear)
 	shape.shape = box
-	shape.position = Vector3(0, 0.8, (spec_rear - spec_front) * 0.5)
+	shape.position = Vector3(0, (top + 0.15) * 0.5, (spec_rear - spec_front) * 0.5)
 	root.add_child(shape)
 	return root
 
@@ -895,7 +956,7 @@ func _body(spec_front: float, spec_rear: float, half_w: float) -> AnimatableBody
 func _make_car_light(model: Array, colour: Color) -> Dictionary:
 	var spec: Dictionary = Car.MODELS[model[0]]
 	var parts := _model_parts(model[1], [model[2], model[3]])
-	var root := _body(spec["front"], spec["rear"], spec["half_width"])
+	var root := _body(spec["front"], spec["rear"], spec["half_width"], spec.get("height", 1.45))
 	var paint := ShaderMaterial.new()
 	paint.shader = load("res://assets/shaders/car_parked.gdshader")
 	paint.set_shader_parameter("use_instance", false)
@@ -920,7 +981,7 @@ func _make_car_light(model: Array, colour: Color) -> Dictionary:
 func _make_car_full(model: Array, colour: Color) -> Dictionary:
 	var cid: String = model[0]
 	var spec: Dictionary = Car.MODELS[cid]
-	var root := _body(spec["front"], spec["rear"], spec["half_width"])
+	var root := _body(spec["front"], spec["rear"], spec["half_width"], spec.get("height", 1.45))
 	var m: Node3D = (load(spec["path"]) as PackedScene).instantiate()
 	m.name = "Model"
 	root.add_child(m)
@@ -968,7 +1029,8 @@ func _make_car_full(model: Array, colour: Color) -> Dictionary:
 	for gi in m.find_children("*", "GeometryInstance3D", true, false):
 		(gi as GeometryInstance3D).visibility_range_end = _hlod
 	var parts := _model_parts(model[1], [model[2], model[3]])
-	if parts[0] and parts[1]:
+	# (A far model with its wheels in the body has no NpcWheel: parts[1] null.)
+	if parts[0]:
 		var far := ShaderMaterial.new()
 		far.shader = load("res://assets/shaders/car_parked.gdshader")
 		far.set_shader_parameter("use_instance", false)
@@ -1003,7 +1065,12 @@ func _make_car_full(model: Array, colour: Color) -> Dictionary:
 	if pivots[0] and pivots[2]:
 		wb = absf(pivots[2].position.z - pivots[0].position.z)
 		radius = maxf(pivots[0].position.y, 0.25)
-	return {"node": root, "pivots": pivots, "spins": spins, "wb": wb, "radius": radius, "spin": 0.0, "v": 0.0,
+	# Spin of wheel k = the front wheel's angle * radii[k].
+	var radii: Array[float] = []
+	for pv in pivots:
+		radii.append(radius / maxf(pv.position.y, 0.2) if pv else 1.0)
+	return {"node": root, "pivots": pivots, "spins": spins, "wb": wb, "radius": radius, "radii": radii, "spin": 0.0,
+			"v": 0.0,
 			"lamps": groups, "lamp_state": {}, "half_len": (float(spec["front"]) + float(spec["rear"])) * 0.5,
 			"seg": 0, "s": 0.0, "prev": -1, "plan": [], "plate_mat": pm}
 
@@ -1016,11 +1083,14 @@ func info(i: int) -> Dictionary:
 	var lane: Dictionary = sg["ref"] if not sg["conn"] else net.lanes[int(sg["ref"]["to_lane"])]
 	var limit := roundi(float(lane["speed"]) * 3.6)
 	var node: Node3D = car["node"]
+	var spec: Dictionary = Car.MODELS[str(MODELS[int(car.get("model", 0))][0])]
 	return {"plate": str(car.get("plate", "")), "kind": str(MODELS[int(car.get("model", 0))][5]),
 			"model": str(MODELS[int(car.get("model", 0))][0]),
 			"colour": Loc.t("col.%d" % int(car.get("colour", 0))), "kmh": float(car["v"]) * 3.6, "limit": limit,
 			"pos": node.global_position, "uid": int(car.get("uid", 0)), "mode": str(car.get("mode", "drive")),
-			"edge": int(lane["edge"]), "index": i}
+			"edge": int(lane["edge"]), "index": i,
+			# The vehicle's size (m): where its driver steps out, where to stop behind it.
+			"half_len": float(car["half_len"]), "half_width": float(spec["half_width"]), "rear": float(spec["rear"])}
 
 
 func is_active(i: int) -> bool:

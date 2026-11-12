@@ -1,0 +1,4 @@
+# Preview renders of pipeline/vehicles/build_vehicle.py: only the per-vehicle
+# sheet (review_sheet.py) is kept.
+review/*/*.png
+!review/*/sheet.png

@@ -3,10 +3,11 @@ extends CharacterBody3D
 ## The inspector on foot (out of the patrol car): walks and runs where the
 ## camera looks (keys W A S D / arrows, Shift to run; on a touch screen the
 ## stick), turns the camera with the mouse's right button or a drag.
-## The body is PersonKit's "inspector" until the real model comes.
+## The body is PeopleKit's inspector (in the reflective vest); its clips
+## follow the real speed: idle, walk, run (cross-faded, in step).
 
 const WALK := 1.6
-const RUN := 4.6
+const RUN := 4.2
 const ACCEL := 9.0
 const GRAVITY := 9.8
 const CAM_DIST := 3.6
@@ -15,8 +16,9 @@ const CAM_HEIGHT := 1.75
 var stick := Vector2.ZERO # the touch stick (-1..1), set by the HUD
 var run_held := false
 var camera: Camera3D
-var _mat: ShaderMaterial
-var _body: MeshInstance3D
+var _mat: ShaderMaterial # the old PersonKit body (no baked people)
+var _body: Node3D
+var _actor: PersonActor
 var _yaw := 0.0 # camera yaw (rad)
 var _pitch := -0.22
 var _drag := false
@@ -34,12 +36,19 @@ func _init() -> void:
 	shape.shape = cap
 	shape.position = Vector3(0, 0.875, 0)
 	add_child(shape)
-	_body = MeshInstance3D.new()
-	_body.mesh = PersonKit.mesh("inspector")
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	_mat = PersonKit.single(PersonKit.look(rng, "inspector"), PersonKit.IDLE)
-	_body.material_override = _mat
+	var ins := PeopleKit.ids_of("inspector") if PeopleKit.available() else []
+	if not ins.is_empty() and PeopleKit.kind_of(str(ins[0])) == "inspector":
+		_actor = PersonActor.create(str(ins[0]), "vest")
+		_actor.name = "Body"
+		_body = _actor
+	else:
+		var mi := MeshInstance3D.new()
+		mi.mesh = PersonKit.mesh("inspector")
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 7
+		_mat = PersonKit.single(PersonKit.look(rng, "inspector"), PersonKit.IDLE)
+		mi.material_override = _mat
+		_body = mi
 	add_child(_body)
 	camera = Camera3D.new()
 	camera.fov = 62.0
@@ -67,6 +76,16 @@ func activate(on: bool) -> void:
 	(get_child(0) as CollisionShape3D).disabled = not on
 	if on:
 		camera.make_current()
+
+
+## Stops and turns to someone at `p` to talk (the stop panel is open).
+func talk_to(p: Vector3) -> void:
+	var to := p - global_position
+	if Vector2(to.x, to.z).length() > 0.1:
+		_body.rotation.y = atan2(-to.x, -to.z)
+	velocity = Vector3.ZERO
+	if _actor:
+		_actor.play("talk_alt", 0.3)
 
 
 func facing() -> Vector3:
@@ -117,15 +136,36 @@ func _physics_process(dt: float) -> void:
 	if speed > 0.2:
 		var target := atan2(-hv.x, -hv.z)
 		_body.rotation.y = lerp_angle(_body.rotation.y, target, minf(dt * 10.0, 1.0))
-	var anim := PersonKit.IDLE
-	if speed > 3.0:
-		anim = PersonKit.RUN
-	elif speed > 0.3:
-		anim = PersonKit.WALK
-	if anim != _anim:
-		_anim = anim
-		PersonKit.set_anim(_mat, anim)
+	if _actor:
+		_animate(speed)
+	else:
+		var anim := PersonKit.IDLE
+		if speed > 3.0:
+			anim = PersonKit.RUN
+		elif speed > 0.3:
+			anim = PersonKit.WALK
+		if anim != _anim:
+			_anim = anim
+			PersonKit.set_anim(_mat, anim)
 	_update_camera(dt)
+
+
+## The clip at the speed the body really moves (no sliding feet): walk up
+## to ~2.7 m/s, run above; a little hysteresis so it does not flicker.
+func _animate(speed: float) -> void:
+	var clip := _actor.clip
+	if speed < 0.2:
+		clip = "idle"
+	elif clip == "run":
+		clip = "run" if speed > 2.4 else "walk"
+	else:
+		clip = "run" if speed > 2.9 else "walk"
+	var rate := 1.0
+	if clip != "idle":
+		var nat := maxf(PeopleKit.clip_speed(clip), 0.3)
+		rate = clampf(speed / nat, 0.5, 1.6)
+	var loco := clip != "idle" and _actor.clip != "idle"
+	_actor.play(clip, 0.2 if loco else 0.28, rate, "idle", loco)
 
 
 func _update_camera(dt: float) -> void:

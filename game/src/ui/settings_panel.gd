@@ -387,3 +387,9 @@ func _build_about() -> void:
 	credits.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	credits.custom_minimum_size = Vector2(200, 0)
 	_list.add_child(credits)
+	# The 3D models' authors and licences (CC BY asks for this; the full list
+	# with links: assets-src/LITSENZIYALAR.md).
+	var models := UITheme.label(Loc.t("set.credits_models"), 15, UITheme.TEXT_DIM)
+	models.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	models.custom_minimum_size = Vector2(200, 0)
+	_list.add_child(models)

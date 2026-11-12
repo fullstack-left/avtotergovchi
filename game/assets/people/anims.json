@@ -1,0 +1,388 @@
+{
+ "skeleton": "assets-src/people/skeleton.blend (22 Mixamo bones)",
+ "fps": 30,
+ "conventions": "Hips: rotation + location (offset from rest only); other bones rotation only. Joylashuv: in place (oldinga siljish yo'q); o'yin speed / speed_mps tezlikda o'ynaydi. walk/walk_old/run 0-kadri = chap tovon yerga tegishi (faza bir xil), o'ng tovon = frames/2.",
+ "sole_ref": "taglik = Foot bo'g'imi z - 0.0976 m (shablon poyabzal tagi, rest holatda yer)",
+ "clips": {
+  "idle": {
+   "frames": 120,
+   "frame_range": [
+    0,
+    120
+   ],
+   "fps": 30,
+   "loop": true,
+   "cycle_s": 4.0,
+   "notes": "Bo'shashgan turish: qo'llar yonda, nafas, og'irlik oyoqdan oyoqqa o'tadi.",
+   "checks": {
+    "sole_min_m": 0.0,
+    "foot_drift_max_m": 0.0005,
+    "sole_max_m": 0.0002,
+    "knee_min_deg": 7.06,
+    "arm_penetration_max_m": 0.0,
+    "arm_penetration_where": "",
+    "loop_end_diff_deg": 0.0,
+    "loop_end_loc_diff_m": 0.0,
+    "loop_wrap_vel_jump_deg_per_frame": 0.2291,
+    "max_interior_accel_deg_per_frame2": 0.3302,
+    "loop_wrap_hips_vel_jump_m_per_frame": 0.0001,
+    "max_interior_hips_accel_m_per_frame2": 0.00014,
+    "ik_miss_m": 0.0
+   }
+  },
+  "idle_alt": {
+   "frames": 150,
+   "frame_range": [
+    0,
+    150
+   ],
+   "fps": 30,
+   "loop": true,
+   "cycle_s": 5.0,
+   "notes": "Qo'llar orqada ushlangan (o'ng qo'l chap bilakni ushlaydi), sekin og'irlik almashinuvi.",
+   "checks": {
+    "sole_min_m": 0.0,
+    "foot_drift_max_m": 0.0005,
+    "sole_max_m": 0.0002,
+    "knee_min_deg": 7.06,
+    "arm_penetration_max_m": 0.0,
+    "arm_penetration_where": "",
+    "loop_end_diff_deg": 0.0,
+    "loop_end_loc_diff_m": 0.0,
+    "loop_wrap_vel_jump_deg_per_frame": 0.2575,
+    "max_interior_accel_deg_per_frame2": 0.4421,
+    "loop_wrap_hips_vel_jump_m_per_frame": 0.00011,
+    "max_interior_hips_accel_m_per_frame2": 0.00019,
+    "ik_miss_m": 0.0
+   }
+  },
+  "walk": {
+   "frames": 32,
+   "frame_range": [
+    0,
+    32
+   ],
+   "fps": 30,
+   "loop": true,
+   "cycle_s": 1.0667,
+   "notes": "Oddiy yurish. 0-kadr = CHAP tovon yerga tegishi (walk/walk_old/run bir xil fazadan boshlanadi).",
+   "checks": {
+    "sole_min_m": -0.0045,
+    "stance_slip_max_m": 0.0002,
+    "stance_sole_min_m": -0.0009,
+    "stance_sole_max_m": 0.004,
+    "support_sole_max_m": 0.004,
+    "knee_min_deg": 2.5,
+    "arm_penetration_max_m": 0.0,
+    "arm_penetration_where": "",
+    "loop_end_diff_deg": 0.0,
+    "loop_end_loc_diff_m": 0.0,
+    "loop_wrap_vel_jump_deg_per_frame": 18.3256,
+    "max_interior_accel_deg_per_frame2": 18.2505,
+    "loop_wrap_hips_vel_jump_m_per_frame": 0.0032,
+    "max_interior_hips_accel_m_per_frame2": 0.00527,
+    "ik_miss_m": 0.0,
+    "pelvis_lowered_for_reach_m": 0.0001,
+    "hips_z_offset_range_m": [
+     -0.0465,
+     -0.0102
+    ]
+   },
+   "speed_mps": 1.35,
+   "stride_m": 1.44,
+   "step_m": 0.72,
+   "cadence_steps_min": 112.5,
+   "duty": 0.61,
+   "phase0": "left_heel_strike",
+   "right_heel_strike_frame": 16.0
+  },
+  "walk_old": {
+   "frames": 36,
+   "frame_range": [
+    0,
+    36
+   ],
+   "fps": 30,
+   "loop": true,
+   "cycle_s": 1.2,
+   "notes": "Keksa odam yurishi: qisqa qadam, oldinga egilgan, kichik qo'l harakati. 0-kadr = CHAP tovon tegishi.",
+   "checks": {
+    "sole_min_m": -0.0002,
+    "stance_slip_max_m": 0.0002,
+    "stance_sole_min_m": -0.0002,
+    "stance_sole_max_m": 0.0041,
+    "support_sole_max_m": 0.0022,
+    "knee_min_deg": 2.5,
+    "arm_penetration_max_m": 0.0025,
+    "arm_penetration_where": "R RightUpLeg f24",
+    "loop_end_diff_deg": 0.0,
+    "loop_end_loc_diff_m": 0.0,
+    "loop_wrap_vel_jump_deg_per_frame": 15.6999,
+    "max_interior_accel_deg_per_frame2": 15.6995,
+    "loop_wrap_hips_vel_jump_m_per_frame": 0.00167,
+    "max_interior_hips_accel_m_per_frame2": 0.00198,
+    "ik_miss_m": 0.0,
+    "pelvis_lowered_for_reach_m": 0.0001,
+    "hips_z_offset_range_m": [
+     -0.0376,
+     -0.0074
+    ]
+   },
+   "speed_mps": 0.9,
+   "stride_m": 1.08,
+   "step_m": 0.54,
+   "cadence_steps_min": 100.0,
+   "duty": 0.64,
+   "phase0": "left_heel_strike",
+   "right_heel_strike_frame": 18.0
+  },
+  "run": {
+   "frames": 22,
+   "frame_range": [
+    0,
+    22
+   ],
+   "fps": 30,
+   "loop": true,
+   "cycle_s": 0.7333,
+   "notes": "Yengil yugurish (uchish fazasi bor), oldinga egilgan, tirsaklar ~90 daraja. 0-kadr = CHAP oyoq tegishi.",
+   "checks": {
+    "sole_min_m": 0.0001,
+    "stance_slip_max_m": 0.0,
+    "stance_sole_min_m": 0.0001,
+    "stance_sole_max_m": 0.0039,
+    "flight_frames": 6,
+    "knee_min_deg": 10.83,
+    "arm_penetration_max_m": 0.0,
+    "arm_penetration_where": "",
+    "loop_end_diff_deg": 0.0,
+    "loop_end_loc_diff_m": 0.0,
+    "loop_wrap_vel_jump_deg_per_frame": 20.5479,
+    "max_interior_accel_deg_per_frame2": 26.8687,
+    "loop_wrap_hips_vel_jump_m_per_frame": 0.01785,
+    "max_interior_hips_accel_m_per_frame2": 0.02664,
+    "ik_miss_m": 0.0,
+    "pelvis_lowered_for_reach_m": 0.0,
+    "hips_z_offset_range_m": [
+     -0.0716,
+     -0.0006
+    ]
+   },
+   "speed_mps": 3.2,
+   "stride_m": 2.3467,
+   "step_m": 1.1733,
+   "cadence_steps_min": 163.6,
+   "duty": 0.34,
+   "phase0": "left_heel_strike",
+   "right_heel_strike_frame": 11.0
+  },
+  "talk": {
+   "frames": 120,
+   "frame_range": [
+    0,
+    120
+   ],
+   "fps": 30,
+   "loop": true,
+   "cycle_s": 4.0,
+   "notes": "Old tomondagi odam bilan gaplashish: ikki qo'l bel/ko'krak balandligida imo qiladi, bosh qimirlaydi.",
+   "checks": {
+    "sole_min_m": 0.0001,
+    "foot_drift_max_m": 0.0005,
+    "sole_max_m": 0.0002,
+    "knee_min_deg": 8.17,
+    "arm_penetration_max_m": 0.0,
+    "arm_penetration_where": "",
+    "loop_end_diff_deg": 0.0,
+    "loop_end_loc_diff_m": 0.0,
+    "loop_wrap_vel_jump_deg_per_frame": 0.1601,
+    "max_interior_accel_deg_per_frame2": 0.5652,
+    "loop_wrap_hips_vel_jump_m_per_frame": 1e-05,
+    "max_interior_hips_accel_m_per_frame2": 0.00015,
+    "ik_miss_m": 0.0
+   }
+  },
+  "talk_alt": {
+   "frames": 120,
+   "frame_range": [
+    0,
+    120
+   ],
+   "fps": 30,
+   "loop": true,
+   "cycle_s": 4.0,
+   "notes": "Chap musht belda, o'ng qo'l vazmin imo qiladi.",
+   "checks": {
+    "sole_min_m": 0.0001,
+    "foot_drift_max_m": 0.0001,
+    "sole_max_m": 0.0002,
+    "knee_min_deg": 7.06,
+    "arm_penetration_max_m": 0.0,
+    "arm_penetration_where": "",
+    "loop_end_diff_deg": 0.0,
+    "loop_end_loc_diff_m": 0.0,
+    "loop_wrap_vel_jump_deg_per_frame": 0.0794,
+    "max_interior_accel_deg_per_frame2": 0.2099,
+    "loop_wrap_hips_vel_jump_m_per_frame": 0.0,
+    "max_interior_hips_accel_m_per_frame2": 1e-05,
+    "ik_miss_m": 0.0
+   }
+  },
+  "wave": {
+   "frames": 60,
+   "frame_range": [
+    0,
+    60
+   ],
+   "fps": 30,
+   "loop": true,
+   "cycle_s": 2.0,
+   "notes": "O'ng qo'l bosh ustida silkitiladi (chaqirish); tana idle.",
+   "checks": {
+    "sole_min_m": 0.0,
+    "foot_drift_max_m": 0.0005,
+    "sole_max_m": 0.0002,
+    "knee_min_deg": 7.06,
+    "arm_penetration_max_m": 0.0,
+    "arm_penetration_where": "",
+    "loop_end_diff_deg": 0.0,
+    "loop_end_loc_diff_m": 0.0,
+    "loop_wrap_vel_jump_deg_per_frame": 0.7065,
+    "max_interior_accel_deg_per_frame2": 1.1747,
+    "loop_wrap_hips_vel_jump_m_per_frame": 0.00032,
+    "max_interior_hips_accel_m_per_frame2": 0.00037,
+    "ik_miss_m": 0.0
+   }
+  },
+  "signal": {
+   "frames": 105,
+   "frame_range": [
+    0,
+    105
+   ],
+   "fps": 30,
+   "loop": true,
+   "cycle_s": 3.5,
+   "notes": "Inspektor to'xtash ishorasi: tayoqcha O'NG qo'lda. 0-0.5 s qo'l oldinga-yuqoriga (mashinaga), 1.5 s gacha ushlab turadi, 2.1 s gacha o'ngga-pastga yo'l chetiga, 2.9 s gacha ushlab turadi (ikki kichik 'bu yoqqa' harakati), 3.5 s da qaytadi.",
+   "checks": {
+    "sole_min_m": 0.0001,
+    "foot_drift_max_m": 0.0006,
+    "sole_max_m": 0.0002,
+    "knee_min_deg": 7.06,
+    "arm_penetration_max_m": 0.0,
+    "arm_penetration_where": "",
+    "loop_end_diff_deg": 0.0,
+    "loop_end_loc_diff_m": 0.0,
+    "loop_wrap_vel_jump_deg_per_frame": 0.4028,
+    "max_interior_accel_deg_per_frame2": 3.3333,
+    "loop_wrap_hips_vel_jump_m_per_frame": 0.00013,
+    "max_interior_hips_accel_m_per_frame2": 0.00016,
+    "ik_miss_m": 0.0
+   }
+  },
+  "give": {
+   "frames": 67,
+   "frame_range": [
+    0,
+    66
+   ],
+   "fps": 30,
+   "loop": false,
+   "cycle_s": 2.2,
+   "notes": "Bir martalik: o'ng qo'l hujjatni ko'krak balandligida oldinga uzatadi (0.65-1.45 s ushlab turadi). Birinchi va oxirgi kadr = idle ning 0-kadri.",
+   "checks": {
+    "sole_min_m": 0.0001,
+    "foot_drift_max_m": 0.0,
+    "sole_max_m": 0.0002,
+    "knee_min_deg": 7.06,
+    "arm_penetration_max_m": 0.0,
+    "arm_penetration_where": "",
+    "loop_end_diff_deg": 0.0,
+    "loop_end_loc_diff_m": 0.0,
+    "ik_miss_m": 0.0
+   }
+  },
+  "phone": {
+   "frames": 120,
+   "frame_range": [
+    0,
+    120
+   ],
+   "fps": 30,
+   "loop": true,
+   "cycle_s": 4.0,
+   "notes": "O'ng qo'lda telefon qulog'ida, bosh biroz qiyshaygan, chap qo'l bo'sh.",
+   "checks": {
+    "sole_min_m": 0.0,
+    "foot_drift_max_m": 0.0005,
+    "sole_max_m": 0.0002,
+    "knee_min_deg": 7.06,
+    "arm_penetration_max_m": 0.0021,
+    "arm_penetration_where": "R Head f23",
+    "loop_end_diff_deg": 0.0,
+    "loop_end_loc_diff_m": 0.0,
+    "loop_wrap_vel_jump_deg_per_frame": 0.2291,
+    "max_interior_accel_deg_per_frame2": 0.3302,
+    "loop_wrap_hips_vel_jump_m_per_frame": 0.0001,
+    "max_interior_hips_accel_m_per_frame2": 0.00014,
+    "ik_miss_m": 0.0
+   }
+  },
+  "look": {
+   "frames": 150,
+   "frame_range": [
+    0,
+    150
+   ],
+   "fps": 30,
+   "loop": true,
+   "cycle_s": 5.0,
+   "notes": "Atrofga qarash: bosh va ko'krak chapga, keyin o'ngga buriladi.",
+   "checks": {
+    "sole_min_m": 0.0001,
+    "foot_drift_max_m": 0.0006,
+    "sole_max_m": 0.0002,
+    "knee_min_deg": 7.06,
+    "arm_penetration_max_m": 0.0,
+    "arm_penetration_where": "",
+    "loop_end_diff_deg": 0.0,
+    "loop_end_loc_diff_m": 0.0,
+    "loop_wrap_vel_jump_deg_per_frame": 0.1291,
+    "max_interior_accel_deg_per_frame2": 0.2729,
+    "loop_wrap_hips_vel_jump_m_per_frame": 6e-05,
+    "max_interior_hips_accel_m_per_frame2": 0.00012,
+    "ik_miss_m": 0.0
+   }
+  }
+ },
+ "checks": {
+  "max_stance_slip_m": 0.0002,
+  "min_sole_m": -0.0045,
+  "max_stance_sole_m": 0.0041,
+  "max_foot_drift_m": 0.0006,
+  "max_arm_penetration_m": 0.0025,
+  "max_loop_pop_deg": 0.0,
+  "max_loop_wrap_vel_jump_deg_per_frame": 20.5479,
+  "min_knee_flex_deg": 2.5,
+  "roundtrip": {
+   "actions": [
+    "give",
+    "idle",
+    "idle_alt",
+    "look",
+    "phone",
+    "run",
+    "signal",
+    "talk",
+    "talk_alt",
+    "walk",
+    "walk_old",
+    "wave"
+   ],
+   "missing": [],
+   "range_mismatch": [],
+   "max_rot_err_deg": 0.0,
+   "max_pos_err_m": 0.0
+  }
+ }
+}

@@ -45,7 +45,7 @@ var _stop_i := -1
 var _stop_uid := -1
 var _close_t := 0.0
 var _was_chase := false
-var _driver: MeshInstance3D
+var _driver: Node3D # PersonActor (or the old PersonKit mesh)
 var _found := {} # charge id -> evidence text
 var _panel_open := false
 var _bribe_done := false
@@ -302,6 +302,11 @@ func _update_stop(dt: float) -> void:
 	if on_foot:
 		if _driver == null:
 			_spawn_driver(c)
+		# The driver turns to the inspector who comes up.
+		var to := walker.global_position - _driver.global_position
+		if Vector2(to.x, to.z).length() < 9.0:
+			var yaw := atan2(-to.x, -to.z)
+			_driver.rotation.y = lerp_angle(_driver.rotation.y, yaw, 1.0 - exp(-4.0 * dt))
 		var d := walker.global_position.distance_to(cp)
 		if not _panel_open and d < TALK_REACH:
 			ui.set_prompt(Loc.t("prompt.talk"))
@@ -318,13 +323,31 @@ func _update_stop(dt: float) -> void:
 func _spawn_driver(c: Dictionary) -> void:
 	var node: Node3D = c["node"]
 	var f: Dictionary = c["facts"]
-	_driver = MeshInstance3D.new()
-	_driver.mesh = PersonKit.mesh("woman" if f["woman"] else ("elder" if int(f["born"]) < 1966 else "man"))
-	var look := PersonKit.look(_rng, "woman" if f["woman"] else "man")
-	_driver.material_override = PersonKit.single(look, PersonKit.IDLE, _rng.randf())
+	var kind := "woman" if f["woman"] else ("elder" if int(f["born"]) < 1966 else "man")
+	if PeopleKit.available():
+		var a := PersonActor.create(PeopleKit.pick(kind, _rng), "", PeopleKit.random_tint(_rng))
+		# Waiting by the car: now and then on the phone.
+		a.play("phone" if _rng.randf() < 0.3 else "idle", 0.0)
+		_driver = a
+	else:
+		var mi := MeshInstance3D.new()
+		mi.mesh = PersonKit.mesh(kind)
+		mi.material_override = PersonKit.single(PersonKit.look(_rng, "woman" if f["woman"] else "man"),
+				PersonKit.IDLE, _rng.randf())
+		_driver = mi
 	patrol.add_child(_driver)
-	_driver.global_transform = Transform3D(node.global_transform.basis.rotated(Vector3.UP, PI * 0.75),
-			node.global_transform * Vector3(1.35, 0.0, 1.9))
+	# Beside the vehicle, half a metre off its side, by the rear door (a
+	# car) or by the cab (a bus, a lorry: their front is far from the rear).
+	var size := traffic.info(_stop_i) if _stop_i >= 0 and traffic.is_active(_stop_i) else {}
+	var hw := float(size.get("half_width", 0.85))
+	var hl := float(size.get("half_len", 2.2))
+	var at := node.global_transform * Vector3(hw + 0.5, 0.0, 1.9 if hl < 2.8 else -hl + 1.6)
+	# On whatever is under the feet: the road, or the kerb and sidewalk.
+	var hit := patrol.get_world_3d().direct_space_state.intersect_ray(
+			PhysicsRayQueryParameters3D.create(at + Vector3.UP * 1.5, at + Vector3.DOWN * 1.5, 1))
+	if not hit.is_empty():
+		at.y = (hit["position"] as Vector3).y
+	_driver.global_transform = Transform3D(node.global_transform.basis.rotated(Vector3.UP, PI * 0.75), at)
 
 
 func _end_stop() -> void:
@@ -400,7 +423,11 @@ func talk() -> void:
 	walker.stick = Vector2.ZERO
 	walker.set_physics_process(false)
 	if _driver:
-		PersonKit.set_anim(_driver.material_override, PersonKit.TALK)
+		walker.talk_to(_driver.global_position)
+	if _driver is PersonActor:
+		(_driver as PersonActor).play("talk", 0.35)
+	elif _driver:
+		PersonKit.set_anim((_driver as MeshInstance3D).material_override, PersonKit.TALK)
 	var info := traffic.info(_stop_i)
 	var f: Dictionary = c["facts"]
 	var p := ui.stop_panel
@@ -441,6 +468,9 @@ func _check(id: String) -> void:
 	var p := ui.stop_panel
 	match id:
 		"docs":
+			if _driver is PersonActor:
+				# Hands the papers over, then goes on talking.
+				(_driver as PersonActor).play("give", 0.3, 1.0, "talk")
 			if f["license_ok"]:
 				p.add_line(Loc.t("res.license_ok"), UITheme.GO)
 			else:
@@ -698,3 +728,12 @@ func _physics_process(dt: float) -> void:
 			_check("docs")
 			_check("smell")
 			_test_step = 4
+		4:
+			# --test-orbit: the camera circles the inspector and the driver
+			# (pictures of the people at a stop).
+			if not "--test-orbit" in OS.get_cmdline_user_args() or _driver == null:
+				return
+			var mid := (walker.global_position + _driver.global_position) * 0.5
+			var a := _test_t * 0.45
+			walker.camera.global_position = mid + Vector3(cos(a) * 4.2, 1.5, sin(a) * 4.2)
+			walker.camera.look_at(mid + Vector3(0, 0.95, 0), Vector3.UP)

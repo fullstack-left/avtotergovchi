@@ -60,6 +60,13 @@ GAME: dict[str, tuple[str, str, str]] = {
     "hud.red_self": ("Qizil chiroqda o‘tdingiz", "Қизил чироқда ўтдингиз", "Вы проехали на красный"),
     "hud.hit": ("To‘qnashuv! Intizom −{0}", "Тўқнашув! Интизом −{0}", "Столкновение! Дисциплина −{0}"),
     "hud.quality_lowered": ("Grafika sifati pasaytirildi", "Графика сифати пасайтирилди", "Качество графики снижено"),
+    # The traffic's vehicle kinds (TrafficSystem.MODELS; sedan and furgon are in i18n_patrol.py).
+    "kind.mikroavtobus": ("mikroavtobus", "микроавтобус", "микроавтобус"),
+    "kind.xetchbek": ("xetchbek", "хетчбек", "хэтчбек"),
+    "kind.avtobus": ("avtobus", "автобус", "автобус"),
+    "kind.yuk_mashinasi": ("yuk mashinasi", "юк машинаси", "грузовик"),
+    "kind.traktor": ("traktor", "трактор", "трактор"),
+    "kind.evakuator": ("evakuator", "эвакуатор", "эвакуатор"),
 }
 
 

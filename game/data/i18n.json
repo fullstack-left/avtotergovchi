@@ -659,15 +659,45 @@
   "uz_cyrl": "Клавиатура тугмалари",
   "uz_latn": "Klaviatura tugmalari"
  },
+ "kind.avtobus": {
+  "ru": "автобус",
+  "uz_cyrl": "автобус",
+  "uz_latn": "avtobus"
+ },
+ "kind.evakuator": {
+  "ru": "эвакуатор",
+  "uz_cyrl": "эвакуатор",
+  "uz_latn": "evakuator"
+ },
  "kind.furgon": {
   "ru": "фургон",
   "uz_cyrl": "фургон",
   "uz_latn": "furgon"
  },
+ "kind.mikroavtobus": {
+  "ru": "микроавтобус",
+  "uz_cyrl": "микроавтобус",
+  "uz_latn": "mikroavtobus"
+ },
  "kind.sedan": {
   "ru": "седан",
   "uz_cyrl": "седан",
   "uz_latn": "sedan"
+ },
+ "kind.traktor": {
+  "ru": "трактор",
+  "uz_cyrl": "трактор",
+  "uz_latn": "traktor"
+ },
+ "kind.xetchbek": {
+  "ru": "хэтчбек",
+  "uz_cyrl": "хетчбек",
+  "uz_latn": "xetchbek"
+ },
+ "kind.yuk_mashinasi": {
+  "ru": "грузовик",
+  "uz_cyrl": "юк машинаси",
+  "uz_latn": "yuk mashinasi"
  },
  "layout.done": {
   "ru": "Готово",
@@ -1168,6 +1198,11 @@
   "ru": "Авто Терговчи — игра о вымышленной Навкентской области. Город, люди, организации и названия машин вымышлены. Форма трассы — по данным OpenStreetMap (© участники OpenStreetMap, ODbL). Физика и графика — на основе проекта Автодром.",
   "uz_cyrl": "Авто Терговчи — тўқима Навкент вилояти ҳақидаги ўйин. Шаҳар, одамлар, ташкилотлар ва машина номлари тўқима. Трасса шакли OpenStreetMap маълумотларидан (© OpenStreetMap ҳиссачилари, ODbL). Физика ва графика асоси — Автодром лойиҳаси.",
   "uz_latn": "Avto Tergovchi — to‘qima Navkent viloyati haqidagi o‘yin. Shahar, odamlar, tashkilotlar va mashina nomlari to‘qima. Trassa shakli OpenStreetMap ma’lumotlaridan (© OpenStreetMap hissachilari, ODbL). Fizika va grafika asosi — Avtodrom loyihasi."
+ },
+ "set.credits_models": {
+  "ru": "3D models (sketchfab.com; changed: simplified, badges removed, repainted):\nInspektor: “Police man (Rigged)”, Baqirali Khanushiya — Sketchfab Standard\nKeksa odam: “Hendrik the engineer who became a sheep herder”, ustoopia — CC BY 4.0\nYigit: “Character with Clothes”, sapenton8821 — CC BY 4.0\nErkak va ayol: “Characters: Extras”, Elbolillo — CC BY 4.0\nMikroavtobus: “Chevrolet Damas”, own.guest — CC BY 4.0\nXetchbek: “Chevrolet Spark”, Q.SARDOR — Sketchfab Standard\nAvtobus: “bus”, mamont nikita — CC BY 4.0\nYuk mashinasi, evakuator: “LCT 3000 '95 - Low poly model”, Daniel Zhabotinsky — CC BY 4.0\nTraktor: “Johnn Deere 8530”, zairiq-zairiq-123-pixar-cars-bfdi — CC BY 4.0",
+  "uz_cyrl": "3D моделлар (sketchfab.com; ўзгартирилган: соддалаштирилган, белгилар олиб ташланган, қайта бўялган):\nInspektor: “Police man (Rigged)”, Baqirali Khanushiya — Sketchfab Standard\nKeksa odam: “Hendrik the engineer who became a sheep herder”, ustoopia — CC BY 4.0\nYigit: “Character with Clothes”, sapenton8821 — CC BY 4.0\nErkak va ayol: “Characters: Extras”, Elbolillo — CC BY 4.0\nMikroavtobus: “Chevrolet Damas”, own.guest — CC BY 4.0\nXetchbek: “Chevrolet Spark”, Q.SARDOR — Sketchfab Standard\nAvtobus: “bus”, mamont nikita — CC BY 4.0\nYuk mashinasi, evakuator: “LCT 3000 '95 - Low poly model”, Daniel Zhabotinsky — CC BY 4.0\nTraktor: “Johnn Deere 8530”, zairiq-zairiq-123-pixar-cars-bfdi — CC BY 4.0",
+  "uz_latn": "3D modellar (sketchfab.com; o‘zgartirilgan: soddalashtirilgan, belgilar olib tashlangan, qayta bo‘yalgan):\nInspektor: “Police man (Rigged)”, Baqirali Khanushiya — Sketchfab Standard\nKeksa odam: “Hendrik the engineer who became a sheep herder”, ustoopia — CC BY 4.0\nYigit: “Character with Clothes”, sapenton8821 — CC BY 4.0\nErkak va ayol: “Characters: Extras”, Elbolillo — CC BY 4.0\nMikroavtobus: “Chevrolet Damas”, own.guest — CC BY 4.0\nXetchbek: “Chevrolet Spark”, Q.SARDOR — Sketchfab Standard\nAvtobus: “bus”, mamont nikita — CC BY 4.0\nYuk mashinasi, evakuator: “LCT 3000 ’95 - Low poly model”, Daniel Zhabotinsky — CC BY 4.0\nTraktor: “Johnn Deere 8530”, zairiq-zairiq-123-pixar-cars-bfdi — CC BY 4.0"
  },
  "set.credits_text": {
   "ru": "3D-модель Gentra: «Daewoo_ Gentra», автор Doniyor 3D (sketchfab.com/doniyorgroup), лицензия CC BY 4.0 (creativecommons.org/licenses/by/4.0); изменена для игры. 3D-модель Gazelle NEXT: «[FREE] GAZelle Next - Pro», автор UralStrong_lybnineg (sketchfab.com/lybnineg), лицензия CC BY 4.0; изменена для игры. 3D-модель Onix: «chevrolet onix», автор uzb_rx7 (sketchfab.com/uzbek_supra), лицензия CC BY 4.0; изменена для игры. Текстуры и небо: Poly Haven (CC0). Шрифты: Inter, Montserrat (SIL OFL).",
