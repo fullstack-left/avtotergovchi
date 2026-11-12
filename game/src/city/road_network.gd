@@ -28,6 +28,14 @@ const TYPES := {
 			"speed_kmh": 50.0, "rank": 2, "frontage": "mahalla", "trees": 11.0},
 	"lane": {"lanes": 1, "lane_w": 2.75, "sidewalk": 2.0, "ariq": 0.0, "radius": 5.0, "center": "none",
 			"speed_kmh": 30.0, "rank": 1, "frontage": "mahalla", "trees": 0.0},
+	# Out of town (rural: no kerb, sidewalk or ariq; gravel shoulders; the
+	# land beside them is RuralBuilder's). The country road: two lanes each
+	# way, double solid centre line, edge lines.
+	"trassa": {"lanes": 2, "lane_w": 3.6, "sidewalk": 0.0, "ariq": 0.0, "radius": 14.0, "center": "double",
+			"speed_kmh": 100.0, "rank": 4, "frontage": "none", "trees": 0.0, "rural": true, "shoulder": 2.6},
+	# A village street off the country road: narrow asphalt, earth shoulders.
+	"qishloq": {"lanes": 1, "lane_w": 3.0, "sidewalk": 0.0, "ariq": 0.0, "radius": 8.0, "center": "none",
+			"speed_kmh": 40.0, "rank": 1, "frontage": "none", "trees": 0.0, "rural": true, "shoulder": 1.2},
 }
 ## Kerb fillet radius at a bend (a node joining two edges).
 const BEND_RADIUS := 28.0
@@ -55,6 +63,15 @@ var lanes: Array[Dictionary] = []
 var connectors: Array[Dictionary] = []
 var landmarks: Array = []
 var river := {}
+## Bounding rects of the map's zones ("navkent", "rural", "tolzor").
+var zones := {}
+## The country road's data (pipeline/city/region_map.py "region"), or {}.
+var region := {}
+## Lane ids by LANE_CELL square (spawning, nearest_lane).
+const LANE_CELL := 100.0
+var _lane_grid := {}
+var _rline := PackedVector2Array()
+var _rcum := PackedFloat32Array()
 var spawn_pos := Vector2.ZERO
 var spawn_dir := Vector2.RIGHT
 var bounds := Rect2()
@@ -83,6 +100,10 @@ func _load(data: Dictionary) -> void:
 		bounds = Rect2(p, Vector2.ZERO) if nodes.size() == 1 else bounds.expand(p)
 	for e in data["edges"]:
 		var spec: Dictionary = TYPES.get(str(e["type"]), TYPES["street"])
+		if e.has("limit"):
+			# A limit of its own (a village on the country road, the post's zone).
+			spec = spec.duplicate()
+			spec["speed_kmh"] = float(e["limit"])
 		var a := int(e["a"])
 		var b := int(e["b"])
 		var pa: Vector2 = nodes[a]["p"]
@@ -93,6 +114,15 @@ func _load(data: Dictionary) -> void:
 				"s_a": 0.0, "s_b": 0.0, "lanes": [], "lanes_back": []})
 	landmarks = data.get("landmarks", [])
 	river = data.get("river", {})
+	region = data.get("region", {})
+	for p in region.get("line", []):
+		_rline.append(Vector2(float(p[0]), float(p[1])))
+	for i in _rline.size():
+		_rcum.append(0.0 if i == 0 else _rcum[i - 1] + _rline[i - 1].distance_to(_rline[i]))
+	var zd: Dictionary = data.get("zones", {})
+	for z in zd:
+		var r: Array = zd[z]
+		zones[z] = Rect2(Vector2(float(r[0]), float(r[1])), Vector2(float(r[2]) - float(r[0]), float(r[3]) - float(r[1])))
 	var sp: Dictionary = data.get("spawn", {})
 	if sp.has("p"):
 		spawn_pos = Vector2(float(sp["p"][0]), float(sp["p"][1]))
@@ -112,6 +142,7 @@ func _load(data: Dictionary) -> void:
 	_build_blocks()
 	_build_lanes()
 	_build_connectors()
+	_build_lane_grid()
 
 
 # ------------------------------------------------------------------ junctions
@@ -252,8 +283,9 @@ func _build_blocks() -> void:
 			var eid := PackedInt32Array()
 			var cur_e := int(e["id"])
 			var cur_fwd: bool = fwd
+			var rural := PackedByteArray()
 			var guard := 0
-			while guard < 400:
+			while guard < edges.size() * 2 + 10:
 				guard += 1
 				var k := Vector2i(cur_e, 1 if cur_fwd else 0)
 				if used.has(k):
@@ -279,6 +311,11 @@ func _build_blocks() -> void:
 					var corner := q > 0 and q < cnt - 1
 					ar.append(0.0 if corner else float((e_in if q == 0 else e_out)["spec"]["ariq"]))
 					eid.append(int(e_out["id"]) if q == cnt - 1 else (-1 if corner else int(e_in["id"])))
+					# Rural: the segment from this point runs along a country
+					# road (or round a corner between two): no kerb there.
+					var r_in: bool = e_in["spec"].get("rural", false)
+					var r_out: bool = e_out["spec"].get("rural", false)
+					rural.append(1 if (r_out if q == cnt - 1 else (r_in and r_out)) else 0)
 				cur_e = int(e_out["id"])
 				var out_dir: Vector2 = outs[nxt]["dir"]
 				cur_fwd = out_dir.dot(e_out["dir"]) > 0.0 and int(e_out["a"]) == int(v["id"])
@@ -289,22 +326,26 @@ func _build_blocks() -> void:
 			var csw := PackedFloat32Array()
 			var car := PackedFloat32Array()
 			var ceid := PackedInt32Array()
+			var crur := PackedByteArray()
 			for i in poly.size():
 				if cp.size() > 0 and cp[cp.size() - 1].distance_to(poly[i]) < 0.05:
 					# Keep the frontage of the later point (it starts the next segment).
 					ceid[ceid.size() - 1] = eid[i]
+					crur[crur.size() - 1] = rural[i]
 					continue
 				cp.append(poly[i])
 				csw.append(sw[i])
 				car.append(ar[i])
 				ceid.append(eid[i])
+				crur.append(rural[i])
 			if cp[0].distance_to(cp[cp.size() - 1]) < 0.05:
 				cp.remove_at(cp.size() - 1)
 				csw.remove_at(csw.size() - 1)
 				car.remove_at(car.size() - 1)
 				ceid.remove_at(ceid.size() - 1)
+				crur.remove_at(crur.size() - 1)
 			var area := MeshUtil.signed_area(cp)
-			blocks.append({"poly": cp, "sidewalk": csw, "ariq": car, "edge": ceid, "area": area,
+			blocks.append({"poly": cp, "sidewalk": csw, "ariq": car, "edge": ceid, "rural": crur, "area": area,
 					"outer": area < 0.0})
 
 
@@ -346,10 +387,19 @@ func _build_lanes() -> void:
 
 
 func _build_connectors() -> void:
+	var ins_of := {}
+	var outs_of := {}
+	for l in lanes:
+		if not ins_of.has(int(l["to_node"])):
+			ins_of[int(l["to_node"])] = []
+		(ins_of[int(l["to_node"])] as Array).append(l)
+		if not outs_of.has(int(l["from_node"])):
+			outs_of[int(l["from_node"])] = []
+		(outs_of[int(l["from_node"])] as Array).append(l)
 	for n in nodes:
 		var nid := int(n["id"])
-		var ins: Array = lanes.filter(func(l: Dictionary) -> bool: return int(l["to_node"]) == nid)
-		var outs: Array = lanes.filter(func(l: Dictionary) -> bool: return int(l["from_node"]) == nid)
+		var ins: Array = ins_of.get(nid, [])
+		var outs: Array = outs_of.get(nid, [])
 		var first := connectors.size()
 		var dead_end: bool = (n["out"] as Array).size() == 1
 		for li in ins:
@@ -435,11 +485,86 @@ func has_priority(node_id: int, edge_id: int) -> bool:
 	return int(edges[edge_id]["spec"]["rank"]) >= int(n["rank_max"])
 
 
+func _build_lane_grid() -> void:
+	for l in lanes:
+		var a: Vector2 = l["pts"][0]
+		var b: Vector2 = l["pts"][1]
+		var n := maxi(1, int(ceil(a.distance_to(b) / (LANE_CELL * 0.5))))
+		var seen := {}
+		for k in n + 1:
+			var c := _cell(a.lerp(b, float(k) / n))
+			if seen.has(c):
+				continue
+			seen[c] = true
+			# Packed arrays are values: append to the copy, store it back.
+			var ids: PackedInt32Array = _lane_grid.get(c, PackedInt32Array())
+			ids.append(int(l["id"]))
+			_lane_grid[c] = ids
+
+
+static func _cell(p: Vector2) -> Vector2i:
+	return Vector2i(floori(p.x / LANE_CELL), floori(p.y / LANE_CELL))
+
+
+## Lane ids with a part within about `r` m (whole grid cells) of p.
+func lanes_near(p: Vector2, r: float) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var seen := {}
+	var c0 := _cell(p - Vector2(r, r))
+	var c1 := _cell(p + Vector2(r, r))
+	for x in range(c0.x, c1.x + 1):
+		for y in range(c0.y, c1.y + 1):
+			for id in _lane_grid.get(Vector2i(x, y), PackedInt32Array()):
+				if not seen.has(id):
+					seen[id] = true
+					out.append(id)
+	return out
+
+
+## The country road's centre line: length, point and direction at chainage s.
+func region_length() -> float:
+	return _rcum[_rcum.size() - 1] if _rcum.size() > 0 else 0.0
+
+
+func region_point(s: float) -> Vector2:
+	if _rline.size() < 2:
+		return Vector2.ZERO
+	s = clampf(s, 0.0, region_length())
+	for i in range(1, _rline.size()):
+		if _rcum[i] >= s:
+			var f := (s - _rcum[i - 1]) / maxf(_rcum[i] - _rcum[i - 1], 0.001)
+			return _rline[i - 1].lerp(_rline[i], f)
+	return _rline[_rline.size() - 1]
+
+
+func region_dir(s: float) -> Vector2:
+	return (region_point(s + 15.0) - region_point(s - 15.0)).normalized()
+
+
+## Chainage of the country road nearest p, and how far p is off it:
+## Vector2(s, signed offset; + on the ccw side).
+func region_locate(p: Vector2) -> Vector2:
+	var best := Vector2(0.0, INF)
+	for i in range(1, _rline.size()):
+		var q := Geometry2D.get_closest_point_to_segment(p, _rline[i - 1], _rline[i])
+		var d := q.distance_to(p)
+		if d < absf(best.y):
+			var dir := (_rline[i] - _rline[i - 1]).normalized()
+			var side := signf(dir.cross(p - q)) if d > 0.001 else 1.0
+			best = Vector2(_rcum[i - 1] + _rline[i - 1].distance_to(q), d * side)
+	return best
+
+
+func is_rural_edge(edge_id: int) -> bool:
+	return bool(edges[edge_id]["spec"].get("rural", false))
+
+
 ## Nearest point on any lane centre line: {lane, s, dist, pos}.
 func nearest_lane(p: Vector2, max_dist := 12.0) -> Dictionary:
 	var best := {}
 	var bd := max_dist
-	for l in lanes:
+	for id in lanes_near(p, max_dist):
+		var l: Dictionary = lanes[id]
 		var a: Vector2 = l["pts"][0]
 		var b: Vector2 = l["pts"][1]
 		var q := Geometry2D.get_closest_point_to_segment(p, a, b)

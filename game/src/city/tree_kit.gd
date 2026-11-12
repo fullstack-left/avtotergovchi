@@ -12,6 +12,10 @@ extends RefCounted
 
 const FOLIAGE_SHADER := preload("res://assets/shaders/foliage.gdshader")
 const KINDS := ["chinor", "tut", "terak", "archa", "meva"]
+## Bark, and the lime wash painted on the lower metre of the trunks along
+## the streets and roads (instance colour red = 1).
+const TRUNK_SHADER := preload("res://assets/shaders/trunk.gdshader")
+static var _trunk_mat: ShaderMaterial
 
 static var _cache := {}
 
@@ -153,10 +157,10 @@ static func _trunk(top: float, bottom: float) -> CylinderMesh:
 	trunk.height = 3.0
 	trunk.radial_segments = 5
 	trunk.rings = 0
-	var tm := StandardMaterial3D.new()
-	tm.albedo_color = Color(0.33, 0.26, 0.19)
-	tm.roughness = 0.95
-	trunk.material = tm
+	if _trunk_mat == null:
+		_trunk_mat = ShaderMaterial.new()
+		_trunk_mat.shader = TRUNK_SHADER
+	trunk.material = _trunk_mat
 	return trunk
 
 
@@ -241,7 +245,7 @@ static func shape(kind: String, s: float, r: RandomNumberGenerator) -> Array:
 ## `parent`, as MultiMeshes grouped by chunk (chunk_of(Vector2) -> Vector2i).
 ## Trees are drawn up to `range_end` metres (the fog hides the rest).
 static func plant(parent: Node3D, items: Dictionary, quality: int, chunk_of: Callable, range_end: float,
-		seed_: int) -> int:
+		seed_: int, washed := {}) -> int:
 	var r := RandomNumberGenerator.new()
 	r.seed = seed_
 	var draws := 0
@@ -269,8 +273,8 @@ static func plant(parent: Node3D, items: Dictionary, quality: int, chunk_of: Cal
 			var ck: Vector2i = chunk_of.call(Vector2(p.x, p.z))
 			if not trunks.has(ck):
 				trunks[ck] = []
-			(trunks[ck] as Array).append(Transform3D(lean * Basis().scaled(Vector3(ts.x * girth, ts.y, ts.z * girth)),
-					p + Vector3(0, 1.5 * ts.y, 0)))
+			(trunks[ck] as Array).append([Transform3D(lean * Basis().scaled(Vector3(ts.x * girth, ts.y, ts.z * girth)),
+					p + Vector3(0, 1.5 * ts.y, 0)), washed.has(p)])
 			var col: Color = (k["greens"][0] as Color).lerp(k["greens"][1], r.randf())
 			var v := r.randi() % crowns.size()
 			var key := "%d,%d|%d" % [ck.x, ck.y, v]
@@ -296,10 +300,12 @@ static func plant(parent: Node3D, items: Dictionary, quality: int, chunk_of: Cal
 		var list: Array = trunks[ck]
 		var tmm := MultiMesh.new()
 		tmm.transform_format = MultiMesh.TRANSFORM_3D
+		tmm.use_colors = true
 		tmm.mesh = trunk_mesh
 		tmm.instance_count = list.size()
 		for i in list.size():
-			tmm.set_instance_transform(i, list[i])
+			tmm.set_instance_transform(i, list[i][0])
+			tmm.set_instance_color(i, Color.WHITE if list[i][1] else Color.BLACK)
 		_add(parent, "Trunks_%d_%d" % [ck.x, ck.y], tmm, shadow, range_end * 0.7)
 		draws += 1
 	return draws

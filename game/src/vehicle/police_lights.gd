@@ -121,3 +121,54 @@ func _update_sound() -> void:
 		_player.play()
 	elif not siren and _player.playing:
 		_player.stop()
+
+
+# ------------------------------------------------------------------ livery
+## Where the band and the lettering go on each model (model space, m):
+## [band y0, band y1, text y0, text y1, text z0, text z1].
+const LIVERY := {
+	"nexia2": [0.55, 0.68, 0.72, 0.86, -0.9, 0.7],
+	"cobalt_at": [0.6, 0.74, 0.79, 0.95, -0.95, 0.75],
+	"gentra": [0.6, 0.74, 0.78, 0.93, -0.95, 0.75],
+	"onix": [0.6, 0.74, 0.79, 0.95, -0.95, 0.75],
+	"onix_at": [0.6, 0.74, 0.79, 0.95, -0.95, 0.75],
+	"gazelle": [0.9, 1.08, 1.18, 1.5, -1.3, 1.6],
+}
+
+
+## The service's colours on a car: white paint, the blue band and the
+## lettering (police_livery.gdshader over the paint), the blue plates.
+static func apply_livery(car: Car) -> void:
+	if car._paint == null:
+		return
+	car._paint.albedo_color = Car.WHITE_PAINT
+	var spec := Car.spec_for(car.preset)
+	var p: Array = LIVERY.get(car.preset, LIVERY["cobalt_at"])
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shaders/police_livery.gdshader")
+	m.set_shader_parameter("text_tex", load("res://assets/cars/livery_text.png"))
+	m.set_shader_parameter("band_y0", p[0])
+	m.set_shader_parameter("band_y1", p[1])
+	m.set_shader_parameter("text_y0", p[2])
+	m.set_shader_parameter("text_y1", p[3])
+	m.set_shader_parameter("text_z0", p[4])
+	m.set_shader_parameter("text_z1", p[5])
+	m.set_shader_parameter("body_front", -float(spec.get("front", 2.2)))
+	m.set_shader_parameter("body_rear", float(spec.get("rear", 2.25)))
+	ShaderWarmup.register(m)
+	car._paint.next_pass = m
+	var plate := StandardMaterial3D.new()
+	plate.albedo_texture = load("res://assets/cars/plate_police.png")
+	plate.roughness = 0.42
+	plate.metallic_specular = 0.6
+	# The plates are quads with the sample plate's texture (Car.add_plates;
+	# the second one gets an automatic name).
+	for mi in car.model.find_children("*", "MeshInstance3D", true, false):
+		var q := (mi as MeshInstance3D).mesh as QuadMesh
+		if q == null or not (q.material is StandardMaterial3D):
+			continue
+		if (q.material as StandardMaterial3D).albedo_texture != Car.PLATE_TEX:
+			continue
+		q = q.duplicate()
+		q.material = plate
+		(mi as MeshInstance3D).mesh = q

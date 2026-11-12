@@ -65,12 +65,21 @@ static func add_polygon(st: SurfaceTool, poly: PackedVector2Array, y: float, uv_
 	poly = clean(poly)
 	if poly.size() < 3:
 		return false
-	var idx := Geometry2D.triangulate_polygon(poly)
+	# Triangulated round its own first point: kilometres from the origin the
+	# triangulator's tolerances fail on small shapes (a 12 cm thick gate).
+	var o := poly[0]
+	var local := PackedVector2Array()
+	for p in poly:
+		local.append(p - o)
+	var idx := Geometry2D.triangulate_polygon(local)
 	if idx.is_empty():
 		# Self-touching outlines: fall back to convex decomposition.
 		var ok := false
-		for part in Geometry2D.decompose_polygon_in_convex(poly):
-			var pi := Geometry2D.triangulate_polygon(part)
+		for lpart in Geometry2D.decompose_polygon_in_convex(local):
+			var part := PackedVector2Array()
+			for p in lpart:
+				part.append(p + o)
+			var pi := Geometry2D.triangulate_polygon(lpart)
 			for i in range(0, pi.size(), 3):
 				tri(st, _v(part[pi[i]], y), _v(part[pi[i + 1]], y), _v(part[pi[i + 2]], y), UP, uv_scale, color)
 				ok = true

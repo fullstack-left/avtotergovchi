@@ -18,10 +18,14 @@ extends Node3D
 ## game's full model (lamps, plates); further away the light single-mesh one.
 
 const MODELS := [
-	["nexia2", "res://assets/cars/lod/nexia2_npc.glb", 0.41, 0.82],
-	["cobalt_at", "res://assets/cars/lod/cobalt_npc.glb", 0.44, 0.46],
-	["gentra", "res://assets/cars/lod/gentra_npc.glb", 0.5, 0.78],
-] # [Car.MODELS id, light model, front plate height, rear plate height]
+	["nexia2", "res://assets/cars/lod/nexia2_npc.glb", 0.41, 0.82, 30, "sedan"],
+	["cobalt_at", "res://assets/cars/lod/cobalt_npc.glb", 0.44, 0.46, 30, "sedan"],
+	["gentra", "res://assets/cars/lod/gentra_npc.glb", 0.5, 0.78, 16, "sedan"],
+	["onix", "res://assets/cars/lod/onix_lod.glb", 0.45, 0.8, 14, "sedan"],
+	["gazelle", "res://assets/cars/lod/gazelle_lod.glb", 0.62, 0.66, 10, "furgon"],
+] # [Car.MODELS id, light model, front / rear plate height, share, kind (the HUD's word)]
+## Colour words for the HUD and the radio (COLOURS order).
+const COLOUR_NAMES := ["oq", "kumush", "qora", "kulrang", "to'q ko'k", "to'q qizil", "bej", "sariq", "yashil"]
 ## What Navkent drives in: mostly white, then silver, black, grey and a few colours.
 const COLOURS := [
 	[Color(0.93, 0.94, 0.95), 40], [Color(0.62, 0.64, 0.67), 14], [Color(0.04, 0.04, 0.05), 12],
@@ -44,6 +48,17 @@ const STOP_CROSSWALK := 6.0
 const STOP_PLAIN := 1.2
 const YIELD_WINDOW := 4.0 # s: a priority car closer than this in time is waited for
 const DEADLOCK_S := 6.0
+## Out of town the cars appear and go further away (a long straight road is
+## seen far ahead).
+const SPAWN_MAX_RURAL := 480.0
+const DESPAWN_RURAL := 540.0
+## A stopped car leaves the lane by this much (m, to the right), onto the
+## shoulder out of town.
+const PULL_LAT := 0.9
+const PULL_LAT_RURAL := 3.0
+
+signal car_escaped(index: int)
+signal car_stopped(index: int)
 
 var net: RoadNetwork
 var signals: SignalController
@@ -66,6 +81,17 @@ var _full := true
 var _colour_total := 0
 var _log := false
 var _log_t := 0.0
+## Fixed speed cameras (CityBuilder.radars): drivers who know them slow down.
+var radars: Array = []
+## Somebody on foot the cars must not run over (the player out of the car).
+var walker: Node3D
+var _plates: Array = []
+var _plate_tex: Texture2D
+var _plate_cols := 4
+var _plate_rows := 16
+var _plates_used := {}
+var _model_total := 0
+var _seq := 0
 
 
 func setup(p_net: RoadNetwork, p_signals: SignalController, p_player: Car, p_camera: Camera3D, quality: int,
@@ -94,10 +120,21 @@ func setup(p_net: RoadNetwork, p_signals: SignalController, p_player: Car, p_cam
 	_plate_mat = StandardMaterial3D.new()
 	_plate_mat.albedo_texture = Car.PLATE_TEX
 	_plate_mat.roughness = 0.45
+	var pj: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/plates.json"))
+	if pj is Dictionary:
+		_plates = pj["plates"]
+		_plate_cols = int(pj["cols"])
+		_plate_rows = int(pj["rows"])
+		_plate_tex = load("res://assets/cars/plates_atlas.png")
+	for m in MODELS:
+		_model_total += int(m[4])
 	_build_segments()
 	for i in target_count:
-		var k := _rng.randi() % MODELS.size()
-		var car := _make_car_full(MODELS[k], _colour()) if _full else _make_car_light(MODELS[k], _colour())
+		var k := _pick_model()
+		var ci := _colour_index()
+		var car := _make_car_full(MODELS[k], COLOURS[ci][0]) if _full else _make_car_light(MODELS[k], COLOURS[ci][0])
+		car["model"] = k
+		car["colour"] = ci
 		car["active"] = false
 		_show(car, false)
 		cars.append(car)
@@ -106,13 +143,52 @@ func setup(p_net: RoadNetwork, p_signals: SignalController, p_player: Car, p_cam
 		_try_spawn(i, true)
 
 
-func _colour() -> Color:
+func _colour_index() -> int:
 	var r := _rng.randi() % _colour_total
-	for c in COLOURS:
-		r -= int(c[1])
+	for i in COLOURS.size():
+		r -= int(COLOURS[i][1])
 		if r < 0:
-			return c[0]
-	return COLOURS[0][0]
+			return i
+	return 0
+
+
+func _pick_model() -> int:
+	var r := _rng.randi() % _model_total
+	for i in MODELS.size():
+		r -= int(MODELS[i][4])
+		if r < 0:
+			return i
+	return 0
+
+
+## A number from the atlas not on the road now; shown on the car's plates.
+func _assign_plate(car: Dictionary) -> void:
+	if _plates.is_empty():
+		car["plate"] = "00 A 001 TA"
+		return
+	_plates_used.erase(int(car.get("plate_i", -1)))
+	var k := _rng.randi() % _plates.size()
+	for _t in _plates.size():
+		if not _plates_used.has(k):
+			break
+		k = (k + 1) % _plates.size()
+	_plates_used[k] = true
+	car["plate_i"] = k
+	car["plate"] = str(_plates[k])
+	var pm: StandardMaterial3D = car.get("plate_mat")
+	if pm:
+		pm.uv1_offset = Vector3(float(k % _plate_cols) / _plate_cols, float(k / _plate_cols) / _plate_rows, 0)
+
+
+## The plates' material of one car (the atlas, scaled to one plate).
+func _new_plate_mat() -> StandardMaterial3D:
+	var pm := StandardMaterial3D.new()
+	pm.albedo_texture = _plate_tex if _plate_tex else Car.PLATE_TEX
+	pm.roughness = 0.42
+	pm.metallic_specular = 0.6
+	if _plate_tex:
+		pm.uv1_scale = Vector3(1.0 / _plate_cols, 1.0 / _plate_rows, 1.0)
+	return pm
 
 
 # ------------------------------------------------------------------ segments
@@ -122,7 +198,10 @@ func _build_segments() -> void:
 		var pts: PackedVector2Array = l["pts"]
 		var e: Dictionary = net.edges[l["edge"]]
 		var to_node: int = l["to_node"]
+		var rural_e: bool = e["spec"].get("rural", false)
 		var crosswalk: bool = (net.nodes[to_node]["out"] as Array).size() >= 3 and e["type"] != "lane"
+		if rural_e and not bool(net.nodes[to_node]["signal"]):
+			crosswalk = false
 		var nxt: Array[int] = []
 		for cid in l["next"]:
 			nxt.append(_n_lanes + int(cid))
@@ -213,9 +292,12 @@ func _plan(car: Dictionary) -> void:
 
 # ------------------------------------------------------------------ spawning
 func _try_spawn(i: int, initial := false) -> bool:
-	var pp := Vector2(player.global_position.x, player.global_position.z)
+	var pp := _focus()
+	var near := net.lanes_near(pp, SPAWN_MAX_RURAL)
+	if near.is_empty():
+		return false
 	for _attempt in 12:
-		var lane_id := _rng.randi() % _n_lanes
+		var lane_id := near[_rng.randi() % near.size()]
 		var sg: Dictionary = _segs[lane_id]
 		var L: float = sg["len"]
 		if L < 14.0:
@@ -223,10 +305,11 @@ func _try_spawn(i: int, initial := false) -> bool:
 		var s := _rng.randf_range(4.0, L - 8.0)
 		var p: Vector2 = _seg_point(lane_id, s)[0]
 		var d := p.distance_to(pp)
+		var rural := _seg_rural(sg)
 		var lo := 25.0 if initial else SPAWN_MIN
-		if d < lo or d > SPAWN_MAX:
+		if d < lo or d > (SPAWN_MAX_RURAL if rural else SPAWN_MAX):
 			continue
-		if not initial and _in_view(p) and d < 180.0:
+		if not initial and _in_view(p) and d < (320.0 if rural else 180.0):
 			continue
 		var clash := false
 		for j in cars.size():
@@ -243,7 +326,22 @@ func _try_spawn(i: int, initial := false) -> bool:
 		car["v"] = minf(float(sg["speed"]) * 0.7, 9.0)
 		car["wait"] = 0.0
 		car["committed"] = false
-		car["drive"] = _rng.randf_range(0.82, 1.08) # this driver's pace
+		car["drive"] = _rng.randf_range(0.82, 1.06) # this driver's pace
+		# Some drive too fast: the radar's work. Most of them know where the
+		# cameras stand and brake for them.
+		car["speeder"] = _rng.randf() < (0.22 if rural else 0.12)
+		if car["speeder"]:
+			car["drive"] = _rng.randf_range(1.16, 1.5) if rural else _rng.randf_range(1.15, 1.35)
+		car["radar_aware"] = _rng.randf() < 0.7
+		car["mode"] = "drive"
+		car["lat"] = 0.0
+		car["lat_target"] = 0.0
+		car["offences"] = []
+		car["max_kmh"] = 0.0
+		car["stop_in"] = 30.0
+		_seq += 1
+		car["uid"] = _seq
+		_assign_plate(car)
 		car["active"] = true
 		_plan(car)
 		_show(car, true)
@@ -256,7 +354,13 @@ func _in_view(p: Vector2) -> bool:
 	if camera == null:
 		return false
 	var w := Vector3(p.x, 0.8, p.y)
-	return camera.is_position_in_frustum(w) and camera.global_position.distance_to(w) < 260.0
+	return camera.is_position_in_frustum(w) and camera.global_position.distance_to(w) < 340.0
+
+
+## Where the cars live round: the player's car, or the player on foot.
+func _focus() -> Vector2:
+	var n: Node3D = walker if walker != null and walker.is_inside_tree() else player
+	return Vector2(n.global_position.x, n.global_position.z)
 
 
 # ------------------------------------------------------------------ driving
@@ -277,7 +381,7 @@ func _physics_process(dt: float) -> void:
 		if _segs[seg]["conn"]:
 			var cid := seg - _n_lanes
 			_conn_busy[cid] = int(_conn_busy.get(cid, 0)) + 1
-	var pp := Vector2(player.global_position.x, player.global_position.z)
+	var pp := _focus()
 	var respawned := 0
 	for i in cars.size():
 		var car: Dictionary = cars[i]
@@ -288,9 +392,18 @@ func _physics_process(dt: float) -> void:
 			continue
 		var p := _path_point(car, 0.0)
 		var d := p.distance_to(pp)
-		if d > DESPAWN or (d > 230.0 and not _in_view(p)):
-			car["active"] = false
-			_show(car, false)
+		var rural := _seg_rural(_segs[car["seg"]])
+		var far := DESPAWN_RURAL if rural else DESPAWN
+		var mode := str(car.get("mode", "drive"))
+		if mode == "flee" and d > 460.0:
+			# Got away.
+			car_escaped.emit(i)
+			_despawn(i)
+			continue
+		if mode == "pull" or mode == "stopped" or car.get("tracked", false):
+			far = 900.0
+		if d > far or (d > far - 70.0 and not _in_view(p) and mode == "drive" and not car.get("tracked", false)):
+			_despawn(i)
 			continue
 		_drive(i, car, dt)
 	if _log:
@@ -307,17 +420,32 @@ func _physics_process(dt: float) -> void:
 			print("TRAFFIC active=%d moving=%d" % [n, moving])
 
 
+func _despawn(i: int) -> void:
+	var car: Dictionary = cars[i]
+	car["active"] = false
+	car["mode"] = "drive"
+	car["tracked"] = false
+	_plates_used.erase(int(car.get("plate_i", -1)))
+	_show(car, false)
+
+
 func _drive(i: int, car: Dictionary, dt: float) -> void:
 	var seg: int = car["seg"]
 	var sg: Dictionary = _segs[seg]
 	var s: float = car["s"]
 	var v: float = car["v"]
 	var half_len: float = car["half_len"]
+	var mode := str(car.get("mode", "drive"))
 	# Wanted speed: the road's, this driver's pace, slower into a bend.
 	var v0: float = float(sg["speed"]) * float(car["drive"])
+	if mode == "flee":
+		v0 = maxf(float(sg["speed"]) * 1.55, 16.0)
+	elif car.get("speeder", false) and car.get("radar_aware", false) and _radar_ahead(car):
+		v0 = minf(v0, float(sg["speed"]) * 0.97)
 	v0 = minf(v0, _bend_speed(car))
 	var gap := INF
 	var lead_v := 0.0
+	var dodge := 0.0
 	# The car ahead on this segment and on the planned ones.
 	var acc := -s
 	var chain: Array = [seg] + (car["plan"] as Array)
@@ -331,6 +459,12 @@ func _drive(i: int, car: Dictionary, dt: float) -> void:
 			if k == 0 and float(other["s"]) <= s:
 				continue
 			var g: float = ds - half_len - float(other["half_len"])
+			if absf(float(other.get("lat", 0.0))) > 0.6 and str(other.get("mode", "")) in ["pull", "stopped"]:
+				# Pulled over: drive round it (a little to the left) instead of
+				# queueing behind it.
+				if g < 30.0 and g > -6.0:
+					dodge = -1.4
+				continue
 			if g < gap:
 				gap = g
 				lead_v = other["v"]
@@ -342,8 +476,32 @@ func _drive(i: int, car: Dictionary, dt: float) -> void:
 	if pg < gap:
 		gap = pg
 		lead_v = player.get_forward_speed() if pg > -1.0 else 0.0
+	# Somebody on foot in the way (the player out of the car).
+	var wg := _walker_gap(car)
+	if wg < gap:
+		gap = wg
+		lead_v = 0.0
+	# Pulling over for the patrol: off the lane, to a stop.
+	if mode == "pull" or mode == "stopped":
+		var rural := _seg_rural(sg)
+		car["lat_target"] = PULL_LAT_RURAL if rural else PULL_LAT
+		if mode == "pull":
+			var stop_in: float = car["stop_in"]
+			car["stop_in"] = stop_in - v * dt
+			gap = minf(gap, maxf(stop_in, 0.0))
+			lead_v = 0.0
+			if v < 0.2 and float(car["lat"]) > float(car["lat_target"]) - 0.15:
+				car["mode"] = "stopped"
+				car_stopped.emit(i)
+		else:
+			gap = 0.0
+			lead_v = 0.0
+	elif mode == "flee":
+		car["committed"] = true # through every light
+	else:
+		car["lat_target"] = dodge
 	# The stop line, when this lane ends at a junction the car may not enter yet.
-	if not sg["conn"] and not (car["plan"] as Array).is_empty():
+	if not sg["conn"] and not (car["plan"] as Array).is_empty() and (mode == "drive" or mode == "pull"):
 		var to_stop: float = float(sg["len"]) - float(sg["stop"]) - s - half_len
 		if to_stop < 45.0 and not car["committed"]:
 			# Asked again every tick until the car is at the line: a light that
@@ -368,7 +526,15 @@ func _drive(i: int, car: Dictionary, dt: float) -> void:
 	if gap < 0.3:
 		v = 0.0
 	car["v"] = v
+	car["max_kmh"] = maxf(float(car.get("max_kmh", 0.0)), v * 3.6)
 	car["braking"] = a < -0.8 or v < 0.15
+	# Sideways towards the target (pulling over, round a stopped car).
+	var lat: float = car.get("lat", 0.0)
+	var lt: float = car.get("lat_target", 0.0)
+	var lat_rate := 0.9 * dt * clampf(v / 4.0, 0.25, 1.0)
+	if mode == "stopped":
+		lat_rate = 0.0
+	car["lat"] = move_toward(lat, lt, lat_rate)
 	_advance(car, v * dt)
 	_place(car, v * dt)
 	_update_lamps(car)
@@ -396,19 +562,57 @@ func _advance(car: Dictionary, ds: float) -> void:
 ## The speed a bend ahead allows (lateral acceleration LAT_ACC).
 func _bend_speed(car: Dictionary) -> float:
 	var worst := INF
-	for k in [4.0, 9.0, 14.0, 20.0]:
-		var a := _path_point(car, k - 2.5)
+	# Fast cars look further and measure the bend over a longer chord (the
+	# country road's curves are polylines with a corner every ~30 m).
+	var v: float = car["v"]
+	var h := clampf(v * 1.1, 2.5, 30.0)
+	var reach := maxf(1.0, v / 10.0)
+	for k0: float in [4.0, 9.0, 14.0, 20.0]:
+		var k := k0 * reach
+		var a := _path_point(car, k - h)
 		var b := _path_point(car, k)
-		var c := _path_point(car, k + 2.5)
+		var c := _path_point(car, k + h)
 		var d0 := (b - a).normalized()
 		var d1 := (c - b).normalized()
 		var turn := absf(d0.angle_to(d1))
-		if turn > 0.03:
-			var radius := 2.5 / turn
+		if turn > 0.012:
+			var radius := h / turn
 			# Allowed now so that the car is slow enough when it gets there.
 			var v_bend := sqrt(LAT_ACC * radius)
 			worst = minf(worst, sqrt(v_bend * v_bend + 2.0 * B_COMF * maxf(k - 4.0, 0.0)))
 	return maxf(worst, 2.5)
+
+
+## A camera within 300 m ahead the driver is heading for.
+func _radar_ahead(car: Dictionary) -> bool:
+	if radars.is_empty():
+		return false
+	var p := _path_point(car, 0.0)
+	var ahead := _path_point(car, 12.0) - p
+	for r in radars:
+		var rp: Vector2 = r["p"]
+		var to := rp - p
+		if to.length_squared() < 300.0 * 300.0 and to.dot(ahead) > 0.0:
+			return true
+	return false
+
+
+## Gap (m) to the player on foot if in this car's way, else INF.
+func _walker_gap(car: Dictionary) -> float:
+	if walker == null or not walker.is_inside_tree():
+		return INF
+	var pos := _path_point(car, 0.0)
+	var wp := Vector2(walker.global_position.x, walker.global_position.z)
+	if pos.distance_squared_to(wp) > 40.0 * 40.0:
+		return INF
+	var half_len: float = car["half_len"]
+	var d := 0.0
+	while d < 30.0:
+		var q := _path_point(car, half_len + d)
+		if q.distance_squared_to(wp) < 1.6 * 1.6:
+			return maxf(d - 2.0, -0.5)
+		d += 1.5
+	return INF
 
 
 ## Gap (m) to the player's car if it stands in this car's way, else INF.
@@ -542,6 +746,10 @@ func _place(car: Dictionary, moved: float) -> void:
 	if fwd == Vector2.ZERO:
 		fwd = Vector2(0, -1)
 	var mid := (front + rear) * 0.5
+	var lat: float = car.get("lat", 0.0)
+	if lat != 0.0:
+		# The driver's right (ccw side): off the lane's centre line.
+		mid += Vector2(-fwd.y, fwd.x) * lat
 	var yaw := atan2(-fwd.x, -fwd.y)
 	var node: AnimatableBody3D = car["node"]
 	node.global_transform = Transform3D(Basis(Vector3.UP, yaw), Vector3(mid.x, 0.0, mid.y))
@@ -583,7 +791,12 @@ func _update_lamps(car: Dictionary) -> void:
 		elif t == "right":
 			sig = "right"
 	var lit := fmod(_blink_t, 0.667) < 0.333
-	var want := {"brake": bool(car.get("braking", false)), "left": sig == "left" and lit, "right": sig == "right" and lit}
+	var mode := str(car.get("mode", "drive"))
+	if mode == "pull":
+		sig = "right"
+	var hazard := mode == "stopped"
+	var want := {"brake": bool(car.get("braking", false)), "left": (sig == "left" or hazard) and lit,
+			"right": (sig == "right" or hazard) and lit}
 	var state: Dictionary = car["lamp_state"]
 	for g in want:
 		if state.get(g, null) == want[g]:
@@ -715,7 +928,8 @@ func _make_car_full(model: Array, colour: Color) -> Dictionary:
 				mm.set_surface_override_material(sfc, tint)
 	Car.smooth_lamps(lamps, spec.get("smooth_lamps", []))
 	var drawn := Car.headlamp_materials(lamps, m) if spec.get("lamp_shader", false) else {}
-	Car.add_plates(m, spec)
+	var pm := _new_plate_mat()
+	Car.add_plates(m, spec, pm)
 	var groups := {"brake": [], "left": [], "right": []}
 	var red := Car._emissive(Color(1.0, 0.06, 0.04), 6.0)
 	var orange := Car._emissive(Color(1.0, 0.52, 0.05), 6.0)
@@ -774,4 +988,115 @@ func _make_car_full(model: Array, colour: Color) -> Dictionary:
 		radius = maxf(pivots[0].position.y, 0.25)
 	return {"node": root, "pivots": pivots, "spins": spins, "wb": wb, "radius": radius, "spin": 0.0, "v": 0.0,
 			"lamps": groups, "lamp_state": {}, "half_len": (float(spec["front"]) + float(spec["rear"])) * 0.5,
-			"seg": 0, "s": 0.0, "prev": -1, "plan": []}
+			"seg": 0, "s": 0.0, "prev": -1, "plan": [], "plate_mat": pm}
+
+
+# ------------------------------------------------------------------ patrol API
+## What the radar, the HUD and the stop show about car i.
+func info(i: int) -> Dictionary:
+	var car: Dictionary = cars[i]
+	var sg: Dictionary = _segs[car["seg"]]
+	var lane: Dictionary = sg["ref"] if not sg["conn"] else net.lanes[int(sg["ref"]["to_lane"])]
+	var limit := roundi(float(lane["speed"]) * 3.6)
+	var node: Node3D = car["node"]
+	return {"plate": str(car.get("plate", "")), "kind": str(MODELS[int(car.get("model", 0))][5]),
+			"model": str(MODELS[int(car.get("model", 0))][0]),
+			"colour": COLOUR_NAMES[int(car.get("colour", 0))], "kmh": float(car["v"]) * 3.6, "limit": limit,
+			"pos": node.global_position, "uid": int(car.get("uid", 0)), "mode": str(car.get("mode", "drive")),
+			"edge": int(lane["edge"]), "index": i}
+
+
+func is_active(i: int) -> bool:
+	return i >= 0 and i < cars.size() and bool(cars[i]["active"])
+
+
+## The active car nearest the axis of a cone from `from` along `dir` (unit),
+## within `max_dist` m and `cos_half` of the axis; -1 if none.
+func target_in_cone(from: Vector3, dir: Vector3, max_dist: float, cos_half: float) -> int:
+	var best := -1
+	var best_c := cos_half
+	for i in cars.size():
+		if not cars[i]["active"]:
+			continue
+		var p: Vector3 = (cars[i]["node"] as Node3D).global_position + Vector3(0, 0.8, 0)
+		var to := p - from
+		var d := to.length()
+		if d < 3.0 or d > max_dist:
+			continue
+		var c := to.dot(dir) / d
+		# Nearer cars win a near tie (they hide the ones behind).
+		c += (1.0 - d / max_dist) * 0.002
+		if c > best_c:
+			best_c = c
+			best = i
+	return best
+
+
+## The car the patrol is right behind: ahead within `max_dist` m, heading
+## the same way; -1 if none.
+func car_ahead_of(pos: Vector3, fwd: Vector3, max_dist := 45.0) -> int:
+	var best := -1
+	var bd := max_dist
+	var f2 := Vector2(fwd.x, fwd.z).normalized()
+	for i in cars.size():
+		var car: Dictionary = cars[i]
+		if not car["active"] or str(car.get("mode", "drive")) == "stopped":
+			continue
+		var node: Node3D = car["node"]
+		var to := Vector2(node.global_position.x - pos.x, node.global_position.z - pos.z)
+		var along := to.dot(f2)
+		if along < 3.0 or along > bd or absf(to.cross(f2)) > 4.5:
+			continue
+		var heading := -Vector2(node.global_transform.basis.z.x, node.global_transform.basis.z.z)
+		if heading.dot(f2) < 0.6:
+			continue
+		bd = along
+		best = i
+	return best
+
+
+## The patrol signals car i to stop: it pulls over to the right, or (some
+## of them, more often the ones with something to hide) runs. Returns the
+## mode it took.
+func request_stop(i: int, chance_flee := -1.0) -> String:
+	var car: Dictionary = cars[i]
+	if str(car.get("mode", "drive")) in ["pull", "stopped"]:
+		return str(car["mode"])
+	var p := chance_flee
+	if p < 0.0:
+		p = 0.05 + (0.18 if car.get("speeder", false) else 0.0) + float(car.get("guilt", 0.0))
+	car["tracked"] = true
+	if _rng.randf() < p:
+		car["mode"] = "flee"
+		car["committed"] = true
+		return "flee"
+	var v: float = car["v"]
+	car["mode"] = "pull"
+	car["stop_in"] = clampf(v * v / (2.0 * 2.0) + 12.0, 14.0, 70.0)
+	return "pull"
+
+
+## A runaway that the patrol has kept close behind gives up and pulls over.
+func give_up(i: int) -> void:
+	var car: Dictionary = cars[i]
+	if str(car.get("mode", "")) == "flee":
+		car["mode"] = "drive"
+		request_stop(i, 0.0)
+
+
+## The stop is over: the car drives on (more carefully for a while).
+func release(i: int) -> void:
+	var car: Dictionary = cars[i]
+	car["mode"] = "drive"
+	car["lat_target"] = 0.0
+	car["tracked"] = false
+	car["speeder"] = false
+	car["drive"] = minf(float(car["drive"]), 0.98)
+	car["committed"] = false
+
+
+## Whether a segment (a lane, or a turn path: its outgoing lane's road) is
+## out of town.
+func _seg_rural(sg: Dictionary) -> bool:
+	var lane: Dictionary = sg["ref"] if not sg["conn"] else net.lanes[int(sg["ref"]["to_lane"])]
+	return net.is_rural_edge(int(lane["edge"]))

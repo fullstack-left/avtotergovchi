@@ -9,7 +9,10 @@ const MENU_SCENE := "res://scenes/main.tscn"
 
 var mode: Mode = Mode.PATROL
 ## The town to load (data/city/<id>.json).
-var city_id := "navkent"
+var city_id := "region"
+## Where the shift starts: "navkent" (the old town), "post" (the YPX post on
+## the Tolzor road), "tolzor" (the small town at its end).
+var start_at := "navkent"
 ## Car preset forced from the command line (automated checks); "" = settings.
 var car_override := ""
 

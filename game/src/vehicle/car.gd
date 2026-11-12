@@ -464,7 +464,9 @@ static func smooth_lamps(lamps: Dictionary, names: Array) -> void:
 ## "AVTOSMART" number plates over the model's own ones (the "plate"
 ## surfaces: their outline, facing and the embossed characters, which the
 ## new plate covers), or at the spots listed in the model spec.
-static func add_plates(model: Node3D, spec: Dictionary) -> void:
+## `plate_mat`: the plates' material (the traffic's own number from the
+## plate atlas); by default the sample plate.
+static func add_plates(model: Node3D, spec: Dictionary, plate_mat: Material = null) -> void:
 	var plates: Array = [] # [centre, normal, size]
 	if spec.has("plates"):
 		for pl in spec["plates"]:
@@ -512,11 +514,14 @@ static func add_plates(model: Node3D, spec: Dictionary) -> void:
 			plates.append([centre + n * front, n, Vector2(hi.x - lo.x, height)])
 	if plates.is_empty():
 		return
-	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = PLATE_TEX
-	mat.roughness = 0.42
-	mat.metallic_specular = 0.6
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	var mat: Material = plate_mat
+	if mat == null:
+		var sm := StandardMaterial3D.new()
+		sm.albedo_texture = PLATE_TEX
+		sm.roughness = 0.42
+		sm.metallic_specular = 0.6
+		sm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		mat = sm
 	for pl in plates:
 		var n: Vector3 = pl[1]
 		var qm := QuadMesh.new()
@@ -728,6 +733,7 @@ static func set_paint(paint: StandardMaterial3D, colour: Color, metallic: float,
 
 ## Returns the body paint material.
 static func _apply_materials(root: Node, paint_color: Color, paint_shadows := true) -> StandardMaterial3D:
+	Badges.strip(root)
 	# A dark paint needs a smoother top coat to read as paint, not plastic.
 	var dark := paint_color.get_luminance() < 0.2
 	var paint := _pbr(paint_color, 0.05, 0.2 if dark else 0.28)

@@ -34,6 +34,14 @@ var quality := 1
 var lite := false
 ## Street lamp heads for the night look: [Vector3 head, Vector2 arm direction].
 var lamp_heads: Array = []
+## Out of town (RuralBuilder): fixed speed cameras, people standing about.
+var radars: Array = []
+var people: Array = []
+## Tree feet (Vector3) whose trunks are whitewashed.
+var washed := {}
+## Parked cars: {p: Vector2, dir: Vector2}.
+var parked: Array = []
+var _rural_signs: Array = []
 var _rng := RandomNumberGenerator.new()
 var _mat := {}
 var _sts := {} # Vector2i -> {material key: SurfaceTool}
@@ -56,6 +64,11 @@ func build(p_net: RoadNetwork, p_quality: int, p_lite: bool) -> void:
 	_build_roads()
 	_build_markings()
 	_build_blocks()
+	var rural := RuralBuilder.new(self)
+	rural.build()
+	radars = rural.radars
+	people = rural.people
+	_rural_signs = rural.signs
 	_build_far_town()
 	_commit()
 	_build_signals()
@@ -66,7 +79,8 @@ func build(p_net: RoadNetwork, p_quality: int, p_lite: bool) -> void:
 	add_child(tree_root)
 	# Trees in cells of two chunks a side: fewer, larger MultiMeshes (draws).
 	TreeKit.plant(tree_root, _trees, quality, func(p: Vector2) -> Vector2i:
-		return Vector2i(floori(p.x / (CHUNK * 2.0)), floori(p.y / (CHUNK * 2.0))), tree_range, 99)
+		return Vector2i(floori(p.x / (CHUNK * 2.0)), floori(p.y / (CHUNK * 2.0))), tree_range, 99, washed)
+	_build_parked()
 	print("CITY built %s in %d ms: %d blocks, %d chunks" % [net.name, Time.get_ticks_msec() - t0,
 			net.blocks.size(), _sts.size()])
 
@@ -89,9 +103,10 @@ func _st(p: Vector2, key: String) -> SurfaceTool:
 
 func _collide(p: Vector2, tris: PackedVector3Array) -> void:
 	var ck := chunk_of(p)
-	if not _faces.has(ck):
-		_faces[ck] = PackedVector3Array()
-	(_faces[ck] as PackedVector3Array).append_array(tris)
+	# Packed arrays are values: append to the copy, store it back.
+	var faces: PackedVector3Array = _faces.get(ck, PackedVector3Array())
+	faces.append_array(tris)
+	_faces[ck] = faces
 
 
 # ------------------------------------------------------------------ materials
@@ -146,6 +161,10 @@ func _make_materials() -> void:
 	metal.metallic = 0.55
 	metal.vertex_color_use_as_albedo = true
 	_mat["metal"] = metal
+	var crop := ShaderMaterial.new()
+	crop.shader = load("res://assets/shaders/crop.gdshader")
+	crop.set_shader_parameter("noise_tex", load("res://assets/textures/grass/albedo.jpg"))
+	_mat["crop"] = crop
 
 
 # ------------------------------------------------------------------ ground
@@ -244,6 +263,15 @@ func _build_roads() -> void:
 			var p1 := a.lerp(b, float(k + 1) / pieces)
 			var q := PackedVector2Array([p0 - n * h, p1 - n * h, p1 + n * h, p0 + n * h])
 			MeshUtil.add_polygon(_st((p0 + p1) * 0.5, "asphalt"), q, 0.0, 4.0)
+			var sh: float = e["spec"].get("shoulder", 0.0)
+			if sh > 0.0:
+				# Out of town: gravel shoulders a touch below the asphalt's edge.
+				var col := Color(0.66, 0.6, 0.52) if e["type"] == "trassa" else Color(0.6, 0.52, 0.42)
+				for sgn: float in [1.0, -1.0]:
+					var o0 := n * h * sgn
+					var o1 := n * (h + sh) * sgn
+					var sq := PackedVector2Array([p0 + o0, p1 + o0, p1 + o1, p0 + o1])
+					MeshUtil.add_polygon(_st((p0 + p1) * 0.5, "pave"), sq, -0.012, 2.0, col)
 		poly.clear()
 	for nd in net.nodes:
 		var poly: PackedVector2Array = nd["poly"]
@@ -264,6 +292,15 @@ func _real_junction(node_id: int) -> bool:
 	return (net.nodes[node_id]["out"] as Array).size() >= 3
 
 
+## Out of town, at a junction: no crosswalk, the stop line only for the
+## minor road (give way).
+func _rural_junction(node_id: int) -> bool:
+	for o in net.nodes[node_id]["out"]:
+		if net.is_rural_edge(int(o["edge"])):
+			return true
+	return false
+
+
 func _build_markings() -> void:
 	for e in net.edges:
 		var spec: Dictionary = e["spec"]
@@ -279,12 +316,34 @@ func _build_markings() -> void:
 		var lw: float = spec["lane_w"]
 		var xa := 0.0 # where the lines start / end (clear of the crosswalks)
 		var xb := L
+		var rural: bool = spec.get("rural", false)
 		for end in [0, 1]:
 			var nid: int = e["a"] if end == 0 else e["b"]
 			if not _real_junction(nid):
 				continue
 			var base := a if end == 0 else b
 			var into := d if end == 0 else -d # from the junction along the road
+			var side := -1.0 if end == 0 else 1.0 # arriving lanes: cw side at a, ccw side at b
+			if rural and bool(net.nodes[nid]["signal"]):
+				# The country road into a town's lights: a stop line, no zebra.
+				var sl := base + into * 5.6
+				_line(sl, PackedVector2Array([sl + n * side * 0.1, sl + n * side * (h - 0.15)]), 0.4)
+				if end == 0:
+					xa = 6.0
+				else:
+					xb = L - 6.0
+				continue
+			if rural:
+				# Out of town: no crosswalk; the minor road gives way at a
+				# dashed line (1.13).
+				if not net.has_priority(nid, int(e["id"])):
+					var g0 := base + into * 1.2
+					_dashed(g0, PackedVector2Array([g0 + n * side * 0.1, g0 + n * side * (h - 0.1)]), 0.4, 0.6, 0.4)
+				if end == 0:
+					xa = 1.5
+				else:
+					xb = L - 1.5
+				continue
 			# Zebra: bars along the road, 0.5 m wide, 0.5 m apart, 4 m long.
 			var w0 := -h + 0.5
 			while w0 < h - 0.4:
@@ -293,7 +352,6 @@ func _build_markings() -> void:
 				_line(c0, bar, 0.5)
 				w0 += 1.0
 			# Stop line across the lanes arriving at this junction.
-			var side := -1.0 if end == 0 else 1.0 # arriving lanes: cw side at a, ccw side at b
 			var s0 := base + into * 5.6
 			_line(s0, PackedVector2Array([s0 + n * side * 0.1, s0 + n * side * (h - 0.15)]), 0.4)
 			if end == 0:
@@ -304,29 +362,35 @@ func _build_markings() -> void:
 			continue
 		var p0 := a + d * xa
 		var p1 := a + d * xb
+		# Out of town the dashes are longer apart (3 m on, 9 m off).
+		var gap := 9.0 if rural else 6.0
 		match str(spec["center"]):
 			"double":
 				_line(mid, PackedVector2Array([p0 + n * 0.12, p1 + n * 0.12]), 0.12)
 				_line(mid, PackedVector2Array([p0 - n * 0.12, p1 - n * 0.12]), 0.12)
 			"dashed":
-				_dashed(mid, PackedVector2Array([p0, p1]), 0.12, 3.0, 6.0)
+				_dashed(mid, PackedVector2Array([p0, p1]), 0.12, 3.0, gap)
 		var lanes := int(spec["lanes"])
 		for k in range(1, lanes):
 			for sgn in [1.0, -1.0]:
-				_dashed(mid, PackedVector2Array([p0 + n * sgn * k * lw, p1 + n * sgn * k * lw]), 0.12, 3.0, 6.0)
-		if lanes >= 2:
-			# Edge lines by the kerb on the avenues.
+				_dashed(mid, PackedVector2Array([p0 + n * sgn * k * lw, p1 + n * sgn * k * lw]), 0.12, 3.0, gap)
+		if lanes >= 2 or rural:
+			# Edge lines: by the kerb on the avenues, at the asphalt's edge
+			# out of town.
+			var eo := h - (0.25 if rural else 0.3)
 			for sgn in [1.0, -1.0]:
-				_line(mid, PackedVector2Array([p0 + n * sgn * (h - 0.3), p1 + n * sgn * (h - 0.3)]), 0.12)
-	# Centre lines carried round the bends (nodes joining two roads).
+				_line(mid, PackedVector2Array([p0 + n * sgn * eo, p1 + n * sgn * eo]), 0.15 if rural else 0.12)
+	# The lines carried round the bends (nodes joining two roads).
 	for nd in net.nodes:
 		var outs: Array = nd["out"]
 		if outs.size() != 2:
 			continue
 		var ea: Dictionary = net.edges[outs[0]["edge"]]
 		var eb: Dictionary = net.edges[outs[1]["edge"]]
-		if ea["type"] != eb["type"] or str(ea["spec"]["center"]) == "none":
+		if ea["type"] != eb["type"]:
 			continue
+		var spec: Dictionary = ea["spec"]
+		var rural: bool = spec.get("rural", false)
 		var pa := RoadNetwork.along(nd, outs[0], float(outs[0]["setback"]), 0.0)
 		var pb := RoadNetwork.along(nd, outs[1], float(outs[1]["setback"]), 0.0)
 		var c: Vector2 = nd["p"]
@@ -334,11 +398,33 @@ func _build_markings() -> void:
 		for k in 9:
 			var t := k / 8.0
 			pts.append(pa.lerp(c, t).lerp(c.lerp(pb, t), t))
-		if str(ea["spec"]["center"]) == "double":
+		var gap := 9.0 if rural else 6.0
+		match str(spec["center"]):
+			"double":
+				for sgn in [1.0, -1.0]:
+					_line(c, MeshUtil.offset_polyline(pts, sgn * 0.12, false), 0.12)
+			"dashed":
+				_dashed(c, pts, 0.12, 3.0, gap)
+		var lanes := int(spec["lanes"])
+		var lw: float = spec["lane_w"]
+		var h: float = ea["half"]
+		for k in range(1, lanes):
 			for sgn in [1.0, -1.0]:
-				_line(c, MeshUtil.offset_polyline(pts, sgn * 0.12, false), 0.12)
-		else:
-			_dashed(c, pts, 0.12, 3.0, 6.0)
+				_dashed(c, MeshUtil.offset_polyline(pts, sgn * k * lw, false), 0.12, 3.0, gap)
+		if lanes >= 2 or rural:
+			var eo := h - (0.25 if rural else 0.3)
+			for sgn in [1.0, -1.0]:
+				_line(c, MeshUtil.offset_polyline(pts, sgn * eo, false), 0.15 if rural else 0.12)
+		if rural:
+			# The shoulders round the bend, under the asphalt's corner.
+			var sh: float = spec.get("shoulder", 0.0)
+			var col := Color(0.66, 0.6, 0.52) if ea["type"] == "trassa" else Color(0.6, 0.52, 0.42)
+			for sgn in [1.0, -1.0]:
+				var inner := MeshUtil.offset_polyline(pts, sgn * (h - 0.2), false)
+				var outer := MeshUtil.offset_polyline(pts, sgn * (h + sh), false)
+				for k in range(1, pts.size()):
+					var q := PackedVector2Array([inner[k - 1], inner[k], outer[k], outer[k - 1]])
+					MeshUtil.add_polygon(_st(c, "pave"), q, -0.014, 2.0, col)
 
 
 # ------------------------------------------------------------------ blocks
@@ -404,6 +490,7 @@ func _build_blocks() -> void:
 		var sw: PackedFloat32Array = blk["sidewalk"]
 		var ar: PackedFloat32Array = blk["ariq"]
 		var tags: PackedInt32Array = blk["edge"]
+		var rur: PackedByteArray = blk.get("rural", PackedByteArray())
 		var d1 := PackedFloat32Array()
 		var d2 := PackedFloat32Array()
 		var d3 := PackedFloat32Array()
@@ -421,6 +508,8 @@ func _build_blocks() -> void:
 			var q := P[j]
 			if p.distance_to(q) < 0.01:
 				continue
+			if rur.size() == nv and rur[i] == 1:
+				continue # out of town: the shoulder is the road's (no kerb, no sidewalk)
 			var seg := (q - p).normalized()
 			var inward := Vector2(-seg.y, seg.x)
 			var at := (p + q) * 0.5
@@ -460,6 +549,8 @@ func _build_blocks() -> void:
 			var kind := ""
 			if tags[i] >= 0 and tags[i] == tags[j]:
 				kind = str(net.edges[tags[i]]["spec"]["frontage"])
+			if rur.size() == nv and rur[i] == 1:
+				kind = "none"
 			var mid := (o3[i] + o3[j]) * 0.5
 			if outer and mid.x > river_x - 70.0:
 				kind = "none"
@@ -477,7 +568,10 @@ func _build_blocks() -> void:
 			var ground := "grass" if landmark == "park" else ("pave" if landmark == "bazaar" else "yard")
 			MeshUtil.add_polygon(_st(BlockBuilder._centroid(P), ground), o3, KERB_H, 4.0 if ground != "pave" else 2.0,
 					WALK_COL if ground == "pave" else Color.WHITE)
-			var tri_idx := Geometry2D.triangulate_polygon(o3)
+			var o3l := PackedVector2Array()
+			for v in o3:
+				o3l.append(v - o3[0])
+			var tri_idx := Geometry2D.triangulate_polygon(o3l)
 			var tris := PackedVector3Array()
 			for k in tri_idx:
 				tris.append(Vector3(o3[k].x, KERB_H, o3[k].y))
@@ -504,7 +598,10 @@ func _street_trees(e: Dictionary, p: Vector2, q: Vector2, inward: Vector2, ariq:
 				kind = "tut" if _rng.randf() < 0.7 else "terak"
 			if by_river:
 				kind = "terak" if _rng.randf() < 0.5 else "chinor"
-			(_trees[kind] as Array).append(Vector3(at.x, KERB_H, at.y))
+			var foot := Vector3(at.x, KERB_H, at.y)
+			(_trees[kind] as Array).append(foot)
+			if _rng.randf() < 0.85:
+				washed[foot] = true
 		s += spacing * _rng.randf_range(0.85, 1.15)
 
 
@@ -618,8 +715,9 @@ func _box_tris(c: Vector2, axis: Vector2, half_a: float, half_b: float, y0: floa
 ## Panel blocks and poplar rows on the horizon round the old town (beyond
 ## the outer ring of houses, softened by the fog).
 func _build_far_town() -> void:
-	var inner := net.bounds.grow(110.0)
-	var outer := net.bounds.grow(420.0)
+	var town: Rect2 = net.zones.get("navkent", net.bounds)
+	var inner := town.grow(110.0)
+	var outer := town.grow(420.0)
 	var river_x0: float = float(net.river.get("x0", INF))
 	var river_x1: float = float(net.river.get("x1", INF))
 	var count := 70 if lite else 140
@@ -630,6 +728,8 @@ func _build_far_town() -> void:
 		var p := Vector2(_rng.randf_range(outer.position.x, outer.end.x), _rng.randf_range(outer.position.y, outer.end.y))
 		if inner.has_point(p) or (p.x > river_x0 - 30.0 and p.x < river_x1 + 30.0):
 			continue
+		if not net.region.is_empty() and p.x < town.position.x and absf(p.y) < 150.0:
+			continue # the country road leaves the town due west here
 		var horiz := _rng.randf() < 0.5
 		var size := Vector2(_rng.randf_range(36.0, 70.0), _rng.randf_range(12.0, 14.0))
 		if not horiz:
@@ -669,7 +769,7 @@ static func draw_range(q: int, mobile: bool) -> float:
 
 func _commit() -> void:
 	var k := draw_range(quality, Settings.is_mobile()) / 900.0
-	var ranges := {"facade": 900.0 * k, "metal": 300.0 * k, "paint": 260.0 * k, "pave": 420.0 * k, "yard": 520.0 * k, "grass": 520.0 * k, "asphalt": 0.0,
+	var ranges := {"crop": 900.0 * k, "facade": 900.0 * k, "metal": 300.0 * k, "paint": 260.0 * k, "pave": 420.0 * k, "yard": 520.0 * k, "grass": 520.0 * k, "asphalt": 0.0,
 			"stone": 0.0}
 	var shadow_keys := ["facade", "metal"] if quality >= 1 else []
 	# Grouped (not one node per chunk under the builder): the loading page's
@@ -767,3 +867,67 @@ func _build_signs() -> void:
 			holder.add_child(sign)
 			for gi in sign.find_children("*", "GeometryInstance3D", true, false):
 				(gi as GeometryInstance3D).visibility_range_end = 70.0 if Settings.is_mobile() else 110.0
+	# Out of town (RuralBuilder): settlement boards, limits, cameras' plates,
+	# kilometre posts, the post's and the station's boards.
+	for sg in _rural_signs:
+		var code := str(sg["code"])
+		var p: Vector2 = sg["p"]
+		var t: Vector2 = sg["t"]
+		var node: Node3D
+		if sg.get("bare", false):
+			node = Node3D.new()
+			var mi := MeshInstance3D.new()
+			var aspect := SignFactory._aspect(code)
+			var w: float = sg["size"]
+			mi.mesh = SignFactory._quad(code, w, w / aspect)
+			mi.material_override = SignFactory._material_for(code)
+			mi.position = Vector3(0, float(sg["h"]), 0)
+			node.add_child(mi)
+		else:
+			node = SignFactory.make(code, float(sg["h"]), float(sg["size"]), sg["plates"])
+		node.position = Vector3(p.x, GROUND_Y, p.y)
+		node.basis = Basis.looking_at(Vector3(t.x, 0, t.y))
+		holder.add_child(node)
+		var reach := 140.0 if Settings.is_mobile() else 240.0
+		if float(sg["size"]) > 1.0:
+			reach *= 1.5
+		for gi in node.find_children("*", "GeometryInstance3D", true, false):
+			(gi as GeometryInstance3D).visibility_range_end = reach
+
+
+## Parked cars (the methane queue): the traffic's light models, standing.
+func _build_parked() -> void:
+	if parked.is_empty():
+		return
+	var holder := Node3D.new()
+	holder.name = "Parked"
+	add_child(holder)
+	var models := ["res://assets/cars/lod/nexia2_parked.glb", "res://assets/cars/lod/cobalt_parked.glb",
+			"res://assets/cars/lod/gentra_parked.glb"]
+	var shader: Shader = load("res://assets/shaders/car_parked.gdshader")
+	for pc in parked:
+		var p: Vector2 = pc["p"]
+		var d: Vector2 = pc["dir"]
+		var scene: PackedScene = load(models[_rng.randi() % models.size()])
+		var car := scene.instantiate() as Node3D
+		var paint := ShaderMaterial.new()
+		paint.shader = shader
+		paint.set_shader_parameter("use_instance", false)
+		paint.set_shader_parameter("paint_color", TrafficSystem.COLOURS[_rng.randi() % 4][0])
+		for mi in car.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).material_override = paint
+			(mi as MeshInstance3D).visibility_range_end = 260.0
+		car.position = Vector3(p.x, GROUND_Y + 0.04, p.y)
+		car.basis = Basis(Vector3.UP, atan2(-d.x, -d.y))
+		holder.add_child(car)
+		var body := StaticBody3D.new()
+		body.collision_layer = LAYER_OBSTACLE
+		body.collision_mask = 0
+		body.add_to_group("obstacle", true)
+		var cs := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(1.75, 1.4, 4.4)
+		cs.shape = box
+		cs.position = Vector3(0, 0.75, 0)
+		body.add_child(cs)
+		car.add_child(body)

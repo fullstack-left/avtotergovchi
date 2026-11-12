@@ -52,6 +52,10 @@ func _ready() -> void:
 	lights = PoliceLights.new()
 	car.add_child(lights)
 	lights.mount(car)
+	PoliceLights.apply_livery(car)
+	Settings.changed.connect(func(k: String) -> void:
+		if k == "paint" and car:
+			PoliceLights.apply_livery(car))
 	_spawn_car()
 
 	controls = DriverControls.new()
@@ -76,6 +80,7 @@ func _ready() -> void:
 	traffic = TrafficSystem.new()
 	add_child(traffic)
 	traffic.setup(net, city.signals, car, rig.camera, quality)
+	traffic.radars = city.radars
 
 	Loading.stage("hud")
 	hud = PatrolHud.new()
@@ -122,11 +127,36 @@ func _ready() -> void:
 func _spawn_car() -> void:
 	var p := net.spawn_pos
 	var d := net.spawn_dir
+	var at := Session.start_at
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--at="):
+			at = arg.substr(5)
+	if net.region_length() > 0.0:
+		match at:
+			"post":
+				# In the post's bay, facing in to town (the inbound side).
+				var s := 640.0
+				var dd := net.region_dir(s)
+				p = net.region_point(s) - Vector2(-dd.y, dd.x) * (RuralBuilder.EDGE + 2.2)
+				d = -dd
+			"tolzor":
+				var s := net.region_length() - 900.0
+				var dd := net.region_dir(s)
+				p = net.region_point(s) - Vector2(-dd.y, dd.x) * 5.4
+				d = -dd
+			_:
+				if at.begins_with("km"):
+					# --at=km5.2 : on the outbound right lane at that chainage.
+					var s := float(at.substr(2)) * 1000.0
+					var dd := net.region_dir(s)
+					p = net.region_point(s) + Vector2(-dd.y, dd.x) * 5.4
+					d = dd
 	var xf := Transform3D(Basis.looking_at(Vector3(d.x, 0, d.y)), Vector3(p.x, 0.35, p.y))
 	car.teleport(xf, true)
 	car.ignition = true
 	car.seatbelt = true
-	car.handbrake = 0.0
+	# Parked at the post: on the handbrake until the player drives off.
+	car.handbrake = 1.0 if at == "post" else 0.0
 	if car.is_automatic():
 		car.request_gear(AvtoGear.DRIVE)
 	elif car.auto_clutch:
