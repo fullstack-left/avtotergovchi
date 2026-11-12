@@ -23,19 +23,21 @@ extends RefCounted
 ## rank = priority (the higher road has the right of way).
 const TYPES := {
 	"avenue": {"lanes": 2, "lane_w": 3.5, "sidewalk": 5.5, "ariq": 0.8, "radius": 9.0, "center": "double",
-			"speed_kmh": 60.0, "rank": 3, "frontage": "commercial", "trees": 9.0},
+			"speed_kmh": 70.0, "flow": 58.0, "rank": 3, "frontage": "commercial", "trees": 9.0},
 	"street": {"lanes": 1, "lane_w": 3.5, "sidewalk": 3.8, "ariq": 0.7, "radius": 7.0, "center": "dashed",
-			"speed_kmh": 50.0, "rank": 2, "frontage": "mahalla", "trees": 11.0},
+			"speed_kmh": 70.0, "flow": 48.0, "rank": 2, "frontage": "mahalla", "trees": 11.0},
 	"lane": {"lanes": 1, "lane_w": 2.75, "sidewalk": 2.0, "ariq": 0.0, "radius": 5.0, "center": "none",
-			"speed_kmh": 30.0, "rank": 1, "frontage": "mahalla", "trees": 0.0},
+			"speed_kmh": 40.0, "flow": 28.0, "rank": 1, "frontage": "mahalla", "trees": 0.0, "signed": true},
 	# Out of town (rural: no kerb, sidewalk or ariq; gravel shoulders; the
 	# land beside them is RuralBuilder's). The country road: two lanes each
 	# way, double solid centre line, edge lines.
 	"trassa": {"lanes": 2, "lane_w": 3.6, "sidewalk": 0.0, "ariq": 0.0, "radius": 14.0, "center": "double",
-			"speed_kmh": 100.0, "rank": 4, "frontage": "none", "trees": 0.0, "rural": true, "shoulder": 2.6},
+			"speed_kmh": 100.0, "flow": 92.0, "rank": 4, "frontage": "none", "trees": 0.0, "rural": true,
+			"shoulder": 2.6},
 	# A village street off the country road: narrow asphalt, earth shoulders.
 	"qishloq": {"lanes": 1, "lane_w": 3.0, "sidewalk": 0.0, "ariq": 0.0, "radius": 8.0, "center": "none",
-			"speed_kmh": 40.0, "rank": 1, "frontage": "none", "trees": 0.0, "rural": true, "shoulder": 1.2},
+			"speed_kmh": 40.0, "flow": 32.0, "rank": 1, "frontage": "none", "trees": 0.0, "rural": true,
+			"shoulder": 1.2, "signed": true},
 }
 ## Kerb fillet radius at a bend (a node joining two edges).
 const BEND_RADIUS := 28.0
@@ -104,6 +106,11 @@ func _load(data: Dictionary) -> void:
 			# A limit of its own (a village on the country road, the post's zone).
 			spec = spec.duplicate()
 			spec["speed_kmh"] = float(e["limit"])
+			spec["flow"] = minf(float(spec["flow"]), float(e["limit"]) * 0.95)
+		if bool(e.get("school", false)):
+			# Near a school or kindergarten (1.21 + 3.24, region_map.py).
+			spec = spec.duplicate()
+			spec["school"] = true
 		var a := int(e["a"])
 		var b := int(e["b"])
 		var pa: Vector2 = nodes[a]["p"]
@@ -380,7 +387,8 @@ func _build_lanes() -> void:
 				var lane := {"id": lanes.size(), "edge": e["id"], "forward": fwd, "index": k,
 						"from_node": e["a"] if fwd else e["b"], "to_node": e["b"] if fwd else e["a"],
 						"pts": pts, "length": pts[0].distance_to(pts[1]),
-						"speed": float(spec["speed_kmh"]) / 3.6, "next": [], "count": n_l,
+						"speed": float(spec["speed_kmh"]) / 3.6, "flow": float(spec["flow"]) / 3.6, "next": [],
+						"count": n_l,
 						"dir": d if fwd else -d}
 				lanes.append(lane)
 				(e["lanes"] if fwd else e["lanes_back"]).append(lane["id"])

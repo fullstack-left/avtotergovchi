@@ -102,6 +102,11 @@ turadi), `--beacon`, `--no-hud`, `--traffic=N`, `--traffic-log`, `--perf`, `--qu
 Menyudan: `-- --start=patrol|free`. Trassa real yo'l shaklidan: `reference/osm/` (OSRM javobi).
 
 ### Tuzoqlar
+- **Belgi raqamlari O'zbekiston YHQ bo'yicha** (rus GOST emas): 5.22/5.23 aholi punkti,
+  5.28 km, 5.12 bekat, 5.16.1 piyoda o'tish joyi, 5.41 surat-video, 5.43 radar. Manba —
+  foydalanuvchining sayti: `Desktop/variant-vision-quiz-main` (belgilar katalogi, YHQ
+  raqamlari jadvali, jarima ballari). Qoidaga oid raqamni avval o'sha yerdan oling
+  (`docs/04` oxiridagi "Rasmiy manbalar").
 - **Packed massivlar qiymat bo'yicha:** `(dict[k] as PackedVector3Array).append(...)` lug'atdagi
   massivni o'zgartirmaydi — nusxani o'zgartirib, qaytarib yozing (B0 da to'qnashuv yuzalari
   shu sabab umuman saqlanmagan edi).

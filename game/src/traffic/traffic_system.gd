@@ -209,11 +209,13 @@ func _build_segments() -> void:
 		for cid in l["next"]:
 			nxt.append(_n_lanes + int(cid))
 		_segs.append({"pts": pts, "cum": _cum(pts), "len": float(l["length"]), "speed": float(l["speed"]),
+				"flow": float(l["flow"]),
 				"conn": false, "ref": l, "next": nxt, "stop": STOP_CROSSWALK if crosswalk else STOP_PLAIN})
 	for c in net.connectors:
 		var pts: PackedVector2Array = c["pts"]
 		var nxt: Array[int] = [int(c["to_lane"])]
 		_segs.append({"pts": pts, "cum": _cum(pts), "len": float(c["length"]), "speed": float(c["speed"]),
+				"flow": minf(float(c["speed"]), float(net.lanes[int(c["to_lane"])]["flow"])),
 				"conn": true, "ref": c, "next": nxt, "stop": 0.0})
 
 
@@ -440,7 +442,11 @@ func _drive(i: int, car: Dictionary, dt: float) -> void:
 	var half_len: float = car["half_len"]
 	var mode := str(car.get("mode", "drive"))
 	# Wanted speed: the road's, this driver's pace, slower into a bend.
-	var v0: float = float(sg["speed"]) * float(car["drive"])
+	# The ordinary driver keeps to the road's usual pace (below the limit);
+	# a speeder goes by the limit, over it.
+	var v0: float = float(sg["flow"]) * float(car["drive"])
+	if car.get("speeder", false):
+		v0 = float(sg["speed"]) * float(car["drive"])
 	if mode == "flee":
 		v0 = maxf(float(sg["speed"]) * 1.55, 16.0)
 	elif car.get("speeder", false) and car.get("radar_aware", false) and _radar_ahead(car):

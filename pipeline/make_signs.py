@@ -1,10 +1,11 @@
 """The region's own sign faces -> game/assets/signs/<code>.png, then the atlas.
 
-Speed limits are repainted from the official 3.24 face (as the avtodrom's
-make_speed_signs.py does); the settlement boards (5.23.1 / 5.24.1), the
-kilometre posts (6.13), the direction boards (6.10), the "photo-video
-control" plate (8.23) and the post's "NAZORAT" sign (3.17.3) are drawn.
-Names are the game's fictional places.
+Codes are the Uzbek YHQ's (not the Russian GOST's): 5.22 / 5.23 settlement
+start / end, 5.28 kilometre sign, 5.21 direction sign, 5.12 bus stop, 5.38
+residential area, 5.41 photo and video, 5.43 radar (checked against the
+AvtoSmart site's sign catalogue). Speed limits are repainted from the
+official 3.24 face; the place boards are drawn in the catalogue's style; the
+pictogram signs are the catalogue's own images. Names are fictional.
 
     py pipeline/make_signs.py        # faces + atlas.png / atlas.json
 """
@@ -19,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SIGNS = ROOT / "game" / "assets" / "signs"
 BOLD = "C:/Windows/Fonts/arialbd.ttf"
 NARROW = "C:/Windows/Fonts/ARIALNB.TTF"
+SERIF = "C:/Windows/Fonts/timesbd.ttf"
 BLUE = (0, 85, 165)
 RED = (200, 16, 30)
 INK = (18, 18, 20)
@@ -82,60 +84,100 @@ def board(code: str, w: int, h: int, bg, border, lines: list[tuple[str, float]],
     im.save(SIGNS / f"{code}.png", optimize=True)
 
 
-def km_post(k: int) -> None:
-    im = Image.new("RGBA", (200, 260), (0, 0, 0, 0))
+def km_plate(k: int) -> None:
+    """5.28 kilometre sign: white figures on a small blue plate (as on the
+    YHQ sign table)."""
+    im = Image.new("RGBA", (300, 200), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    d.rounded_rectangle((0, 0, 199, 259), 14, fill=(250, 250, 250, 255), outline=INK + (255,), width=8)
-    _text(d, (20, 40, 180, 220), str(k), BOLD, INK + (255,))
-    im.save(SIGNS / f"6.13-{k}.png", optimize=True)
+    d.rounded_rectangle((0, 0, 299, 199), 22, fill=BLUE + (255,), outline=(255, 255, 255, 255), width=8)
+    _text(d, (30, 30, 270, 170), str(k), BOLD, (255, 255, 255, 255))
+    im.save(SIGNS / f"5.28-{k}.png", optimize=True)
 
 
-def camera_plate() -> None:
-    """8.23: photo-video control, a camera pictogram on a white plate."""
-    im = Image.new("RGBA", (360, 240), (0, 0, 0, 0))
+def settlement(code: str, label: str, ended: bool) -> None:
+    """5.22 / 5.23: the settlement's name, black serif capitals on white with a
+    black rim; the end board struck through in red."""
+    w, h = 640, 256
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    d.rounded_rectangle((0, 0, 359, 239), 14, fill=(252, 252, 252, 255), outline=INK + (255,), width=8)
-    d.rounded_rectangle((70, 70, 250, 180), 14, fill=INK + (255,))
-    d.ellipse((120, 85, 200, 165), fill=(252, 252, 252, 255))
-    d.ellipse((136, 101, 184, 149), fill=INK + (255,))
-    d.rectangle((95, 52, 145, 72), fill=INK + (255,))
-    d.polygon([(250, 100), (300, 75), (300, 175), (250, 150)], fill=INK + (255,))
-    im.save(SIGNS / "8.23.png", optimize=True)
+    d.rounded_rectangle((0, 0, w - 1, h - 1), 18, fill=(252, 252, 252, 255))
+    d.rounded_rectangle((10, 10, w - 11, h - 11), 12, outline=INK + (255,), width=9)
+    _text(d, (40, 50, w - 40, h - 50), label, SERIF, INK + (255,))
+    if ended:
+        d.line((26, h - 26, w - 26, 26), fill=RED + (255,), width=22)
+    im.save(SIGNS / f"{code}.png", optimize=True)
 
 
-def control_sign() -> None:
-    """3.17.3: stop for control (the post's sign), 'NAZORAT' on the prohibition ring."""
-    s = 512
-    im = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+def direction(code: str, label: str, km: int) -> None:
+    """5.21.1 direction sign: a blue arrow-shaped plate, the place and the
+    distance."""
+    w, h = 820, 220
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    d.ellipse((4, 4, s - 4, s - 4), fill=RED + (255,))
-    d.ellipse((60, 60, s - 60, s - 60), fill=(255, 255, 255, 255))
-    d.rectangle((60, s / 2 - 52, s - 60, s / 2 + 52), fill=(255, 255, 255, 255))
-    _text(d, (80, s / 2 - 46, s - 80, s / 2 + 46), "NAZORAT", NARROW, INK + (255,))
-    im.save(SIGNS / "3.17.3.png", optimize=True)
+    pts = [(6, 6), (w - 120, 6), (w - 6, h / 2), (w - 120, h - 6), (6, h - 6)]
+    d.polygon(pts, fill=(255, 255, 255, 255))
+    inner = [(20, 20), (w - 128, 20), (w - 26, h / 2), (w - 128, h - 20), (20, h - 20)]
+    d.polygon(inner, fill=BLUE + (255,))
+    _text(d, (50, 40, w - 330, h - 40), label, BOLD, (255, 255, 255, 255))
+    _text(d, (w - 300, 40, w - 150, h - 40), str(km), BOLD, (255, 255, 255, 255))
+    im.save(SIGNS / f"{code}.png", optimize=True)
+
+
+# The YHQ's own sign faces, from the AvtoSmart site's catalogue
+# (variant-vision-quiz-main/public/data/belgilar.json + public/belgilar/).
+SITE = Path.home() / "Desktop" / "variant-vision-quiz-main" / "public"
+FROM_SITE = {"1.21": "1.21", "5.12": "5.12", "5.38": "5.38", "5.39": "5.39", "5.41": "5.41", "5.43": "5.43"}
+
+
+def from_site() -> None:
+    data = json.loads((SITE / "data" / "belgilar.json").read_text(encoding="utf-8"))
+    found = {}
+    for g in data:
+        for it in g["items"]:
+            c = it.get("code")
+            if c in FROM_SITE and c not in found:
+                found[c] = it["src"]
+    for c, out in FROM_SITE.items():
+        if c not in found:
+            print("not in the site catalogue:", c)
+            continue
+        im = Image.open(SITE / found[c].lstrip("/")).convert("RGBA")
+        # Trim the white margin round the plate.
+        bbox = im.getbbox()
+        if bbox:
+            im = im.crop(bbox)
+        im.save(SIGNS / f"{out}.png", optimize=True)
+
+
+# Faces of earlier versions that used the Russian (GOST) numbering.
+OBSOLETE = ["3.17.3", "8.23", "6.10-tolzor", "6.10-navkent", "5.16.1-bus"]
 
 
 def main() -> None:
-    for v in (50, 60, 70, 100):
+    for v in (20, 30, 50, 60, 70, 100):
         speed(v)
+    for code in OBSOLETE + [f"6.13-{k}" for k in range(0, 13)] + [f"5.24-{k}" for k in PLACES]:
+        for ext in (".png", ".png.import"):
+            f = SIGNS / f"{code}{ext}"
+            if f.exists():
+                f.unlink()
     for key, label in PLACES.items():
-        board(f"5.23-{key}", 640, 260, (252, 252, 252), INK, [(label, 1.0)])
-        board(f"5.24-{key}", 640, 260, (252, 252, 252), INK, [(label, 1.0)], stripe=RED)
+        settlement(f"5.22-{key}", label, False)
+        settlement(f"5.23-{key}", label, True)
     for k in range(0, 13):
-        km_post(k)
-    # Direction boards on the approach to the villages' turnings (blue: an
-    # ordinary road outside the town).
-    board("6.10-tolzor", 720, 300, BLUE, (255, 255, 255), [("TOLZOR", 0.56), ("10 km", 0.44)])
-    board("6.10-navkent", 720, 300, BLUE, (255, 255, 255), [("NAVKENT", 0.56), ("10 km", 0.44)])
+        km_plate(k)
+    direction("5.21-tolzor", "TOLZOR", 10)
+    direction("5.21-navkent", "NAVKENT", 10)
+    from_site()
     # The post's name board (blue, as the service's own boards) and the
     # methane station's pylon (a fictional brand).
-    board("ypx-post", 960, 240, BLUE, (255, 255, 255), [("YO\u02bbL PATRUL XIZMATI", 0.45), ("YPX POSTI", 0.55)])
+    board("ypx-post", 960, 240, BLUE, (255, 255, 255), [("YOʻL PATRUL XIZMATI", 0.45), ("YPX POSTI", 0.55)])
     board("metan-board", 420, 560, (16, 120, 80), (255, 255, 255),
           [("NAVGAZ", 0.3), ("METAN", 0.3), ("AGTKSh", 0.18), ("24/7", 0.22)])
-    camera_plate()
-    control_sign()
     meta_path = SIGNS / "signs.json"
     meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {}
+    meta = {k: v for k, v in meta.items() if (SIGNS / f"{k}.png").exists() or "file" not in v
+            or (SIGNS / str(v["file"])).exists()}
     for p in sorted(SIGNS.glob("*.png")):
         code = p.stem
         if code != "atlas" and code not in meta:

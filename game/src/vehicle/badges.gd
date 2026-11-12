@@ -14,23 +14,40 @@ const BADGE_HALF_X := 0.17
 const BADGE_MAX := 0.32 # a badge piece is smaller than this every way (m)
 const END_DEPTH := 0.45
 
-static var _done := {} # mesh RID -> cleaned Mesh
+## Clean meshes are baked once (tests/bake_badges.gd) into CLEAN_DIR as
+## <model file>__<mesh node>.res: the union-find below is far too slow for
+## a phone at load time.
+const CLEAN_DIR := "res://assets/cars/clean/"
+
+static var _loaded := {} # path -> Mesh (or null: none baked)
 
 
+## Swaps the model's meshes for their baked clean copies.
 static func strip(root: Node) -> void:
+	var key := root.scene_file_path.get_file().get_basename()
+	if key == "":
+		return
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		var path := "%s%s__%s.res" % [CLEAN_DIR, key, mi.name]
+		if not _loaded.has(path):
+			_loaded[path] = load(path) if ResourceLoader.exists(path) else null
+		if _loaded[path] != null:
+			mi.mesh = _loaded[path]
+
+
+## The baking (tests/bake_badges.gd): cleans every mesh of a model, returns
+## {node name: clean mesh} for the ones that changed.
+static func bake(root: Node) -> Dictionary:
+	var out := {}
 	for n in root.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		if mi.mesh == null or not (mi.mesh is ArrayMesh) or String(mi.name).begins_with("Lamp"):
 			continue
-		var rid := mi.mesh.get_rid()
-		if _done.has(rid):
-			mi.mesh = _done[rid]
-			continue
 		var clean := _clean(mi.mesh as ArrayMesh)
-		_done[rid] = clean
 		if clean != mi.mesh:
-			_done[clean.get_rid()] = clean
-			mi.mesh = clean
+			out[String(mi.name)] = clean
+	return out
 
 
 static func _clean(mesh: ArrayMesh) -> ArrayMesh:

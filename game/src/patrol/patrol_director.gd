@@ -466,6 +466,8 @@ func _check(id: String) -> void:
 				p.add_line(Loc.t("res.base_ok"), UITheme.GO)
 			if int(f["unpaid"]) > 0:
 				p.add_line(Loc.t("res.unpaid", [int(f["unpaid"])]), UITheme.TEXT_DIM)
+			p.add_line(Loc.t("res.points", [_pts(float(f["points"]))]),
+					UITheme.CAUTION if float(f["points"]) >= DriverFacts.POINTS_WARN else UITheme.TEXT_DIM)
 		"alko":
 			if f["drunk"]:
 				_found["drunk"] = true
@@ -532,15 +534,28 @@ func _decide(kind: String, charges: Array) -> void:
 			if charges.is_empty():
 				hud.toast(Loc.t("stop.pick"), UITheme.CAUTION)
 				return
+			var f: Dictionary = c["facts"]
+			var added := 0.0
 			for id in charges:
 				if _found.has(id):
 					var r := Profile.reward(str(DriverFacts.CHARGES[id][0]))
 					paid += int(r[0])
 					gained += int(r[1])
+					var ap := DriverFacts.points_for(str(id), _radar_over(c))
+					if float(ap[1]) > 0.0:
+						added += float(ap[1])
+						hud.toast(Loc.t("points.article", [str(ap[0]), _pts(float(ap[1]))]), UITheme.INFO)
 				else:
 					conduct.penalize("unfounded", Loc.t("stop.unfounded", [Loc.t(str(DriverFacts.CHARGES[id][1]))]), 15)
 					Profile.adjust("trust", -5)
 					Profile.stat("wrong")
+			if added > 0.0:
+				var total := float(f["points"]) + added
+				f["points"] = total
+				if total > DriverFacts.POINTS_COURT:
+					hud.toast(Loc.t("points.court", [_pts(total)]), UITheme.STOP)
+				elif total >= DriverFacts.POINTS_WARN:
+					hud.toast(Loc.t("points.warn", [_pts(total)]), UITheme.CAUTION)
 			for id in serious:
 				if not id in charges:
 					conduct.penalize("missed", Loc.t("stop.missed", [Loc.t(str(DriverFacts.CHARGES[id][1]))]), 5)
@@ -563,6 +578,20 @@ func _decide(kind: String, charges: Array) -> void:
 	if paid > 0 or gained > 0:
 		hud.toast(Loc.t("reward", [Profile.som(paid), gained]), UITheme.CAUTION)
 	_end_stop()
+
+
+## How much over the limit the inspector's own radar reading was (camera
+## readings carry no points).
+func _radar_over(c: Dictionary) -> int:
+	var over := 0
+	for o in c["offences"]:
+		if str(o["kind"]) == "speed" and str(o["src"]) == "radar":
+			over = maxi(over, int(o["kmh"]) - int(o["limit"]))
+	return over
+
+
+static func _pts(v: float) -> String:
+	return ("%.1f" % v).replace(".", ",").trim_suffix(",0")
 
 
 # ------------------------------------------------------------------ frame

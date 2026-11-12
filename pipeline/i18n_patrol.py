@@ -207,4 +207,13 @@ PATROL: dict[str, tuple[str, str, str]] = {
     "car.gentra": ("Tulpor", "Тулпор", "Тулпор"),
     "car.onix": ("Yangi sedan", "Янги седан", "Новый седан"),
     "car.gazelle": ("Furgon", "Фургон", "Фургон"),
+    # Penalty points (VM No. 296, 06.05.2025).
+    "res.points": ("E-jarimaball: shu yil {0} ball", "E-жарима балл: шу йил {0} балл",
+                   "E-штрафные баллы: {0} за год"),
+    "points.article": ("MJtK {0} — +{1} ball", "МЖтК {0} — +{1} балл", "КоАО {0} — +{1} балла"),
+    "points.warn": ("Haydovchida {0} ball: SMS ogohlantirish", "Ҳайдовчида {0} балл: SMS огоҳлантириш",
+                    "У водителя {0} баллов: SMS-предупреждение"),
+    "points.court": ("Haydovchida {0} ball (12 dan oshdi): materiallar sudga — huquqdan mahrum qilish",
+                     "Ҳайдовчида {0} балл (12 дан ошди): материаллар судга — ҳуқуқдан маҳрум қилиш",
+                     "У водителя {0} баллов (больше 12): материалы в суд — лишение прав"),
 }

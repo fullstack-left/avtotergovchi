@@ -75,6 +75,7 @@ const DEFAULTS := {
 	"quality_user": false,
 	"renderer_checked": false,
 	"web_warm": false,
+	"native_warm": false, # Android: the shaders were compiled once (the loading page's note)
 	"web_detect": 0, # which browser detection picked the level (WEB_DETECT)
 	"lite_scenery": false, # no city blocks, parked cars or small props, a quarter of the trees # browser: the shaders have been compiled once (the browser keeps them)
 }

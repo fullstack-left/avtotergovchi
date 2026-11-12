@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.glb binary
+*.res binary
+*.so binary
+*.dll binary
+*.wasm binary
+*.ttf binary

@@ -151,6 +151,10 @@ func _show(status_key: String) -> void:
 		# visit compiled the same shaders again, 0.4 s a material): say how
 		# long, not "only once".
 		_tip_key = "load.first_web_phone"
+	elif OS.has_feature("android") and status_key == "load.patrol" and not Settings.get_value("native_warm"):
+		# The phone's driver compiles the shaders once (~30 s on an Adreno
+		# 710 the first time, ~1 s after): say so, or it looks frozen.
+		_tip_key = "load.first_android"
 	elif OS.has_feature("web") and not Settings.get_value("web_warm"):
 		# The browser compiles every shader on the first visit (tens of
 		# seconds on Windows, where WebGL runs through Direct3D); it keeps
@@ -197,6 +201,8 @@ func _process(delta: float) -> void:
 		if _fade == 0.0:
 			if _load_t0 > 0:
 				print("LOAD uncovered %s after %d ms" % [_status_key, Time.get_ticks_msec() - _load_t0])
+			if _status_key == "load.patrol" and OS.has_feature("android"):
+				Settings.set_value("native_warm", true)
 			if _status_key == "load.patrol" and OS.has_feature("web"):
 				Settings.set_value("web_warm", true)
 			_run_uncovered()

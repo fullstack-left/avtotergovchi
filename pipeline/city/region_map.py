@@ -9,8 +9,9 @@ west. Names stay fictional (Navkent, Tolzor, the villages).
 Along the road (chainage s in metres from Navkent's west ring junction):
 villages with their side streets, canals the road bridges, the YPX post at
 the town's edge, a methane station, fixed speed cameras, bus stops and the
-speed limits (70 in a settlement, 100 outside - YHQ 78-79, checked against
-osonprava.uz exam questions, lex.uz text not read).
+speed limits (YHQ 78-80 as tabulated on the AvtoSmart site,
+variant-vision-quiz-main/src/data/seo/yodlash-kerak.json: 70 in a settlement,
+100 outside for cars, 30 by a school; 40 at the post, signed).
 
     py pipeline/city/region_map.py [--debug]
 """
@@ -136,6 +137,13 @@ def douglas_peucker(pts: list, tol: float) -> list:
             keep[k] = True
             stack += [(i, k), (k, j)]
     return [p for p, f in zip(pts, keep) if f]
+
+
+def _seg_dist(p, a, b) -> float:
+    ax, az = b[0] - a[0], b[1] - a[1]
+    L2 = ax * ax + az * az or 1e-9
+    t = max(0.0, min(1.0, ((p[0] - a[0]) * ax + (p[1] - a[1]) * az) / L2))
+    return math.dist(p, (a[0] + ax * t, a[1] + az * t))
 
 
 def chainage(pts: list) -> list[float]:
@@ -285,6 +293,19 @@ def build() -> dict:
             feats.append({"kind": "bus_stop", "s": s + 40.0, "side": -1})
     for k in range(1, int(length // 1000) + 1):
         feats.append({"kind": "km", "s": k * 1000.0, "value": k})
+
+    # School zones (YHQ: 30 km/h near a school or kindergarten): the roads
+    # round each school.
+    pts = {nd["id"]: nd["p"] for nd in net.nodes}
+    for lm in landmarks:
+        if lm["kind"] != "school":
+            continue
+        for e in net.edges:
+            if e["type"] not in (nk.AVENUE, nk.STREET):
+                continue
+            if _seg_dist(lm["p"], pts[e["a"]], pts[e["b"]]) < 95.0:
+                e["limit"] = 30
+                e["school"] = True
 
     zones = {}
     for nd in net.nodes:

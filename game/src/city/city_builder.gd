@@ -809,6 +809,11 @@ func _commit() -> void:
 					else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var r: float = ranges.get(key, 0.0)
 			if r > 0.0:
+				# The range counts from the chunk's centre: never less than the
+				# chunk's half diagonal and some, or the ground under the car
+				# would vanish (phones at low quality: road paint was gone).
+				r = maxf(r, CHUNK * 0.71 + 70.0)
+			if r > 0.0:
 				mi.visibility_range_end = r
 				mi.visibility_range_end_margin = 20.0
 			holder.add_child(mi)
@@ -880,6 +885,48 @@ func _build_signs() -> void:
 			holder.add_child(sign)
 			for gi in sign.find_children("*", "GeometryInstance3D", true, false):
 				(gi as GeometryInstance3D).visibility_range_end = 70.0 if Settings.is_mobile() else 110.0
+	# The narrow streets' own limit (3.24) where one turns into them.
+	for e in net.edges:
+		var school: bool = e["spec"].get("school", false)
+		if not e["spec"].get("signed", false) and not school:
+			continue
+		var d: Vector2 = e["dir"]
+		var n := Vector2(-d.y, d.x)
+		var side_off: float = float(e["half"]) + (float(e["spec"].get("shoulder", 0.0)) + 0.6 if e["spec"].get("rural",
+				false) else KERB_TOP + 0.6)
+		for end in [0, 1]:
+			var nid: int = e["a"] if end == 0 else e["b"]
+			var next_limit := 0
+			if school:
+				# A school stretch is signed where it begins: skip a node the
+				# zone runs on through.
+				var cont := false
+				for o in net.nodes[nid]["out"]:
+					if int(o["edge"]) == int(e["id"]):
+						continue
+					var oe: Dictionary = net.edges[int(o["edge"])]
+					if oe["spec"].get("school", false):
+						cont = true
+					next_limit = maxi(next_limit, int(oe["spec"]["speed_kmh"]))
+				if cont:
+					continue
+			elif (net.nodes[nid]["out"] as Array).size() < 3:
+				continue
+			var t := d if end == 0 else -d # the traffic turning in here
+			var base: Vector2 = (e["pa"] + d * (float(e["s_a"]) + 6.0)) if end == 0 else \
+					(e["pb"] - d * (float(e["s_b"]) + 6.0))
+			var right := Vector2(-t.y, t.x)
+			if school:
+				# "Children" over the limit; for the traffic leaving the zone, the
+				# limit of the road beyond.
+				_rural_signs.append({"code": "1.21", "p": base + right * side_off, "t": t,
+						"plates": ["3.24-%d" % int(e["spec"]["speed_kmh"])], "h": 2.0, "size": 0.7})
+				if next_limit > 0 and ResourceLoader.exists("res://assets/signs/3.24-%d.png" % next_limit):
+					_rural_signs.append({"code": "3.24-%d" % next_limit, "p": base - right * side_off, "t": -t,
+							"plates": [], "h": 2.0, "size": 0.6})
+			else:
+				_rural_signs.append({"code": "3.24-%d" % int(e["spec"]["speed_kmh"]), "p": base + right * side_off,
+						"t": t, "plates": [], "h": 2.0, "size": 0.6})
 	# Out of town (RuralBuilder): settlement boards, limits, cameras' plates,
 	# kilometre posts, the post's and the station's boards.
 	for sg in _rural_signs:
@@ -983,5 +1030,5 @@ func _city_cameras() -> void:
 			# The plates at the start of the stretch for this side's traffic.
 			var start: Vector2 = (e["pa"] + d * (float(e["s_a"]) + 12.0)) if side > 0.0 else 					(e["pb"] - d * (float(e["s_b"]) + 12.0))
 			_rural_signs.append({"code": "3.24-%d" % lim, "p": start + n * side * (h + KERB_TOP + 0.8), "t": trav,
-					"plates": ["8.23"], "h": 2.2, "size": 0.7})
+					"plates": ["5.41"], "h": 2.2, "size": 0.7})
 

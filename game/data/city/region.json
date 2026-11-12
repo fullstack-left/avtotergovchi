@@ -2041,13 +2041,17 @@
 "a": 31,
 "b": 38,
 "type": "street",
-"name": "Mehnat ko'chasi"
+"name": "Mehnat ko'chasi",
+"limit": 30,
+"school": true
 },
 {
 "a": 38,
 "b": 45,
 "type": "street",
-"name": "Mehnat ko'chasi"
+"name": "Mehnat ko'chasi",
+"limit": 30,
+"school": true
 },
 {
 "a": 5,
@@ -2281,7 +2285,9 @@
 "a": 31,
 "b": 32,
 "type": "street",
-"name": "Do'stlik ko'chasi"
+"name": "Do'stlik ko'chasi",
+"limit": 30,
+"school": true
 },
 {
 "a": 32,
@@ -2305,7 +2311,9 @@
 "a": 37,
 "b": 38,
 "type": "street",
-"name": "Chorsu ko'chasi"
+"name": "Chorsu ko'chasi",
+"limit": 30,
+"school": true
 },
 {
 "a": 38,
@@ -2317,7 +2325,9 @@
 "a": 39,
 "b": 40,
 "type": "street",
-"name": "Chorsu ko'chasi"
+"name": "Chorsu ko'chasi",
+"limit": 30,
+"school": true
 },
 {
 "a": 41,
@@ -3434,13 +3444,17 @@
 "a": 201,
 "b": 204,
 "type": "street",
-"name": "Bog'bon ko'chasi"
+"name": "Bog'bon ko'chasi",
+"limit": 30,
+"school": true
 },
 {
 "a": 204,
 "b": 207,
 "type": "street",
-"name": "Bog'bon ko'chasi"
+"name": "Bog'bon ko'chasi",
+"limit": 30,
+"school": true
 },
 {
 "a": 188,
@@ -3452,13 +3466,17 @@
 "a": 202,
 "b": 205,
 "type": "avenue",
-"name": "Mustaqillik ko'chasi"
+"name": "Mustaqillik ko'chasi",
+"limit": 30,
+"school": true
 },
 {
 "a": 205,
 "b": 208,
 "type": "avenue",
-"name": "Mustaqillik ko'chasi"
+"name": "Mustaqillik ko'chasi",
+"limit": 30,
+"school": true
 },
 {
 "a": 200,
@@ -3506,13 +3524,17 @@
 "a": 204,
 "b": 205,
 "type": "street",
-"name": "Tinchlik ko'chasi"
+"name": "Tinchlik ko'chasi",
+"limit": 30,
+"school": true
 },
 {
 "a": 205,
 "b": 206,
 "type": "street",
-"name": "Tinchlik ko'chasi"
+"name": "Tinchlik ko'chasi",
+"limit": 30,
+"school": true
 },
 {
 "a": 207,

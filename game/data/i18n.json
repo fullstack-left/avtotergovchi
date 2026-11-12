@@ -709,6 +709,11 @@
   "uz_cyrl": "Машина майдонга чиқмоқда…",
   "uz_latn": "Mashina maydonga chiqmoqda…"
  },
+ "load.first_android": {
+  "ru": "Первый запуск: телефон готовит графику (до 30 секунд). В следующий раз откроется быстро",
+  "uz_cyrl": "Биринчи ишга тушиш: телефон графикани тайёрламоқда (30 сониягача). Кейинги сафар тез очилади",
+  "uz_latn": "Birinchi ishga tushish: telefon grafikani tayyorlamoqda (30 soniyagacha). Keyingi safar tez ochiladi"
+ },
  "load.first_web": {
   "ru": "Первый запуск: подготовка графики займёт немного времени (только один раз)",
   "uz_cyrl": "Биринчи кириш: графика тайёрланмоқда, бу бир оз вақт олади (фақат бир марта)",
@@ -853,6 +858,21 @@
   "ru": "Выход или перезапуск — эта попытка не сдана",
   "uz_cyrl": "Чиқсангиз ёки қайтадан бошласангиз — бу уриниш ўтмаган ҳисобланади",
   "uz_latn": "Chiqsangiz yoki qaytadan boshlasangiz — bu urinish o‘tmagan hisoblanadi"
+ },
+ "points.article": {
+  "ru": "КоАО {0} — +{1} балла",
+  "uz_cyrl": "МЖтК {0} — +{1} балл",
+  "uz_latn": "MJtK {0} — +{1} ball"
+ },
+ "points.court": {
+  "ru": "У водителя {0} баллов (больше 12): материалы в суд — лишение прав",
+  "uz_cyrl": "Ҳайдовчида {0} балл (12 дан ошди): материаллар судга — ҳуқуқдан маҳрум қилиш",
+  "uz_latn": "Haydovchida {0} ball (12 dan oshdi): materiallar sudga — huquqdan mahrum qilish"
+ },
+ "points.warn": {
+  "ru": "У водителя {0} баллов: SMS-предупреждение",
+  "uz_cyrl": "Ҳайдовчида {0} балл: SMS огоҳлантириш",
+  "uz_latn": "Haydovchida {0} ball: SMS ogohlantirish"
  },
  "profile.honesty": {
   "ru": "Честность {0} · Доверие {1}",
@@ -1023,6 +1043,11 @@
   "ru": "Водитель спокоен, ничего подозрительного",
   "uz_cyrl": "Ҳайдовчи хотиржам, шубҳали нарса сезилмади",
   "uz_latn": "Haydovchi xotirjam, shubhali narsa sezilmadi"
+ },
+ "res.points": {
+  "ru": "E-штрафные баллы: {0} за год",
+  "uz_cyrl": "E-жарима балл: шу йил {0} балл",
+  "uz_latn": "E-jarimaball: shu yil {0} ball"
  },
  "res.reg_bad": {
   "ru": "Техпаспорт от другой машины!",

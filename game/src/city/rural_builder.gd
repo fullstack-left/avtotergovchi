@@ -307,7 +307,7 @@ func _wire(st: SurfaceTool, a: Vector3, b: Vector3, col: Color) -> void:
 func _km(s: float, value: int) -> void:
 	if s > length - 150.0:
 		return
-	_sign("6.13-%d" % value, s, 1, [], 0.75, 0.32, EDGE + 1.4)
+	_sign("5.28-%d" % value, s, 1, [], 0.75, 0.32, EDGE + 1.4)
 
 
 # ------------------------------------------------------------------ fields
@@ -673,13 +673,13 @@ func _post(s: float, side: int) -> void:
 	# the town's boards.
 	var zone: Array = net.region.get("post_zone", [s - 180.0, s + 180.0])
 	_sign("3.24-40", float(zone[0]) + 5.0, 1)
-	_sign("3.24-40", float(zone[1]) - 5.0, -1, ["3.17.3"])
+	_sign("3.24-40", float(zone[1]) - 5.0, -1, [])
 	_sign("3.24-100", float(zone[1]) + 30.0, 1)
 	_sign("3.24-70", float(zone[0]) - 30.0, -1)
 	var lim := float(net.region.get("city_limit", 300.0))
-	_sign("5.24-navkent", lim, 1, [], 2.0, 1.4)
-	_sign("5.23-navkent", lim, -1, [], 2.0, 1.4)
-	_sign("6.10-tolzor", lim + 220.0, 1, [], 2.6, 1.6)
+	_sign("5.23-navkent", lim, 1, [], 2.0, 1.4)
+	_sign("5.22-navkent", lim, -1, [], 2.0, 1.4)
+	_sign("5.21-tolzor", lim + 220.0, 1, [], 2.6, 1.6)
 
 
 ## A methane filling station: canopy on pillars, pumps, the operator's
@@ -764,7 +764,7 @@ func _bus_stop(s: float, side: int) -> void:
 		var pp := c + road_d * rng.randf_range(-2.4, 2.4) - nrm * rng.randf_range(-0.2, 0.9)
 		people.append({"p": Vector3(pp.x, 0.0, pp.y), "yaw": atan2(-nrm.x, -nrm.y) + rng.randf_range(-0.6, 0.6),
 				"kind": "villager", "anim": "idle"})
-	_sign("5.16.1", s - 12.0, side, [], 2.2, 0.6, EDGE + 3.4)
+	_sign("5.12", s - 12.0, side, [], 2.2, 0.6, EDGE + 3.4)
 
 
 ## A fixed speed camera: on both sides of the road a pole with an arm over
@@ -789,7 +789,9 @@ func _radar(s: float) -> void:
 		# A solar panel on top of the pole.
 		cb._slab(st, base, road_d, 0.5, 0.35, 6.3, 6.36, Color(0.12, 0.16, 0.26))
 		cb._collide(base, cb._box_tris(base, road_d, 0.15, 0.15, 0.0, 3.0))
-		_sign("3.24-%d" % lim, s - 250.0 * dir, dir, ["8.23"])
+		_sign("3.24-%d" % lim, s - 250.0 * dir, dir, ["5.41"])
+		# 5.43 "Radar" by the camera itself.
+		_sign("5.43", s - 6.0 * dir, dir, [], 1.9, 0.6, EDGE + 1.9)
 
 
 # ------------------------------------------------------------------ signs
@@ -798,12 +800,12 @@ func _town_signs() -> void:
 		var key := str(v["key"])
 		var s0 := float(v["s0"])
 		var s1 := float(v["s1"])
-		_sign("5.23-" + key, s0, 1, [], 2.0, 1.4)
-		_sign("5.24-" + key, s1, 1, [], 2.0, 1.4)
-		_sign("5.23-" + key, s1, -1, [], 2.0, 1.4)
-		_sign("5.24-" + key, s0, -1, [], 2.0, 1.4)
+		_sign("5.22-" + key, s0, 1, [], 2.0, 1.4)
+		_sign("5.23-" + key, s1, 1, [], 2.0, 1.4)
+		_sign("5.22-" + key, s1, -1, [], 2.0, 1.4)
+		_sign("5.23-" + key, s0, -1, [], 2.0, 1.4)
 	var town: Dictionary = net.region.get("town", {})
 	if not town.is_empty():
-		_sign("5.23-tolzor", length - 230.0, 1, [], 2.0, 1.4)
-		_sign("5.24-tolzor", length - 230.0, -1, [], 2.0, 1.4)
-		_sign("6.10-navkent", length - 420.0, -1, [], 2.6, 1.6)
+		_sign("5.22-tolzor", length - 230.0, 1, [], 2.0, 1.4)
+		_sign("5.23-tolzor", length - 230.0, -1, [], 2.0, 1.4)
+		_sign("5.21-navkent", length - 420.0, -1, [], 2.6, 1.6)

@@ -26,6 +26,30 @@ const CHARGES := {
 }
 
 
+## Penalty points (E-jarimaball) for a protocol written by an inspector:
+## Cabinet of Ministers resolution No. 296 of 6 May 2025, annex 2 (in force
+## 1 June 2025), as tabulated on the AvtoSmart site
+## (variant-vision-quiz-main/src/lib/jarimaBallari.ts). Only charges in that
+## table carry points; camera fines carry none (resolution, section 1).
+## Speeding by how much over: [upper bound km/h, article, points].
+const SPEED_POINTS := [[20, "128³-m. 1-q.", 0.5], [40, "128³-m. 2-q.", 1.0], [60, "128³-m. 3-q.", 1.5],
+		[9999, "128³-m. 4-q.", 2.0]]
+const POINTS := {"tint": ["126-m. 1-q.", 0.5]}
+const POINTS_WARN := 8.0 # an SMS warning
+const POINTS_COURT := 12.0 # over this in a year: to court, licence at stake
+
+
+## [article, points] of a charge ("" and 0 where the table has none).
+static func points_for(charge: String, over_kmh := 0) -> Array:
+	if charge == "speed":
+		for row in SPEED_POINTS:
+			if over_kmh <= int(row[0]):
+				return [row[1], row[2]]
+	if POINTS.has(charge):
+		return POINTS[charge]
+	return ["", 0.0]
+
+
 static func roll(rng: RandomNumberGenerator, night: bool) -> Dictionary:
 	var woman := rng.randf() < 0.14
 	var first: String = (WOMEN if woman else MEN)[rng.randi() % (WOMEN if woman else MEN).size()]
@@ -47,6 +71,8 @@ static func roll(rng: RandomNumberGenerator, night: bool) -> Dictionary:
 		"tint": rng.randf() < 0.08,
 		"unpaid": rng.randi_range(0, 4) if rng.randf() < 0.2 else 0,
 		"bribe": rng.randf() < 0.35,
+		# Points already on record this year (most drivers have none).
+		"points": 0.0 if rng.randf() < 0.65 else snappedf(rng.randf_range(0.5, 11.5), 0.5),
 	}
 
 

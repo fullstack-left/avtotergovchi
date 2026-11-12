@@ -319,3 +319,38 @@ ko'p; yomg'irda tormoz yo'li uzun va YTH ko'p; tumanda radar masofasi qisqa.
 - Har bir ishdan keyin "Bilasizmi?" kartasi: shu holatga tegishli qoida.
 - Bo'limdagi o'quv xonasida YHQ savollari: to'g'ri javob uchun tajriba.
   Savollar manbai — avtotestu.uz bazasi (o'zaro reklama imkoniyati).
+
+## Rasmiy manbalar (o'yinda ishlatilgan)
+
+Raqamlar foydalanuvchining AvtoSmart sayti (avtotestu.uz) ma'lumotlaridan olingan;
+saytda ular rasmiy hujjatlar bilan solishtirilib, 2026-11-05 auditidan o'tgan.
+
+**Tezlik (YHQ 78–80-bandlar,** `variant-vision-quiz-main/src/data/seo/yodlash-kerak.json`**):**
+aholi punktida 70 (5.22 belgisidan boshlab), turar-joy hududi va hovlida 20, maktab va
+bolalar bog'chasi yaqinida 30, aholi punktidan tashqarida yengil avtomobil 100
+(shaharlararo avtobus 90, boshqa avtobus va 3,5 t dan og'ir yuk 80, tirkamali 70).
+`videodarslar/yxqkitob.pdf` (2020-yilgi darslik) YHQ ning 2013-yilgi tahririni keltiradi
+(turar joy dahasida 30) — eskirgan, ishlatilmaydi.
+
+**Belgi raqamlari** — O'zbekiston YHQ tartibi (saytdagi belgilar katalogi), rus GOST emas:
+5.22 / 5.23 aholi punkti boshi / oxiri, 5.28 kilometr, 5.21 yo'nalish ko'rsatkichi,
+5.12 avtobus bekati, 5.16.1 piyodalar o'tish joyi, 5.38 / 5.39 turar-joy dahasi,
+5.41 "Surat va video", 5.43 "Radar", 1.21 "Bolalar".
+
+**Jarima ballari** — VM ning 2025-yil 6-maydagi 296-son qarori, 2-ilova (2025-yil 1-iyundan;
+`variant-vision-quiz-main/src/lib/jarimaBallari.ts`). Ball faqat inspektor tuzgan bayonnoma
+bo'yicha yoziladi, kamera jarimasiga yozilmaydi; 8 ball — SMS ogohlantirish, yil ichida
+12 dan oshsa — sud. O'yinda ishlatilganlari:
+
+| MJtK | Qoidabuzarlik | Ball |
+|---|---|---|
+| 128³-m. 1-q. | Tezlikni 20 km/soatgacha oshirish | 0,5 |
+| 128³-m. 2-q. | 20–40 km/soat | 1 |
+| 128³-m. 3-q. | 40–60 km/soat | 1,5 |
+| 128³-m. 4-q. | 60 km/soatdan ortiq | 2 |
+| 126-m. 1-q. | Qoraytirilgan oyna (ruxsatnomasiz) | 0,5 |
+| 128⁴-m. 2-q. | Svetoforning taqiqlovchi ishorasida o'tish (B2) | 1 |
+| 128⁵-m. 1-q. | Mayoqchali transportga yo'l bermaslik (B2) | 0,5 |
+| 128⁹-m. | Quvib o'tish qoidalarini buzish (B2) | 1 |
+
+Jarima summalari (BHM) o'yinda ko'rsatilmaydi — ular uchun rasmiy manba hali olinmagan.
