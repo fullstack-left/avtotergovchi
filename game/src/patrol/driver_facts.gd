@@ -16,6 +16,11 @@ const SURNAMES := ["Matyoqubov", "Otajonov", "Bobojonov", "Sapayev", "Masharipov
 ## Charges the protocol can carry: id -> [severity class (Profile.REWARD), text key].
 const CHARGES := {
 	"speed": ["light", "charge.speed"],
+	# Seen on the road (PatrolDirector: the inspector's Qayd or a camera).
+	# Severity by docs/04 section 4: red light medium, overtaking over the
+	# solid line / onto the oncoming side heavy.
+	"red": ["medium", "charge.red"],
+	"overtake": ["heavy", "charge.overtake"],
 	"belt": ["light", "charge.belt"],
 	"insurance": ["light", "charge.insurance"],
 	"tint": ["light", "charge.tint"],
@@ -34,7 +39,14 @@ const CHARGES := {
 ## Speeding by how much over: [upper bound km/h, article, points].
 const SPEED_POINTS := [[20, "128³-m. 1-q.", 0.5], [40, "128³-m. 2-q.", 1.0], [60, "128³-m. 3-q.", 1.5],
 		[9999, "128³-m. 4-q.", 2.0]]
-const POINTS := {"tint": ["126-m. 1-q.", 0.5]}
+## red: "Svetoforning taqiqlovchi signaliga ... qaramay o'tib ketish"
+## (jarimaBallari.ts line 196); overtake: "Quvib o'tish qoidalarini buzish"
+## (line 214; the same table's 128⁵-m. 2-q., line 205, "qarama-qarshi
+## harakat uchun mo'ljallangan tomonga chiqish", 1 point too, may be the
+## article a court picks for the crossing - not settled by the sources).
+## Fine amounts (BHM): not in the user's sources - "tekshirilmagan", none
+## shown (rule 7).
+const POINTS := {"tint": ["126-m. 1-q.", 0.5], "red": ["128⁴-m. 2-q.", 1.0], "overtake": ["128⁹-m.", 1.0]}
 const POINTS_WARN := 8.0 # an SMS warning
 const POINTS_COURT := 12.0 # over this in a year: to court, licence at stake
 

@@ -48,6 +48,8 @@ const ARC_STEP := 0.22 # rad between the points of a rounded kerb
 const STRAIGHT_EPS := 0.06
 
 var name := ""
+## The JSON it was read from (CityCache hashes it).
+var source_path := ""
 ## {id, p: Vector2, signal: bool, out: Array[{edge, dir, half, angle, radius}],
 ##  corners: Array[PackedVector2Array], poly: PackedVector2Array, rank_max}
 var nodes: Array[Dictionary] = []
@@ -89,6 +91,7 @@ static func load_file(path: String) -> RoadNetwork:
 		push_error("city: bad json %s" % path)
 		return null
 	var net := RoadNetwork.new()
+	net.source_path = path
 	net._load(data)
 	return net
 

@@ -29,6 +29,8 @@ var _fps_time := 0.0
 
 
 func _ready() -> void:
+	# The vehicle models load on worker threads while the town is made.
+	ModelPreload.start(Session.car_id())
 	quality = int(Settings.get_value("quality"))
 	_apply_graphics()
 	Settings.changed.connect(func(_k: String) -> void: _apply_graphics())
@@ -86,6 +88,7 @@ func _ready() -> void:
 	peds = PedestrianSystem.new()
 	add_child(peds)
 	peds.setup(city, traffic, rig.camera, car, quality)
+	ModelPreload.finish()
 
 	Loading.stage("hud")
 	hud = PatrolHud.new()
@@ -126,6 +129,10 @@ func _ready() -> void:
 	pause_menu.restart.connect(func() -> void: Session.restart_drive())
 	pause_menu.quit_to_menu.connect(func() -> void: Session.back_to_menu())
 	pause_menu.edit_layout.connect(func() -> void: _resume())
+	pause_menu.shift_running = Session.mode == Session.Mode.PATROL
+	pause_menu.end_shift.connect(func() -> void:
+		_resume()
+		director.end_shift("player"))
 	_debug_options()
 	Loading.stage("first frame")
 	car.lamp_prewarm = true
@@ -395,13 +402,13 @@ func _notification(what: int) -> void:
 			if hud:
 				hud.release_touch()
 			# (Not in a --perf run: a desktop window losing focus would pause it.)
-			if pause_menu and Settings.is_mobile() and not DebugShots.perf:
+			if pause_menu and Settings.is_mobile() and not DebugShots.perf and DebugShots.shot_dir == "":
 				_pause()
 
 
 func _pause() -> void:
-	if pause_menu == null:
-		return
+	if pause_menu == null or (director and director.shift_over):
+		return # (the end-of-shift report has its own buttons)
 	get_tree().paused = true
 	# The touch-layout editor is not in this game yet: no button for it.
 	pause_menu.open(false, false)

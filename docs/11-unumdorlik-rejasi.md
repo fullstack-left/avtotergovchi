@@ -38,6 +38,10 @@ chiqaradi:
   solishtirish uchun; o'yinchi joyida tursa draw'lar kadrma-kadr bir xil chiqadi).
 - `--no-merge` — mashina qismlari birlashtirilmaydi (`CarMerge`, 5-bo'lim): oldin/keyin
   rasmi uchun.
+- `--no-city-cache` — shahar keshi (C3) o'qilmaydi va yozilmaydi: shahar har safar
+  quriladi (oldin/keyin solishtirish). `CITY built ... cache hit | miss <sabab> | off`
+  qatori keshdan yuklangan-yuklanmaganini aytadi.
+- `--no-model-preload` — mashina modellari oqimlarda oldindan yuklanmaydi (C4).
 
 Telefon taqlidi (Git Bash, `game/` dan):
 
@@ -121,6 +125,54 @@ Yuklash: traffic qismlarini birlashtirish 20 mashinada 65–110 ms (kompyuter; h
 birinchi marta ~12–15 ms, keyingilari keshdan ~1,5–2 ms) — telefonda taxminan +0,2–0,4 s.
 `--perf` bilan `TRAFFIC merged N near models in X ms` chiqadi.
 
+### Yuklash: C3 (shahar keshi) va C4 (modellarni oldindan yuklash) (2026-11-13, kech)
+
+`LOAD step ...` qatorlari, ms. "Oldin" — HEAD (`1f3820b`) toza nusxasi, "sovuq" — kesh
+papkasi o'chirilgan (birinchi ishga tushish: shahar quriladi va keshga yoziladi),
+"issiq" — kesh bor. Har biri 3 yurish o'rtachasi (telefon taqlidida sovuq/issiq 5–6
+yurish), navbatma-navbat; shaderlar keshda (ikkinchi ishga tushish). "Tayyor" —
+`LOAD done`, "ochildi" — `LOAD uncovered` (shader isitish bilan).
+
+| Holat | shahar qurilishi (`CITY built`) | city | car | traffic | tayyor | ochildi |
+|---|---|---|---|---|---|---|
+| Telefon taqlidi, oldin | 1160–1225 | 1330 | 320 | 630 | 2450 | 3120 |
+| Telefon taqlidi, sovuq | 1400–1480 (shundan yozish ~185) | 1590 | 280 | 357 | 2400 | 3105 |
+| Telefon taqlidi, **issiq** | **270–305** (keshdan o'qish ~90) | **436** | 285 | **355** | **1260** | **1950** |
+| Kompyuter, oldin | 1750–1775 | 1930 | 725 | 1050 | 3870 | 4120 |
+| Kompyuter, sovuq | 2200–2700 (shundan yozish ~580) | 2570 | 673 | 647 | 4040 | 4300 |
+| Kompyuter, **issiq** | **480–590** | **694** | 667 | **557** | **2064** | **2324** |
+
+Telefon taqlidi — `gl_compatibility`, `--quality=1 --touch`, 20 mashina, 18 odam,
+1600×720; kompyuter — Forward+ (Vulkan), standart sifat (2), 34 mashina. Ikkinchi ishga
+tushishdan boshlab yuklash telefon taqlidida **−1,2 s (−48 %)**, kompyuterda **−1,8 s
+(−47 %)**. Birinchi ishga tushish deyarli o'zgarmadi: keshga yozish narxi (GL da ~0,19 s,
+Vulkan da ~0,58 s — mesh'lar GPU dan qaytarib o'qiladi) modellarni oldindan yuklash
+yutug'i bilan qoplanadi. Telefonda (×3 taxmin, **telefon ulanmagan, tekshirilmagan**):
+shahar ~3,5–4 s → ~1,2 s, traffic ~1,9 → ~1,1 s.
+
+Ichida: keshdan o'qish ~90 ms (md5 tekshiruvi ~11 ms, `ResourceLoader.load` ~70 ms,
+6,6 MB siqilgan fayl; siqilmagani 23 MB, o'qish ~130 ms). Kesh bilan "commit" 180 → 13 ms
+(`index()` va `commit()` qilinmaydi). Shaharning qolgan vaqti — materiallar va yer
+(~20 ms, kompyuterda ~160 ms — tekstura yuklash), svetofor va belgilar, daraxtlar
+(`TreeKit.plant`), to'xtab turgan mashinalar: bular keshlanmaydi (tugunlar, sozlamaga
+bog'liq).
+
+C4 alohida (issiq kesh, navbatma-navbat 3 juft yurish): telefon taqlidida traffic qadami
+753–828 → 386–454 ms, "tayyor" 1560–1718 → 1231–1372 ms (−340 ms); kompyuterda "tayyor"
+2594–2645 → 2004–2048 ms (−570 ms). Shahar qadami +30…50 ms (oqimlar disk/CPU uchun
+raqobatlashadi).
+
+Bir xillik: `tests/city_cache_check.tscn` (headless) kessiz qurilgan shaharni keshdan
+yuklangani bilan tugunma-tugun solishtiradi — 4060 tugun va ma'lumot (nomlar, transformlar,
+renderer'dan qaytarib o'qilgan mesh massivlari, MultiMesh buferlari, to'qnashuv yuzalari,
+chiroq boshlari, radarlar, odamlar, zebra, RNG) farqsiz, telefon (`--quality=1 --touch`) va
+kompyuter (sifat 2) sozlamalarida. Shahar skrinshoti (`--view=-330,5,5,-900,8`): kesh bilan
+/ kessiz farq faqat daraxt tojlari qirrasida, ularning soyasida va uzoqdagi mashinada
+(shamol va vaqt fazasi: kesh bilan sahna ertaroq ochiladi); binolar, yo'l, chiziqlar,
+devorlar piksel aniqligida bir xil. Trassa skrinshoti olinmadi (o'sha paytda boshqa ishchi
+`traffic_system.gd` ni tahrirlayotgan edi, keyin oyna ochish taqiqlandi) — mesh solishtiruvi
+qishloq bo'laklarini ham qamraydi.
+
 ### Ajratish tajribalari (shahar, o'rta, bitta tizim olib tashlanadi)
 
 | Tajriba | GPU ms | draw | uchburchak | asosiy oqim @60 ms | Xulosa |
@@ -188,6 +240,7 @@ Traffic ishida topilgan ikki uzilish manbai (ikkalasi ham rad etildi, 4-bo'lim):
    10–20, belgilar 8, fasad 4, metall 4, odamlar 1–2).
 8. **To'xtatishdagi uzilishlar** — 39 ms (director) va 87–134 ms kadrlar (yuqorida).
 9. **Yuklash** — shahar qurilishi 1,1–1,25 s (telefonda ~3–4 s), traffic 0,3–0,4 s.
+   **Keyin (C3, C4):** issiq keshda shahar 0,27–0,3 s, traffic qadami 0,36 s (telefon taqlidi).
 10. **Svetoforlar** — 36 ta `TrafficLight._process` + `SignalController` har kadr: 0,075 ms.
     **Tuzatildi** (5-bo'lim).
 11. **Asfalt bo'laklari** — ko'rinish masofasi cheklanmagan edi: shaharda g'arbga qaraganda
@@ -238,8 +291,8 @@ Har band: nima, kutiladigan foyda, xavf, mehnat, tekshirish. "Egasi" — kim qil
 |---|---|---|---|---|---|
 | C1 | **Bajarildi:** asfalt bo'laklariga ko'rinish masofasi (tuman to'liq bo'lgan joygacha + bo'lak yarim diagonali) | shaharda −28 sahna draw (−15 %), trassada −3 | Yo'q (skrinshot farqi shovqin darajasida) | — | 5-bo'lim |
 | C2 | **Bajarildi:** `TrafficLight._process` faqat yashil miltillaganda, material faqat holat almashganda; `SignalController` 20 Hz | 0,075 → 0,007 ms/kadr | Yo'q (chiroq ≤ 0,05 s kech) | — | 5-bo'lim |
-| C3 | Shahar mesh'larini keshlash: birinchi qurilishdan keyin `user://city_cache/` ga `ResourceSaver` (bo'lak mesh'lari + to'qnashuv yuzalari), kalit — `region.json` xeshi + sifat + lite + `CityBuilder.CACHE_VERSION` | telefonda yuklash −2…3 s (1,2 s → ~0,2 s kompyuterda) | O'rta (kod o'zgarganda versiyani oshirish esdan chiqmasin) | 1 kun | `LOAD step city`; kesh bilan / kessiz skrinshot bir xil |
-| C4 | Traffic: to'liq mashina sahnalarini dangasa yaratish (faqat birinchi marta yaqin LOD kerak bo'lganda) | yuklash −0,3 s (telefonda ~1 s) | O'rta (birinchi ko'rinishda hitch bo'lmasin — yuklash ekranida isitish) | 3 soat | `LOAD step hud (previous traffic ...)` |
+| C3 ✅ | **Bajarildi** (`game/src/city/city_cache.gd`): birinchi qurilishdan keyin bo'lak mesh'lari, to'qnashuv yuzalari va qurilishdan chiqadigan ma'lumot (chiroq boshlari, radarlar, odamlar, daraxt nuqtalari, oqlangan tanalar, zebra, piyoda halqalari, qishloq belgilari, RNG holati) bitta siqilgan `.res` ga — `user://city_cache/<shahar>_q<sifat>[_lite].res` (+ `.json` manifest; ~6,6 MB). Kalit — shahar JSON md5 + sifat + lite + `CityBuilder.CACHE_VERSION` + dvigatel va o'yin versiyasi; muharrir build'ida yana quruvchi skriptlar (`city_builder`, `block_builder`, `rural_builder`, `road_network`, `city_cache`, `mesh_util`, `proc_geo`) va `assets/props` md5 — ishlab chiqishda eski kesh o'qilmaydi (eskirsa log nima o'zgarganini aytadi). Yozish: eski manifest o'chiriladi, fayl vaqtinchalik nomga yoziladi, md5 olinadi, qayta nomlanadi, keyin manifest (vaqtinchalik + qayta nomlash). O'qish: manifest kaliti, fayl hajmi, md5, resurs ichidagi kalit va har mesh'ning cho'qqi soni tekshiriladi; xato bo'lsa qayta quriladi va ustidan yoziladi. `RuralBuilder` o'zgarmadi (u faqat `CityBuilder` bo'laklariga yozadi — hammasi keshga kiradi). Brauzerda o'chiq. Issiq yuklash −1,2 s (telefon taqlidi, 2-bo'lim). Avvalgi reja: `ResourceSaver` bilan bo'lak mesh'lari + to'qnashuv, kalit — `region.json` + sifat + lite + `CACHE_VERSION` | telefonda yuklash −2…3 s (1,2 s → ~0,2 s kompyuterda) | O'rta (kod o'zgarganda `CACHE_VERSION` ni oshirish esdan chiqmasin — eksport qilingan o'yin faqat shu va o'yin versiyasini biladi) | 1 kun | `LOAD step city`; `tests/city_cache_check.tscn` |
+| C4 ↻ | **O'zgartirib bajarildi:** dangasa yaratish **rad etildi**, o'rniga mashina modellari yuklash ekranida oqimlarda yuklanadi (`game/src/traffic/model_preload.gd`; `patrol.gd` boshida `ModelPreload.start`, traffic yaratilgach `finish`). O'lchov: traffic yaratishning asosiy qismi mashina sahnalarini diskdan o'qish edi (har modelning birinchi `load()`i). Oldindan yuklangandan keyin ham bitta to'liq traffic modeli asosiy oqimda ~8 ms (telefon taqlidi: 20 mashina 155–162 ms) — telefonda ~20–25 ms, ya'ni mashina birinchi marta yaqinlashganda 60 fps kadridan uzun uzilish (4.1 dagi `visible` almashinuvi 18–34 ms uzilish bergani kabi). Dangasalik yuklashdan yana ~0,1 s olardi, lekin o'yin paytiga uzilish qo'shardi. `traffic_system.gd` o'zgarmadi. Headless'da o'chiq (dummy renderer mesh xotirasi oqimlarga chidamaydi). Natija: traffic qadami −0,37 s (telefon taqlidi), −0,5 s (kompyuter). Avvalgi reja: to'liq mashina sahnalarini dangasa yaratish | yuklash −0,3 s (telefonda ~1 s) | O'rta (birinchi ko'rinishda hitch bo'lmasin — yuklash ekranida isitish) | 3 soat | `LOAD step hud (previous traffic ...)` |
 | C5 | Belgilar soyasi faqat Yuqori sifatda (daraxt va ustunlar siyosati kabi) | 35 m ichida −6…8 soya draw | Kichik vizual (belgi ustunining soyasi) | 15 daq | skrinshot; qaror egasi bilan |
 | C6 | Svetoforning 3 linzasini bitta draw (instance uniform bilan shader) | chorrahada −2 draw / svetofor (−8…16) | O'rta (Compatibility da instance uniform tekshirilsin) | 2 soat | `PERF_DRAW city:traffic_lights` |
 | C7 | Telefonda soya xaritasi 2048 → 1024 (`directional_shadow/size.mobile`) — faqat telefonda GPU o'lchab | telefon GPU −0,2…0,5 ms (taxmin) | Vizual: soya qirrasi yumshoqroq | 5 daq | telefonda GPU ms va skrinshot |
@@ -267,6 +320,9 @@ Har band: nima, kutiladigan foyda, xavf, mehnat, tekshirish. "Egasi" — kim qil
 | `game/src/vehicle/car.gd` | `merge_parts` (V1), raqamlar bitta mesh, `lamp_red` linzalar birlashgandan keyin topiladi | — |
 | `game/src/vehicle/headlamp_insides.gd` | reflektor/hoshiya bitta, linzalar bitta, lampochkalar bitta mesh | 10 → 3 draw |
 | `game/src/vehicle/police_lights.gd` | `apply_livery`: ko'k raqam birlashgan raqam mesh'iga | — |
+| `game/src/city/city_cache.gd` (yangi), `city_builder.gd`, `road_network.gd` (`source_path`) | C3: shahar keshi; `CITY built` qatorida `cache ...` va bosqichlar (`ground`, `meshes`, `cache save` / `cache load`, `commit`); `--no-city-cache` | issiq yuklash: shahar 1,33 → 0,44 s (telefon taqlidi) |
+| `game/src/traffic/model_preload.gd` (yangi), `game/src/game/patrol.gd` | C4: mashina modellari oqimlarda oldindan; `--no-model-preload` | traffic 0,63 → 0,36 s |
+| `game/tests/city_cache_check.tscn` (yangi) | kesh = qurilgan shahar (tugunma-tugun), kesilgan/buzilgan fayl rad etiladi; headless | — |
 | `game/tests/bake_far_lods.tscn` (yangi) | uzoq traffic modellarining LOD larini pishiradi → `assets/cars/lod/baked/` | yuklashda ~50 ms tejaladi |
 | `game/src/debug/perf_probe.gd`, `perf_detail.gd` | `PERF_CAR`, `--hitch-ms` | — |
 
@@ -305,7 +361,7 @@ Kompyuter ustuni — o'sha byudjetning kompyuterdagi ekvivalenti (÷3, telefonda
 | Render oqimi CPU | ≤ 5 ms | ≤ 1,2 ms | 1,17 |
 | GPU | ≤ 12 ms | (kompyuter GPU si ko'rsatkich emas) | 0,83 |
 | Bir kadr uzilishi | ≤ 50 ms | `PERF2_HITCH` yo'q | 39–134 ms (to'xtatish) |
-| Yuklash (ikkinchi ishga tushish) | ≤ 4 s | ≤ 1,5 s | 2,4–2,9 s |
+| Yuklash (ikkinchi ishga tushish) | ≤ 4 s | ≤ 1,5 s | 2,4–2,9 s → **1,23–1,35 s** (C3, C4; shader isitish bilan ochilishi 1,9–2,0 s) |
 
 Xulosa: kompyuterdagi telefon taqlidida shahar gavjum ssenariysi byudjetdan asosan traffic
 skripti (T1–T5), o'yinchi mashinasi draw'lari (V1) va to'xtatishdagi uzilishlar (P6) bilan

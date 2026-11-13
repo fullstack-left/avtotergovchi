@@ -144,6 +144,16 @@
   "uz_cyrl": "Гувоҳнома яроқсиз",
   "uz_latn": "Guvohnoma yaroqsiz"
  },
+ "charge.overtake": {
+  "ru": "Нарушение правил обгона",
+  "uz_cyrl": "Қоидага зид қувиб ўтиш",
+  "uz_latn": "Qoidaga zid quvib o‘tish"
+ },
+ "charge.red": {
+  "ru": "Проезд на красный",
+  "uz_cyrl": "Қизил чироқда ўтиш",
+  "uz_latn": "Qizil chiroqda o‘tish"
+ },
  "charge.registration": {
   "ru": "Техпаспорт не соответствует",
   "uz_cyrl": "Техпаспорт мос эмас",
@@ -264,6 +274,11 @@
   "uz_cyrl": "Кўринди: ҳайдовчи хавфсизлик камарини тақмаган",
   "uz_latn": "Ko‘rindi: haydovchi xavfsizlik kamarini taqmagan"
  },
+ "ev.bodycam": {
+  "ru": "Есть запись бодикамеры — сильное доказательство",
+  "uz_cyrl": "Боди-камера ёзуви бор — кучли далил",
+  "uz_latn": "Bodi-kamera yozuvi bor — kuchli dalil"
+ },
  "ev.camera": {
   "ru": "Камера {0}: {1} км/ч, ограничение {2}",
   "uz_cyrl": "Камера {0}: {1} км/соат, чеклов {2}",
@@ -274,10 +289,40 @@
   "uz_cyrl": "Ҳозирча далил йўқ. Текширув ўтказинг",
   "uz_latn": "Hozircha dalil yo‘q. Tekshiruv o‘tkazing"
  },
+ "ev.overtake_camera": {
+  "ru": "Камера ({0}): обгон через двойную сплошную",
+  "uz_cyrl": "Камера ({0}): қўш узлуксиз чизиқни кесиб қувиб ўтган",
+  "uz_latn": "Kamera ({0}): qo‘sh uzluksiz chiziqni kesib quvib o‘tgan"
+ },
+ "ev.overtake_eye": {
+  "ru": "Вы видели (фиксация): обгон через двойную сплошную — {0}",
+  "uz_cyrl": "Сиз кўрдингиз (қайд): қўш узлуксиз чизиқни кесиб қувиб ўтди — {0}",
+  "uz_latn": "Siz ko‘rdingiz (qayd): qo‘sh uzluksiz chiziqni kesib quvib o‘tdi — {0}"
+ },
+ "ev.overtake_weak": {
+  "ru": "Водитель: «Я не пересекал линию!» Доказательство — только ваши глаза (нет бодикамеры)",
+  "uz_cyrl": "Ҳайдовчи: “Чизиқни босмадим!” Далил — фақат кўзингиз (боди-камера йўқ)",
+  "uz_latn": "Haydovchi: “Chiziqni bosmadim!” Dalil — faqat ko‘zingiz (bodi-kamera yo‘q)"
+ },
  "ev.radar": {
   "ru": "Радар (ваша фиксация): {0} км/ч, ограничение {1}",
   "uz_cyrl": "Радар (сиз қайд этдингиз): {0} км/соат, чеклов {1}",
   "uz_latn": "Radar (siz qayd etdingiz): {0} km/soat, cheklov {1}"
+ },
+ "ev.red_camera": {
+  "ru": "Камера ({0}): проезд на красный",
+  "uz_cyrl": "Камера ({0}): қизил чироқда ўтган",
+  "uz_latn": "Kamera ({0}): qizil chiroqda o‘tgan"
+ },
+ "ev.red_eye": {
+  "ru": "Вы видели (фиксация): проезд на красный — {0}",
+  "uz_cyrl": "Сиз кўрдингиз (қайд): қизил чироқда ўтди — {0}",
+  "uz_latn": "Siz ko‘rdingiz (qayd): qizil chiroqda o‘tdi — {0}"
+ },
+ "ev.red_weak": {
+  "ru": "Водитель: «Я проехал на жёлтый!» Доказательство — только ваши глаза (нет бодикамеры)",
+  "uz_cyrl": "Ҳайдовчи: “Сариқда ўтгандим!” Далил — фақат кўзингиз (боди-камера йўқ)",
+  "uz_latn": "Haydovchi: “Sariqda o‘tgandim!” Dalil — faqat ko‘zingiz (bodi-kamera yo‘q)"
  },
  "foot.far": {
   "ru": "Подойдите ближе к машине",
@@ -859,6 +904,11 @@
   "uz_cyrl": "Қаердан бошлаш",
   "uz_latn": "Qayerdan boshlash"
  },
+ "pause.end_shift": {
+  "ru": "Завершить смену",
+  "uz_cyrl": "Навбатни якунлаш",
+  "uz_latn": "Navbatni yakunlash"
+ },
  "pause.layout": {
   "ru": "Расположение кнопок",
   "uz_cyrl": "Тугмаларни жойлаштириш",
@@ -939,6 +989,11 @@
   "uz_cyrl": "Enter — машинадан тушиш",
   "uz_latn": "Enter — mashinadan tushish"
  },
+ "prompt.record": {
+  "ru": "X — зафиксировать",
+  "uz_cyrl": "X — қайд этиш",
+  "uz_latn": "X — qayd etish"
+ },
  "prompt.stop": {
   "ru": "T — сигнал остановки",
   "uz_cyrl": "T — тўхтатиш сигнали",
@@ -948,6 +1003,11 @@
   "ru": "E — запросить документы",
   "uz_cyrl": "E — ҳужжатларни сўраш",
   "uz_latn": "E — hujjatlarni so‘rash"
+ },
+ "qayd.recorded": {
+  "ru": "Зафиксировано: {0} — {1}",
+  "uz_cyrl": "Қайд этилди: {0} — {1}",
+  "uz_latn": "Qayd etildi: {0} — {1}"
  },
  "radar.already": {
   "ru": "Эта машина уже зафиксирована",
@@ -978,6 +1038,16 @@
   "ru": "Камера {0}: {1} {2}, {3} — {4} км/ч ({5}). {6}.",
   "uz_cyrl": "{0} камераси: {1} {2}, {3} — {4} км/соат ({5}). {6}.",
   "uz_latn": "{0} kamerasi: {1} {2}, {3} — {4} km/soat ({5}). {6}."
+ },
+ "radio.camera_overtake": {
+  "ru": "Камера {0}: {1} {2}, {3} обогнал через двойную сплошную.",
+  "uz_cyrl": "{0} камераси: {1} {2}, {3} қўш узлуксиз чизиқни кесиб қувиб ўтди.",
+  "uz_latn": "{0} kamerasi: {1} {2}, {3} qo‘sh uzluksiz chiziqni kesib quvib o‘tdi."
+ },
+ "radio.camera_red": {
+  "ru": "Камера {0}: {1} {2}, {3} проехал на красный.",
+  "uz_cyrl": "{0} камераси: {1} {2}, {3} қизил чироқда ўтди.",
+  "uz_latn": "{0} kamerasi: {1} {2}, {3} qizil chiroqda o‘tdi."
  },
  "radio.chase": {
   "ru": "Лочин-7, {0} не остановился. Преследуйте безопасно.",
@@ -1554,6 +1624,151 @@
   "uz_cyrl": "Рулни тепага суриш",
   "uz_latn": "Rulni tepaga surish"
  },
+ "shift.again": {
+  "ru": "Новая смена",
+  "uz_cyrl": "Янги навбат",
+  "uz_latn": "Yangi navbat"
+ },
+ "shift.bribes": {
+  "ru": "Взятка (могли записать)",
+  "uz_cyrl": "Пора (ёзиб қолиниши мумкин)",
+  "uz_latn": "Pora (yozib qolinishi mumkin)"
+ },
+ "shift.chases": {
+  "ru": "Погони",
+  "uz_cyrl": "Таъқиблар",
+  "uz_latn": "Ta’qiblar"
+ },
+ "shift.correct": {
+  "ru": "Верные решения",
+  "uz_cyrl": "Тўғри қарорлар",
+  "uz_latn": "To‘g‘ri qarorlar"
+ },
+ "shift.escaped": {
+  "ru": "ушли {0}",
+  "uz_cyrl": "қочган {0}",
+  "uz_latn": "qochgan {0}"
+ },
+ "shift.new_rank": {
+  "ru": "Новое звание: {0}!",
+  "uz_cyrl": "Янги унвон: {0}!",
+  "uz_latn": "Yangi unvon: {0}!"
+ },
+ "shift.one_minute": {
+  "ru": "До конца смены одна минута",
+  "uz_cyrl": "Навбат тугашига бир дақиқа қолди",
+  "uz_latn": "Navbat tugashiga bir daqiqa qoldi"
+ },
+ "shift.pay": {
+  "ru": "Оплата смены ({0} %)",
+  "uz_cyrl": "Навбат маоши ({0} %)",
+  "uz_latn": "Navbat maoshi ({0} %)"
+ },
+ "shift.protocols": {
+  "ru": "Протоколы",
+  "uz_cyrl": "Баённомалар",
+  "uz_latn": "Bayonnomalar"
+ },
+ "shift.rank": {
+  "ru": "{0} → {1}: ещё {2} опыта",
+  "uz_cyrl": "{0} → {1}: яна {2} тажриба",
+  "uz_latn": "{0} → {1}: yana {2} tajriba"
+ },
+ "shift.rank_top": {
+  "ru": "{0} — высшее звание",
+  "uz_cyrl": "{0} — энг юқори унвон",
+  "uz_latn": "{0} — eng yuqori unvon"
+ },
+ "shift.reason_discipline": {
+  "ru": "Дисциплина исчерпана — смена окончена досрочно, оплата вполовину",
+  "uz_cyrl": "Интизом тугади — навбат эрта якунланди, маош ярим",
+  "uz_latn": "Intizom tugadi — navbat erta yakunlandi, maosh yarim"
+ },
+ "shift.reason_player": {
+  "ru": "Смена завершена",
+  "uz_cyrl": "Навбат якунланди",
+  "uz_latn": "Navbat yakunlandi"
+ },
+ "shift.reason_time": {
+  "ru": "Время смены вышло",
+  "uz_cyrl": "Навбат вақти тугади",
+  "uz_latn": "Navbat vaqti tugadi"
+ },
+ "shift.record_correct": {
+  "ru": "Новый рекорд: за смену верных решений — {0}",
+  "uz_cyrl": "Янги рекорд: бир навбатда {0} та тўғри қарор",
+  "uz_latn": "Yangi rekord: bir navbatda {0} ta to‘g‘ri qaror"
+ },
+ "shift.record_money": {
+  "ru": "Новый рекорд: за смену {0}",
+  "uz_cyrl": "Янги рекорд: бир навбатда {0}",
+  "uz_latn": "Yangi rekord: bir navbatda {0}"
+ },
+ "shift.record_protocols": {
+  "ru": "Новый рекорд: за смену протоколов — {0}",
+  "uz_cyrl": "Янги рекорд: бир навбатда {0} та баённома",
+  "uz_latn": "Yangi rekord: bir navbatda {0} ta bayonnoma"
+ },
+ "shift.record_xp": {
+  "ru": "Новый рекорд: за смену {0} опыта",
+  "uz_cyrl": "Янги рекорд: бир навбатда {0} тажриба",
+  "uz_latn": "Yangi rekord: bir navbatda {0} tajriba"
+ },
+ "shift.records": {
+  "ru": "Фиксации",
+  "uz_cyrl": "Қайдлар",
+  "uz_latn": "Qaydlar"
+ },
+ "shift.released": {
+  "ru": "Отпущено",
+  "uz_cyrl": "Қўйиб юборилган",
+  "uz_latn": "Qo‘yib yuborilgan"
+ },
+ "shift.rewards": {
+  "ru": "Награды",
+  "uz_cyrl": "Мукофотлар",
+  "uz_latn": "Mukofotlar"
+ },
+ "shift.stops": {
+  "ru": "Остановки",
+  "uz_cyrl": "Тўхтатишлар",
+  "uz_latn": "To‘xtatishlar"
+ },
+ "shift.title": {
+  "ru": "Смена окончена",
+  "uz_cyrl": "Навбат тугади",
+  "uz_latn": "Navbat tugadi"
+ },
+ "shift.to_menu": {
+  "ru": "Вернуться в отдел",
+  "uz_cyrl": "Бўлимга қайтиш",
+  "uz_latn": "Bo‘limga qaytish"
+ },
+ "shift.total": {
+  "ru": "Итого: {0}",
+  "uz_cyrl": "Жами: {0}",
+  "uz_latn": "Jami: {0}"
+ },
+ "shift.warnings": {
+  "ru": "Предупреждения",
+  "uz_cyrl": "Огоҳлантиришлар",
+  "uz_latn": "Ogohlantirishlar"
+ },
+ "shift.wrong": {
+  "ru": "Ошибочные решения",
+  "uz_cyrl": "Хато қарорлар",
+  "uz_latn": "Xato qarorlar"
+ },
+ "shift.xp": {
+  "ru": "Опыт +{0}",
+  "uz_cyrl": "Тажриба +{0}",
+  "uz_latn": "Tajriba +{0}"
+ },
+ "shift.xp_line": {
+  "ru": "{0} / {1} опыта",
+  "uz_cyrl": "{0} / {1} тажриба",
+  "uz_latn": "{0} / {1} tajriba"
+ },
  "shop.bought": {
   "ru": "Куплено: {0}",
   "uz_cyrl": "Сотиб олинди: {0}",
@@ -1728,6 +1943,16 @@
   "ru": "Замер тонировки",
   "uz_cyrl": "Ойна қорайтирилишини ўлчаш",
   "uz_latn": "Oyna qoraytirilishini o‘lchash"
+ },
+ "viol.overtake": {
+  "ru": "обогнал через двойную сплошную",
+  "uz_cyrl": "қўш узлуксиз чизиқни кесиб қувиб ўтди",
+  "uz_latn": "qo‘sh uzluksiz chiziqni kesib quvib o‘tdi"
+ },
+ "viol.red": {
+  "ru": "проехал на красный",
+  "uz_cyrl": "қизил чироқда ўтди",
+  "uz_latn": "qizil chiroqda o‘tdi"
  },
  "where.navkent": {
   "ru": "Навкент, Старый город",

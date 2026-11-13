@@ -42,6 +42,10 @@ kamaytiradi. Shunda "ko'proq jarima yoz" emas, "to'g'ri ishla" degan odat mukofo
 Navbat oxiridagi mukofot Intizomga ko'paytiriladi (Intizom 100 → ×1,0; 50 → ×0,5).
 "Haqiqiy" rejim: +25 %.
 
+Navbat (B1): 20 daqiqa o'yin vaqti. Maosh navbat oxirida to'lanadi: erta yakunlansa o'tgan
+vaqt ulushiga, Intizom 0 bo'lsa yarmi. Mukofotlar hozircha qaror paytida darhol to'lanadi
+(Intizom koeffitsienti hali qo'llanmaydi).
+
 **Kutilgan daromad:** 1-bobda navbatiga ~500 ming, 3-bobda ~1,5 mln, 5-bobda ~3,5 mln.
 
 ## 3. Sarflar

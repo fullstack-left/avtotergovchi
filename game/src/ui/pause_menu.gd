@@ -1,17 +1,22 @@
 class_name PauseMenu
 extends CanvasLayer
 ## Pause overlay: resume, restart, quick settings, back to the menu (with a
-## warning that leaving a running exam costs 100 points — rule №26).
+## warning that leaving a running exam costs 100 points — rule №26). On a
+## patrol shift also "end the shift" (the end-of-shift report).
 
 signal resume
 signal restart
 signal quit_to_menu
 signal edit_layout
+signal end_shift
 
 var _panel: PanelContainer
 var _warn: Label
 var _restart: Button
 var _layout_btn: Button
+var _end_btn: Button
+## The patrol sets it: the shift can be ended from here.
+var shift_running := false
 var _settings: SettingsPanel
 
 
@@ -46,6 +51,9 @@ func _ready() -> void:
 	_restart = _tile(Loc.t("pause.restart"), "restart", Color(1.0, 0.6, 0.2))
 	_restart.pressed.connect(func() -> void: restart.emit())
 	v.add_child(_restart)
+	_end_btn = _tile(Loc.t("pause.end_shift"), "flag", UITheme.CAUTION)
+	_end_btn.pressed.connect(func() -> void: end_shift.emit())
+	v.add_child(_end_btn)
 	var b_settings := _tile(Loc.t("menu.settings"), "gear", UITheme.INFO)
 	b_settings.pressed.connect(_open_settings)
 	v.add_child(b_settings)
@@ -67,6 +75,7 @@ func open(exam_running: bool, touch_controls := false) -> void:
 	visible = true
 	_warn.visible = exam_running
 	_layout_btn.visible = touch_controls
+	_end_btn.visible = shift_running
 	_panel.visible = true
 	# A quick pop-in, as mobile games do.
 	_panel.pivot_offset = _panel.size * 0.5

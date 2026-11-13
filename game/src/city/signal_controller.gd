@@ -65,6 +65,18 @@ func may_enter(node_id: int, edge_id: int) -> bool:
 	return a == TrafficLight.Aspect.OFF or a == TrafficLight.Aspect.GREEN or a == TrafficLight.Aspect.GREEN_BLINK
 
 
+## Seconds since the light shown along edge_id turned red (INF when it is
+## not red, and in the red + yellow before the next green as well as in red).
+## TrafficSystem's red-light runners only go in during the first moments.
+func red_age(node_id: int, edge_id: int) -> float:
+	var j: Dictionary = junctions.get(node_id, {})
+	if j.is_empty() or not (j["phases"] as Dictionary).has(edge_id):
+		return INF
+	var local := fposmod(_t + float(j["offset"]) - int(j["phases"][edge_id]) * cycle() * 0.5, cycle())
+	var red_from := GREEN_S + BLINK_S + YELLOW_S
+	return local - red_from if local >= red_from else INF
+
+
 ## The aspect of phase 0 or 1 at time t of a junction's cycle. Phase 1 runs
 ## half a cycle behind phase 0; between their greens both are red for
 ## ALL_RED_S, then the next one shows red + yellow.

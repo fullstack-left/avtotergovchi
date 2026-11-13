@@ -5,7 +5,9 @@ extends CanvasLayer
 ##     car it is on;
 ##   * the action buttons: radar, record (Qayd), stop signal, out of / into
 ##     the car, talk to the driver; on foot a thumb stick;
-##   * the prompt line ("V - get out"), the radio (Markaz), the stop panel.
+##   * the prompt line ("V - get out"), the radio (Markaz), the stop panel;
+##   * a violation the inspector has just seen (a red light, an overtake
+##     over the solid line): the card with the car and the lit Qayd button.
 ## Keys: Y radar, X record, T stop signal, Enter out / in, E documents.
 
 signal radar_pressed
@@ -34,6 +36,10 @@ var radio_box: PanelContainer
 var radio_label: Label
 var stop_panel: StopPanel
 var money_label: Label
+var witness_box: PanelContainer
+var witness_title: Label
+var witness_text: Label
+var witness_on := false
 var on_foot := false
 var touch_mode := false
 var _bracket_pos := Vector2.ZERO
@@ -75,6 +81,20 @@ func setup() -> void:
 		rv.add_child(l)
 	radar_box.visible = false
 	root.add_child(radar_box)
+
+	witness_box = PanelContainer.new()
+	witness_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	witness_box.add_theme_stylebox_override("panel", UITheme.box(Color(0.1, 0.06, 0.03, 0.88), 16, 2, UITheme.CAUTION, 12))
+	var wv := VBoxContainer.new()
+	wv.add_theme_constant_override("separation", 2)
+	witness_box.add_child(wv)
+	witness_title = UITheme.label("", 15, UITheme.CAUTION, true)
+	witness_text = UITheme.label("", 19, UITheme.TEXT, true)
+	for l in [witness_title, witness_text]:
+		(l as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		wv.add_child(l)
+	witness_box.visible = false
+	root.add_child(witness_box)
 
 	money_label = UITheme.label("", 17, UITheme.CAUTION, true)
 	money_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -171,8 +191,10 @@ func _layout() -> void:
 		for b in [b_radar, b_stop, b_door, b_talk]:
 			_place(b, Vector2(x, y), b.base_size)
 			y += b.base_size.y + 10.0
-	# Record: next to the radar readout while measuring.
+	# Record: next to the radar readout while measuring (or the card of a
+	# violation just seen).
 	_place(b_record, Vector2(radar_box.position.x + 222.0, T + 70.0), b_record.base_size)
+	_place_witness()
 	var sd := minf(220.0, vp.y * 0.34)
 	_place(stick, Vector2(L + 20.0, B - sd), Vector2(sd, sd))
 	_place(b_run, Vector2(R - 90.0, B - 160.0), b_run.base_size)
@@ -203,19 +225,22 @@ func show_radar(on: bool, info: Dictionary) -> void:
 	radar_box.visible = on
 	b_radar.lit = on
 	if not on:
-		b_record.visible = false
+		_set_record(false)
+		_place_witness()
 		return
 	if info.is_empty():
 		radar_speed.text = "--"
 		radar_speed.add_theme_color_override("font_color", UITheme.TEXT_DIM)
 		radar_info.text = Loc.t("radar.search")
-		b_record.visible = false
+		_set_record(false)
+		_place_witness()
 		return
 	if info.has("blocked"):
 		radar_speed.text = "--"
 		radar_speed.add_theme_color_override("font_color", UITheme.TEXT_DIM)
 		radar_info.text = str(info["blocked"])
-		b_record.visible = false
+		_set_record(false)
+		_place_witness()
 		return
 	var kmh := roundi(float(info["kmh"]))
 	var over := kmh - int(info["limit"])
@@ -224,7 +249,47 @@ func show_radar(on: bool, info: Dictionary) -> void:
 			else UITheme.GO))
 	radar_info.text = "%s  ·  %d  ·  %s %s" % [str(info["plate"]), int(info["limit"]), str(info["colour"]),
 			Loc.t("kind." + str(info["kind"]))]
-	b_record.visible = over > 10
+	_set_record(over > 10)
+	_place_witness()
+
+
+func _set_record(radar_over: bool) -> void:
+	b_record.visible = radar_over or witness_on
+	b_record.lit = witness_on
+
+
+## The card of a violation just seen ({} hides it): what, which car.
+func show_witness(on: bool, what := "", car_text := "") -> void:
+	witness_on = on
+	witness_box.visible = on
+	if on:
+		witness_title.text = what.to_upper()
+		witness_text.text = car_text
+	_set_record(false) # (the radar, when on, sets it again next frame)
+	_place_witness()
+
+
+## Under the radar readout when that shows, else in its place; the Qayd
+## button beside it.
+func _place_witness() -> void:
+	if witness_box == null:
+		return
+	var vp := get_viewport().get_visible_rect().size
+	var safe := UITheme.safe_margins(get_viewport())
+	var T := M + float(safe["top"])
+	var L := M + float(safe["left"])
+	var W := vp.x - 2.0 * M - float(safe["left"]) - float(safe["right"])
+	witness_box.reset_size()
+	witness_box.custom_minimum_size = Vector2(300, 0)
+	var y := T + 64.0
+	if radar_box.visible:
+		y = radar_box.position.y + radar_box.size.y + 8.0
+	witness_box.position = Vector2(L + W * 0.5 - witness_box.size.x * 0.5, y)
+	if witness_on:
+		var by := y + (witness_box.size.y - b_record.base_size.y) * 0.5
+		_place(b_record, Vector2(witness_box.position.x + witness_box.size.x + 10.0, by), b_record.base_size)
+	else:
+		_place(b_record, Vector2(radar_box.position.x + 222.0, T + 70.0), b_record.base_size)
 
 
 func set_bracket(on: bool, pos: Vector2, hot: bool) -> void:

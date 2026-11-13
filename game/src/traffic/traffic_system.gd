@@ -105,6 +105,40 @@ const LAMP_GROUPS := ["brake", "left", "right"]
 
 signal car_escaped(index: int)
 signal car_stopped(index: int)
+## A driver broke a rule just now ("red": into a junction on red;
+## "overtake": over the double solid centre line). PatrolDirector decides
+## whether the inspector or a camera saw it.
+signal violation(index: int, kind: String)
+
+## Violators (docs/04 section 4), see the "violators" section below. Shares
+## of the drivers; most of them never meet the chance (a light turning
+## yellow just ahead, a slow car ahead on the open road), so a violation
+## near the player is occasional. --test-redlight / --test-overtake set 1.
+const RED_RUNNER_SHARE := 0.12
+## A runner goes in only this long after its light turned red: the crossing
+## road still stands then (ALL_RED_S + RED_YELLOW_S = 2.5 s before its green).
+const RED_RUN_WINDOW := 1.5
+const OVERTAKER_SHARE := 0.45 # of the speeders
+## Overtaking: the oncoming lane empty this far ahead (m) to start; the next
+## junction at least this far (m); something coming closer than OT_ABORT_S
+## seconds of closing - back in; one driver at most every OT_COOL s.
+const OT_CLEAR := 420.0
+const OT_ROOM := 400.0
+const OT_ABORT_S := 3.0
+const OT_COOL := 45.0
+const OT_MAX_S := 24.0
+const OT_LAT_SPEED := 1.8
+const OT_SPEED_MIN := 25.0 # m/s: only where the limit is 90+ km/h (not in the villages, not at the post)
+var red_share := RED_RUNNER_SHARE
+var overtake_share := OVERTAKER_SHARE
+var _ot_active: Array[int] = []
+var _region_ready := false
+var _rl := PackedVector2Array() # the country road's centre line (chainage)
+var _rc := PackedFloat32Array()
+var _ot_junctions := PackedFloat32Array() # chainages of the junctions on it
+var _seg_trassa := PackedByteArray()
+var _player_ch := -1.0
+var _viol_count := {"red": 0, "overtake": 0, "abort": 0}
 
 var net: RoadNetwork
 var signals: SignalController
@@ -603,6 +637,7 @@ func _physics_process(dt: float) -> void:
 						bus_at += 1
 			print("TRAFFIC active=%d moving=%d stuck40=%d longest_still=%.0f at_bus_stop=%d" % [n, moving,
 					stuck, longest, bus_at])
+			_log_violators()
 
 
 func _despawn(i: int) -> void:
@@ -622,6 +657,8 @@ func _drive(i: int, car: Dictionary, dt: float) -> void:
 	var half_len: float = car["half_len"]
 	var my_hw: float = car.get("half_w", 0.9)
 	var mode := str(car.get("mode", "drive"))
+	if int(car.get("viol_uid", -1)) != int(car.get("uid", 0)):
+		_roll_violator(car)
 	# Wanted speed: the road's, this driver's pace, slower into a bend.
 	# The ordinary driver keeps to the road's usual pace (below the limit);
 	# a speeder goes by the limit, over it.
@@ -718,7 +755,14 @@ func _drive(i: int, car: Dictionary, dt: float) -> void:
 	if wg < gap:
 		gap = wg
 		lead_v = 0.0
+	# An overtaker coming at it in its own lane (set by that car's scan).
+	if Engine.get_physics_frames() - int(car.get("ot_block_f", -100)) < 20 and mode != "stopped":
+		var bg := float(car["ot_block"])
+		if bg < gap:
+			gap = bg
+			lead_v = 0.0
 	var lat_speed := LAT_SPEED
+	var a_boost := 1.0
 	# Pulling over for the patrol: over to the kerb (on a road with two lanes
 	# each way first into the outer lane, when nobody comes up it close
 	# behind), to a stop there.
@@ -765,6 +809,14 @@ func _drive(i: int, car: Dictionary, dt: float) -> void:
 		car["committed"] = true # through every light
 	else:
 		car["lat_target"] = dodge
+		if str(car.get("ot", "")) != "" or (car.get("overtaker", false) and dodge == 0.0 and _on_trassa(seg)):
+			var r := _overtake(i, car, sg, s, v, v0, gap, lead_v, dt)
+			if not r.is_empty():
+				v0 = r["v0"]
+				gap = r["gap"]
+				lead_v = r["lead_v"]
+				lat_speed = OT_LAT_SPEED
+				a_boost = r["boost"]
 		if opt.get("bus_stops", false) and not _bus_stops.is_empty():
 			var bg := _bus_stop(car, dt)
 			if bg < gap:
@@ -782,6 +834,7 @@ func _drive(i: int, car: Dictionary, dt: float) -> void:
 				if to_stop < 2.0:
 					car["committed"] = true
 					car["wait"] = 0.0
+					_entered(i, car)
 			else:
 				if to_stop < gap:
 					gap = to_stop
@@ -790,7 +843,7 @@ func _drive(i: int, car: Dictionary, dt: float) -> void:
 					car["wait"] = float(car["wait"]) + dt
 	# Intelligent-driver acceleration.
 	# A runaway floors it.
-	var a_max := A_MAX * float(opt.get("accel", 1.0)) * (2.0 if mode == "flee" else 1.0)
+	var a_max := A_MAX * float(opt.get("accel", 1.0)) * (2.0 if mode == "flee" else a_boost)
 	var a := a_max * (1.0 - pow(v / maxf(v0, 0.5), 4.0))
 	if gap < INF:
 		var s_star := GAP_MIN + v * HEADWAY + v * (v - lead_v) / (2.0 * sqrt(a_max * B_COMF))
@@ -1091,6 +1144,8 @@ func _may_enter(i: int, car: Dictionary, to_stop: float, v: float) -> bool:
 			go = to_stop < v * v / (2.0 * B_COMF * 1.3) + 1.0
 			if asp == TrafficLight.Aspect.GREEN_BLINK and to_stop > 25.0:
 				go = true
+		if not go and car.get("red_runner", false):
+			go = _runs_light(car, asp, node_id, edge_id, to_stop, v)
 		if not go:
 			return false
 		if to_stop > 12.0:
@@ -1575,6 +1630,442 @@ static func _lamp_k() -> float:
 	return 0.36 if RenderingServer.get_current_rendering_method() == "gl_compatibility" else 1.0
 
 
+# ------------------------------------------------------------------ violators
+## Who of the drivers breaks a rule when the chance comes (each life of a car).
+func _roll_violator(car: Dictionary) -> void:
+	car["viol_uid"] = int(car.get("uid", 0))
+	car["red_runner"] = _rng.randf() < red_share
+	var big: bool = (car.get("opt", NO_OPTIONS) as Dictionary).get("keep_right", false)
+	car["overtaker"] = not big and (car.get("speeder", false) or overtake_share >= 1.0) \
+			and _rng.randf() < overtake_share
+	car["run_node"] = -1
+	car["ot"] = ""
+	car["ot_cool"] = 0.0
+	car["ch"] = -1.0
+
+
+## A red-light runner at a light that is not green: it keeps going into the
+## yellow when the line is within four seconds, and still goes in during the
+## first RED_RUN_WINDOW s of red - never when the player stands in the
+## junction (the turn paths are checked after this, as for anybody).
+func _runs_light(car: Dictionary, asp: TrafficLight.Aspect, node_id: int, edge_id: int, to_stop: float,
+		v: float) -> bool:
+	if asp == TrafficLight.Aspect.YELLOW or asp == TrafficLight.Aspect.GREEN_BLINK:
+		if v > 7.0 and to_stop < v * 4.0:
+			car["run_node"] = node_id
+			return true
+		return false
+	if asp != TrafficLight.Aspect.RED or int(car.get("run_node", -1)) != node_id:
+		return false
+	# (Held up behind someone who stopped: it stops too.)
+	if signals.red_age(node_id, edge_id) > RED_RUN_WINDOW or _player_in_junction(node_id) or v < 5.0:
+		car["run_node"] = -1
+		return false
+	return true
+
+
+## The car has crossed its stop line into the junction.
+func _entered(i: int, car: Dictionary) -> void:
+	var lane: Dictionary = _segs[car["seg"]]["ref"]
+	var node_id := int(lane["to_node"])
+	car["run_node"] = -1
+	if signals and signals.is_signalled(node_id) \
+			and signals.aspect(node_id, int(lane["edge"])) == TrafficLight.Aspect.RED:
+		if _log:
+			print("VIOL red uid=%d %s node=%d %.1f s after red, %.0f km/h" % [int(car["uid"]), str(car["plate"]),
+					node_id, signals.red_age(node_id, int(lane["edge"])), float(car["v"]) * 3.6])
+		_violated(i, car, "red")
+
+
+func _violated(i: int, car: Dictionary, kind: String) -> void:
+	_viol_count[kind] = int(_viol_count.get(kind, 0)) + 1
+	car["last_violation"] = kind
+	violation.emit(i, kind)
+
+
+## The country road's centre line and its junctions (the overtakers keep
+## to its chainage: its edges are short pieces between bends).
+func _region_init() -> void:
+	_region_ready = true
+	_seg_trassa.resize(_segs.size())
+	_seg_trassa.fill(0)
+	for k in _segs.size():
+		var sg: Dictionary = _segs[k]
+		var lane: Dictionary = sg["ref"] if not sg["conn"] else net.lanes[int(sg["ref"]["to_lane"])]
+		var on := str(net.edges[int(lane["edge"])]["type"]) == "trassa"
+		if sg["conn"]:
+			on = on and str(net.edges[int(net.lanes[int(sg["ref"]["from_lane"])]["edge"])]["type"]) == "trassa"
+		_seg_trassa[k] = 1 if on else 0
+	if net.region.is_empty():
+		return
+	for p in net.region.get("line", []):
+		_rl.append(Vector2(float(p[0]), float(p[1])))
+	for k in _rl.size():
+		_rc.append(0.0 if k == 0 else _rc[k - 1] + _rl[k - 1].distance_to(_rl[k]))
+	var js: Array[float] = []
+	for n in net.nodes:
+		if (n["out"] as Array).size() < 3 and not n["signal"]:
+			continue
+		for o in n["out"]:
+			if str(net.edges[int(o["edge"])]["type"]) == "trassa":
+				var q := _locate(n["p"], -1.0)
+				if absf(q.y) < 30.0:
+					js.append(q.x)
+				break
+	js.sort()
+	_ot_junctions = PackedFloat32Array(js)
+
+
+func _on_trassa(seg: int) -> bool:
+	if not _region_ready:
+		_region_init()
+	return _seg_trassa[seg] == 1 and _rl.size() >= 2
+
+
+## Chainage along the country road and the signed offset from its centre
+## line (+: the ccw side, where the traffic going up the chainage drives),
+## searched near `hint` (m) when one is given.
+func _locate(p: Vector2, hint: float) -> Vector2:
+	var k0 := 1
+	var k1 := _rl.size() - 1
+	if hint >= 0.0:
+		k0 = maxi(_rc.bsearch(hint - 70.0), 1)
+		k1 = mini(_rc.bsearch(hint + 70.0) + 1, _rl.size() - 1)
+	var best := Vector2(0.0, INF)
+	for k in range(k0, k1 + 1):
+		var a := _rl[k - 1]
+		var b := _rl[k]
+		var q := Geometry2D.get_closest_point_to_segment(p, a, b)
+		var d := q.distance_to(p)
+		if d < absf(best.y):
+			var side := signf((b - a).cross(p - q)) if d > 0.001 else 1.0
+			best = Vector2(_rc[k - 1] + a.distance_to(q), d * side)
+	if hint >= 0.0 and absf(best.y) > 25.0:
+		return _locate(p, -1.0)
+	return best
+
+
+func _car_ch(car: Dictionary) -> Vector2:
+	var n3: Vector3 = (car["node"] as Node3D).global_position
+	var q := _locate(Vector2(n3.x, n3.z), float(car.get("ch", -1.0)))
+	car["ch"] = q.x
+	return q
+
+
+## Metres to the next junction on the country road (or its end) going `dir`.
+func _ot_room(ch: float, dir: float) -> float:
+	var room := (_rc[_rc.size() - 1] - ch) if dir > 0.0 else ch
+	for jc in _ot_junctions:
+		var a := (jc - ch) * dir
+		if a > -10.0 and a < room:
+			room = maxf(a, 0.0)
+	return room
+
+
+## No other overtaker within 900 m (two at once could meet head on).
+func _ot_alone(i: int, car: Dictionary) -> bool:
+	var p: Vector3 = (car["node"] as Node3D).global_position
+	for k in range(_ot_active.size() - 1, -1, -1):
+		var j := _ot_active[k]
+		if j == i:
+			continue
+		if not cars[j]["active"] or str(cars[j].get("ot", "")) == "":
+			_ot_active.remove_at(k)
+			continue
+		if (cars[j]["node"] as Node3D).global_position.distance_to(p) < 900.0:
+			return false
+	return true
+
+
+## The oncoming lane next to car's (where an overtaker drives): [metres to
+## the nearest car or the player in it ahead (INF: none), their speed].
+## With `block` the oncoming car found is told to brake for the overtaker.
+func _ot_scan(i: int, me: Vector2, dir: float, lw: float, reach: float, block: bool) -> Array:
+	var centre := -dir * lw * 0.5
+	var best := INF
+	var best_v := 0.0
+	var best_j := -1
+	var my_p: Vector3 = (cars[i]["node"] as Node3D).global_position
+	var r2 := (reach + 40.0) * (reach + 40.0)
+	for j in cars.size():
+		if j == i:
+			continue
+		var o: Dictionary = cars[j]
+		if not o["active"] or _seg_trassa[int(o["seg"])] == 0:
+			continue
+		if (o["node"] as Node3D).global_position.distance_squared_to(my_p) > r2:
+			continue
+		var q := _car_ch(o)
+		var ahead := (q.x - me.x) * dir
+		if ahead < -8.0 or ahead > reach or ahead >= best:
+			continue
+		if absf(q.y - centre) > lw * 0.5 + float(o.get("half_w", 0.9)) + 0.2:
+			continue
+		best = ahead
+		best_v = float(o["v"])
+		best_j = j
+	var pp := player.global_position
+	if pp.distance_squared_to(my_p) < r2:
+		var q := _locate(Vector2(pp.x, pp.z), _player_ch)
+		_player_ch = q.x
+		var ahead := (q.x - me.x) * dir
+		if ahead > -8.0 and ahead < minf(reach, best) and absf(q.y - centre) < lw * 0.5 + 1.1:
+			best = ahead
+			best_v = absf(player.get_forward_speed())
+			best_j = -1
+	if block and best_j >= 0 and best < 300.0:
+		cars[best_j]["ot_block"] = maxf(best - 7.0, 0.0)
+		cars[best_j]["ot_block_f"] = Engine.get_physics_frames()
+	return [best, best_v]
+
+
+## The nearest cars in car's own lane (they keep to its centre): [gap to the
+## one ahead, its index, gap to the one behind, its index]; a negative gap
+## is a car beside.
+func _own_lane(i: int, car: Dictionary) -> Array:
+	var seg: int = car["seg"]
+	var s: float = car["s"]
+	var hl: float = car["half_len"]
+	var ahead := INF
+	var ai := -1
+	var behind := INF
+	var bi := -1
+	var acc := -s
+	var chain: Array = [seg] + (car["plan"] as Array)
+	for k in chain.size():
+		var cs: int = chain[k]
+		for j in _on_seg.get(cs, []):
+			if j == i:
+				continue
+			var o: Dictionary = cars[j]
+			if absf(float(o.get("lat", 0.0))) > 1.5:
+				continue
+			var ds: float = acc + float(o["s"])
+			var g: float = absf(ds) - hl - float(o["half_len"])
+			if ds >= 0.0:
+				if g < ahead:
+					ahead = g
+					ai = j
+			elif g < behind:
+				behind = g
+				bi = j
+		acc += _seg_len[cs]
+		if acc > 70.0:
+			break
+	var prev: int = car["prev"]
+	if prev >= 0:
+		for j in _on_seg.get(prev, []):
+			var o: Dictionary = cars[j]
+			if j == i or absf(float(o.get("lat", 0.0))) > 1.5:
+				continue
+			var g: float = s + _seg_len[prev] - float(o["s"]) - hl - float(o["half_len"])
+			if g < behind:
+				behind = g
+				bi = j
+	return [ahead, ai, behind, bi]
+
+
+## Overtaking over the double solid line, out of town. car["ot"]:
+##   "" - in the inner lane behind a slower car: looks (every 0.7 s) whether
+##        the oncoming lane is empty OT_CLEAR m ahead and no junction is near;
+##   "out" - over the line (the violation, once the body is across), faster,
+##        back in once the car it passed is 7 m behind and its lane is free;
+##   "abort" - something coming: back in where there is room, else drops
+##        back behind the car beside and brakes for what comes;
+##   "back" - into its own lane again.
+## Returns {} when it changes nothing, else the speed, gap and lead speed for
+## the driving model and the acceleration factor.
+func _overtake(i: int, car: Dictionary, sg: Dictionary, s: float, v: float, v0: float, gap: float,
+		lead_v: float, dt: float) -> Dictionary:
+	var ot := str(car.get("ot", ""))
+	if ot == "":
+		car["ot_cool"] = maxf(float(car.get("ot_cool", 0.0)) - dt, 0.0)
+		if float(car["ot_cool"]) > 0.0 or sg["conn"] or int(sg["ref"]["index"]) != 0 \
+				or float(sg["speed"]) < OT_SPEED_MIN:
+			return {}
+		if gap > 45.0 or gap < 3.0 or v < 11.0 or lead_v < 5.0 or lead_v > v0 - 3.5:
+			return {}
+		car["ot_scan"] = float(car.get("ot_scan", 0.0)) - dt
+		if float(car["ot_scan"]) > 0.0:
+			return {}
+		car["ot_scan"] = 0.7
+		if not _ot_alone(i, car):
+			return {}
+		var me := _car_ch(car)
+		if absf(me.y) < 0.8 or absf(me.y) > 3.2:
+			return {} # not in the inner lane of the country road
+		var dir := signf(me.y)
+		if _ot_room(me.x, dir) < OT_ROOM:
+			return {}
+		var lw: float = net.edges[int(sg["ref"]["edge"])]["spec"]["lane_w"]
+		var sc := _ot_scan(i, me, dir, lw, OT_CLEAR, false)
+		if float(sc[0]) < OT_CLEAR:
+			return {}
+		var own := _own_lane(i, car)
+		car["ot"] = "out"
+		car["ot_t"] = 0.0
+		car["ot_dir"] = dir
+		car["ot_lw"] = lw
+		car["ot_told"] = false
+		car["ot_vmin"] = lead_v + 8.0
+		car["ot_lead"] = int(cars[int(own[1])]["uid"]) if int(own[1]) >= 0 else -1
+		car["ot_d"] = INF
+		car["ot_n"] = 0
+		_ot_active.append(i)
+		if _log:
+			print("OVERTAKE start uid=%d %s at km %.2f, %.0f km/h behind %.0f km/h" % [int(car["uid"]),
+					str(car["plate"]), me.x / 1000.0, v * 3.6, lead_v * 3.6])
+		ot = "out"
+	var res := {"v0": v0, "gap": gap, "lead_v": lead_v, "boost": 1.0}
+	var lw := float(car["ot_lw"])
+	var my_lat := float(car.get("lat", 0.0))
+	car["ot_t"] = float(car["ot_t"]) + dt
+	# The oncoming lane ahead, five times a second.
+	car["ot_n"] = int(car["ot_n"]) - 1
+	if int(car["ot_n"]) <= 0:
+		car["ot_n"] = 12
+		var me := _car_ch(car)
+		var sc := _ot_scan(i, me, float(car["ot_dir"]), lw, 420.0, ot != "back")
+		car["ot_d"] = sc[0]
+		car["ot_ov"] = sc[1]
+		car["ot_room"] = _ot_room(me.x, float(car["ot_dir"]))
+	var d := float(car["ot_d"])
+	var closing := v + float(car.get("ot_ov", 0.0))
+	var own := _own_lane(i, car)
+	var lead_ahead := int(own[1]) >= 0 and int(cars[int(own[1])]["uid"]) == int(car["ot_lead"]) \
+			and float(own[0]) > -1.0
+	match ot:
+		"out":
+			car["lat_target"] = -lw
+			res["v0"] = maxf(v0, float(car["ot_vmin"]))
+			res["boost"] = 1.5
+			if not car["ot_told"] and my_lat < -1.2:
+				car["ot_told"] = true
+				_violated(i, car, "overtake")
+			if d / maxf(closing, 1.0) < OT_ABORT_S or float(car.get("ot_room", INF)) < 120.0 \
+					or float(car["ot_t"]) > OT_MAX_S:
+				car["ot"] = "abort"
+				_viol_count["abort"] = int(_viol_count["abort"]) + 1
+				if _log:
+					print("OVERTAKE abort uid=%d: oncoming %.0f m, room %.0f m, %.0f s" % [int(car["uid"]), d,
+							float(car.get("ot_room", INF)), float(car["ot_t"])])
+			elif not lead_ahead and float(own[2]) > 7.0 and float(own[0]) > 22.0 and my_lat < -lw + 0.5:
+				car["ot"] = "back"
+		"abort":
+			if float(own[2]) > 0.8 and float(own[0]) > 6.0:
+				car["ot"] = "back" # room in the lane (just past it: cut in)
+			else:
+				car["lat_target"] = -lw
+				if float(own[0]) <= 6.0 and int(own[1]) >= 0:
+					# Beside the car ahead (or too close to it): drop back behind it.
+					res["v0"] = minf(v0, maxf(float(cars[int(own[1])]["v"]) - 4.0, 1.0))
+				elif int(own[3]) >= 0:
+					# Mostly past the one behind: get clear of it.
+					res["v0"] = maxf(v0, float(cars[int(own[3])]["v"]) + 4.0)
+					res["boost"] = 1.5
+			if d < INF:
+				res["gap"] = minf(gap, d - 7.0)
+				res["lead_v"] = 0.0
+		"back":
+			car["lat_target"] = 0.0
+			if absf(my_lat) < 0.05:
+				_end_overtake(i, car)
+				car["ot_cool"] = OT_COOL
+				if _log:
+					print("OVERTAKE done uid=%d in %.1f s" % [int(car["uid"]), float(car["ot_t"])])
+	return res
+
+
+func _end_overtake(i: int, car: Dictionary) -> void:
+	car["ot"] = ""
+	_ot_active.erase(i)
+
+
+## --traffic-log: the violators and the checks that they break nothing:
+## cars standing over 20 s on a turn path (stuck in a junction) and cars
+## whose bodies overlap (a crash the kinematic cars would drive through).
+func _log_violators() -> void:
+	var jam := 0
+	var act: Array[int] = []
+	for k in cars.size():
+		var c: Dictionary = cars[k]
+		if not c["active"]:
+			continue
+		act.append(k)
+		if _seg_conn[int(c["seg"])] == 1 and float(c.get("still", 0.0)) > 20.0:
+			jam += 1
+			var n3: Vector3 = (c["node"] as Node3D).global_position
+			var own := _own_lane(k, c)
+			print("JUNCTION_STUCK uid=%d mode=%s still=%.0f s red_runner=%s last=%s at (%.0f, %.0f): player gap %.1f, walker gap %.1f, ahead %.1f" % [
+					int(c["uid"]), str(c["mode"]), float(c["still"]), str(c.get("red_runner", false)),
+					str(c.get("last_violation", "")), n3.x, n3.z, _player_gap(c), _walker_gap(c), float(own[0])])
+	var overlaps := 0
+	for ia in act.size():
+		var a: Dictionary = cars[act[ia]]
+		var xa: Transform3D = (a["node"] as Node3D).global_transform
+		for ib in range(ia + 1, act.size()):
+			var b: Dictionary = cars[act[ib]]
+			var pb: Vector3 = (b["node"] as Node3D).global_position
+			if xa.origin.distance_squared_to(pb) > 144.0:
+				continue
+			var rel := xa.affine_inverse() * pb
+			if absf(rel.x) < float(a.get("half_w", 0.9)) + float(b.get("half_w", 0.9)) - 0.25 \
+					and absf(rel.z) < float(a["half_len"]) + float(b["half_len"]) - 0.4:
+				overlaps += 1
+				print("OVERLAP uid=%d (%s, ot=%s) uid=%d (%s, ot=%s) at (%.0f, %.0f)" % [int(a["uid"]), str(a["mode"]),
+						str(a.get("ot", "")), int(b["uid"]), str(b["mode"]), str(b.get("ot", "")), pb.x, pb.z])
+	print("VIOLATORS red=%d overtakes=%d aborted=%d overtaking_now=%d junction_stuck20=%d overlaps=%d" % [
+			int(_viol_count["red"]), int(_viol_count["overtake"]), int(_viol_count["abort"]), _ot_active.size(),
+			jam, overlaps])
+
+
+## Checks (--test-overtake): puts car slot i on segment seg at s, driving v.
+func stage_car(i: int, seg: int, s: float, v: float) -> bool:
+	if cars[i]["active"]:
+		_despawn(i)
+	if not _try_spawn(i, true):
+		return false
+	var car: Dictionary = cars[i]
+	car["seg"] = seg
+	car["prev"] = -1
+	car["s"] = s
+	car["plan"] = []
+	car["v"] = v
+	car["committed"] = false
+	car["lat"] = 0.0
+	car["lat_target"] = 0.0
+	_plan(car)
+	_roll_violator(car)
+	_place(car, 0.0)
+	return true
+
+
+## The inner lane of the country road through p going `dir` (unit): [lane
+## id, distance along it], or [] if there is none.
+func inner_lane_at(p: Vector2, dir: Vector2) -> Array:
+	for l in net.lanes_near(p, 30.0):
+		var lane: Dictionary = net.lanes[l]
+		if int(lane["index"]) != 0 or str(net.edges[int(lane["edge"])]["type"]) != "trassa":
+			continue
+		if (lane["dir"] as Vector2).dot(dir) < 0.6:
+			continue
+		var pts: PackedVector2Array = lane["pts"]
+		var acc := 0.0
+		for k in range(1, pts.size()):
+			var q := Geometry2D.get_closest_point_to_segment(p, pts[k - 1], pts[k])
+			if q.distance_to(p) < 6.0:
+				return [l, acc + pts[k - 1].distance_to(q)]
+			acc += pts[k - 1].distance_to(pts[k])
+	return []
+
+
+## The country road's junction chainages (checks print them).
+func road_junctions() -> PackedFloat32Array:
+	if not _region_ready:
+		_region_init()
+	return _ot_junctions
+
+
 # ------------------------------------------------------------------ patrol API
 ## What the radar, the HUD and the stop show about car i.
 func info(i: int) -> Dictionary:
@@ -1660,6 +2151,7 @@ func request_stop(i: int, chance_flee := -1.0) -> String:
 	car["pull_t"] = 0.0
 	car["bus"] = {} # (a bus at its stop: the patrol comes first)
 	car["merge_left"] = false
+	_end_overtake(i, car)
 	if _rng.randf() < p:
 		car["mode"] = "flee"
 		car["committed"] = true
@@ -1685,6 +2177,8 @@ func release(i: int) -> void:
 	car["lat_target"] = 0.0
 	car["tracked"] = false
 	car["speeder"] = false
+	car["red_runner"] = false
+	car["overtaker"] = false
 	car["drive"] = minf(float(car["drive"]), 0.98)
 	car["committed"] = false
 	car["merge_left"] = true # back into the lane: left indicator

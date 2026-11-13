@@ -6,7 +6,8 @@ description: Avto Tergovchi (Navkent shahrida YPX inspektori haqidagi ochiq duny
 # Avto Tergovchi — ish tartibi
 
 Holat: **B0 + B1 tayyor** (viloyat xaritasi, harakat, odamlar, radar, to'xtatish, ta'qib,
-piyoda, martaba); keyingisi B2 (navbat tuzilishi, natija ekrani, YTH ishi).
+piyoda, martaba, qizil chiroq va quvib o'tish buzuvchilari + qayd, navbat oxiri ekrani);
+keyingisi B2 (rejissyor, YTH ishi).
 
 ## Hujjatlar xaritasi
 
@@ -91,7 +92,8 @@ py pipeline/make_plate.py                        # raqamlar: namuna, patrul (ko'
 (cd game && "$G" --headless --path . --import)   # yangi asset / class_name dan keyin
 (cd game && "$G" --headless --path . res://tests/check_scripts.tscn)   # hamma skript: "CHECKED n, 0 failed"
 (cd game && "$G" --headless --path . --script res://tests/net_report.gd) # kvartallar, qatorlar, chiqishsiz qatorlar
-(cd game && "$G" --path . --windowed --resolution 1600x900 res://scenes/patrol.tscn -- --shots=<dir> --quit-after-s=13 ...)
+(cd game && "$G" --headless --path . res://tests/city_cache_check.tscn [-- --quality=1 --touch]) # shahar keshi = qurilgan shahar: "CITY_CACHE_CHECK ok"
+(cd game && "$G" --path . res://scenes/patrol.tscn -- --bg --bg-size=1600x900 --shots=<dir> --quit-after-s=13 ...)
 ```
 ### Android APK (telefon USB bilan ulangan)
 ```
@@ -121,7 +123,19 @@ yuqoridan), `--view=x,y,z,tx,tz` (qo'zg'almas kamera), `--drive-ahead=S` (gazni 
 turadi), `--beacon`, `--no-hud`, `--traffic=N`, `--traffic-log`, `--perf`, `--quality=0..2`,
 `--touch` (telefon tartibi), `--at=navkent|post|tolzor|km5.2` (boshlash joyi), `--people=N`,
 `--radar` (radar yoqilgan), `--test-stop` (o'zi to'xtatib, hujjat panelini ochadi),
-`--test-flee` (qochish logi). Telefon taqlidi: `--rendering-method gl_compatibility --touch`.
+`--test-flee` (qochish logi), `--test-redlight` (hamma qizilda o'tadi; inspektor piyoda
+eng yaqin svetoforli chorrahada; birinchi ko'rilgani qayd etiladi va to'xtatiladi),
+`--test-overtake` (`--at=kmX` bilan: qarshi tomonda sekin mashina va uni qo'sh uzluksiz
+chiziqdan quvib o'tuvchi; qayd, to'xtatish), `--test-decide` (sinov to'xtatishida topilgan
+ayblovlar bilan bayonnoma), `--test-shift-end[=S]` (S soniyadan keyin navbat oxiri ekrani;
+`--test-decide` bilan to'xtatish tugashini kutadi). `--traffic-log` endi `VIOLATORS`
+(qizil, quvib o'tish, abort, chorrahada 20 s+ turganlar, ustma-ust mashinalar) va
+`VIOL` / `OVERTAKE` satrlarini ham chiqaradi. Har qanday `--test-...` bayrog'i bilan
+`Profile` `user://profile_test.json` ga yoziladi (o'yinchi martabasi buzilmaydi).
+Misol: `-- --at=km6.0 --traffic=10 --test-overtake --test-decide --test-shift-end=70`
+(km 6 da 400 m ichida chorraha yo'q). `--no-city-cache` (shahar keshisiz quriladi,
+o'qimaydi ham, yozmaydi ham), `--no-model-preload` (mashina modellari oqimlarda oldindan
+yuklanmaydi; oldin/keyin o'lchovi). Telefon taqlidi: `--rendering-method gl_compatibility --touch`.
 Menyudan: `-- --start=patrol|free`. Trassa real yo'l shaklidan: `reference/osm/` (OSRM javobi).
 
 ### Tuzoqlar
@@ -148,6 +162,24 @@ Menyudan: `-- --start=patrol|free`. Trassa real yo'l shaklidan: `reference/osm/`
 - `--script` rejimida autoload yo'q: autoload ishlatadigan skriptni sahna orqali tekshiring.
 - Ko'rinish masofasi (`CityBuilder.draw_range`) va chuqurlik tumani bog'liq: birini
   o'zgartirsangiz ikkinchisi ham (`patrol.gd _town_fog`).
+- **Trassa 135 ta qisqa yo'l** (30–360 m, har burilish — tugun): uzoq masofa (quvib o'tish,
+  qarshi qator) qator `s` bilan emas, trassa o'q chizig'i chainage'i bilan o'lchanadi
+  (`TrafficSystem._locate`, `net.region_locate`). Mashinaning `lat` i segmentdan segmentga o'tadi.
+- **Shahar keshi** (`user://city_cache/<shahar>_q<sifat>[_lite].res`, `CityCache`): shahar
+  geometriyasi yoki qurilishdan chiqadigan ma'lumot (`CityBuilder.SIDE_KEYS`) o'zgarsa —
+  `CityBuilder`, `BlockBuilder`, `RuralBuilder`, `RoadNetwork` geometriyasi, `MeshUtil`,
+  `ProcGeo`, `assets/props`, `_build_signals` dan oldingi RNG tartibi — **`CityBuilder.CACHE_VERSION`
+  ni oshiring**. Muharrirda kalit bu fayllarning md5 ini ham oladi (kesh o'zi eskiradi), lekin
+  eksport qilingan o'yin (telefon) faqat `CACHE_VERSION` va o'yin versiyasini biladi — aks
+  holda telefonda eski shahar yuklanadi. Yangi fayl geometriyaga ta'sir qilsa,
+  `CityCache.DEV_INPUTS` ga qo'shing. `CITY built ... cache hit | miss <sabab> | off`.
+- **Oyna foydalanuvchiga xalaqit bermasin:** dvigatel argumentlari (`--windowed`, `--position`)
+  `OS.get_cmdline_args()` ga kelmaydi, loyiha esa to'liq ekran (`mode=3`). Skrinshot kerak bo'lsa
+  o'yin argumenti `-- --bg --bg-size=1600x900` (oyna ekrandan tashqarida, fokussiz, shu o'lchamda;
+  `Settings._apply_window_mode`). Rasm kerak bo'lmagan hamma narsa `--headless` bilan
+  (`LOAD`, `CITY built`, `--test-*` loglari). Hech qachon ko'rinadigan oyna ochmang.
+- Headless (dummy renderer) mesh xotirasi oqimlarga chidamaydi: oqimli `load_threaded_request`
+  u yerda "Attempting to initialize the wrong RID" beradi (`ModelPreload` headless'da o'chiq).
 - Katta yer tekisligi `GROUND_Y` (-0.04) da: undan pastdagi narsa (ariq suvi) ko'rinmaydi.
 - Bo'lak (chunk) materiallari: asphalt, paint, pave (bordyur+trotuar, rang vertex'da),
   metal (chiroq ustunlari + ariq suvi), facade, yard/grass. Yangi material qo'shish =

@@ -27,6 +27,15 @@ const RIVER_BED := -1.8
 ## 4 = obstacles).
 const LAYER_GROUND := 1
 const LAYER_OBSTACLE := 4
+## The built town is cached on disk (CityCache). Bump this whenever the
+## chunk geometry, the collision or the data in SIDE_KEYS could come out
+## different (this file, BlockBuilder, RuralBuilder, RoadNetwork's geometry,
+## MeshUtil, ProcGeo, the street props, the RNG order before _build_signals):
+## an exported game invalidates its cache only by this and its version.
+const CACHE_VERSION := 1
+## What the build hands on besides the meshes (saved with them).
+const SIDE_KEYS := ["lamp_heads", "radars", "people", "washed", "parked", "rural_signs", "walk_loops", "crossings",
+		"trees", "chunk_count", "rng_state"]
 
 var net: RoadNetwork
 var signals: SignalController
@@ -54,6 +63,10 @@ var _trees := {}
 var _stats := {}
 var _lap_sum := 0
 var _chunk_count := 0
+## Load / save the built town (CityCache); off with --no-city-cache.
+var use_cache := true
+## "hit", "miss <reason>" (built and saved), "off" - for the log.
+var cache_status := ""
 
 
 func build(p_net: RoadNetwork, p_quality: int, p_lite: bool) -> void:
@@ -71,20 +84,40 @@ func build(p_net: RoadNetwork, p_quality: int, p_lite: bool) -> void:
 		_lap_sum = Time.get_ticks_msec() - t0
 	_make_materials()
 	_build_ground()
-	_build_roads()
-	_build_markings()
-	lap.call("roads")
-	_build_blocks()
-	lap.call("blocks")
-	var rural := RuralBuilder.new(self)
-	rural.build()
-	radars = rural.radars
-	people = rural.people
-	_rural_signs = rural.signs
-	lap.call("rural")
-	_city_cameras()
-	_build_far_town()
-	_commit()
+	lap.call("ground")
+	var cached := use_cache and CityCache.enabled() and net.source_path != ""
+	var slot := CityCache.slot(net.source_path, quality, lite)
+	var key := CityCache.key_for(net.source_path, quality, lite) if cached else ""
+	var cache: CityCache = CityCache.fetch(slot, key) if cached else null
+	var meshes: Array = [] # [Vector2i chunk, material key, Mesh] in build order
+	if cache:
+		cache_status = "hit"
+		meshes = _from_cache(cache)
+		cache = null
+		lap.call("cache load")
+	else:
+		cache_status = ("miss " + CityCache.last_reason) if cached else "off"
+		_build_roads()
+		_build_markings()
+		lap.call("roads")
+		_build_blocks()
+		lap.call("blocks")
+		var rural := RuralBuilder.new(self)
+		rural.build()
+		radars = rural.radars
+		people = rural.people
+		_rural_signs = rural.signs
+		lap.call("rural")
+		_city_cameras()
+		_build_far_town()
+		meshes = _commit_meshes()
+		lap.call("meshes")
+		if cached:
+			var err := CityCache.store(slot, _to_cache(key, meshes))
+			if err != OK:
+				push_warning("city cache: not saved (error %d)" % err)
+			lap.call("cache save")
+	_commit(meshes)
 	lap.call("commit")
 	_build_signals()
 	_build_signs()
@@ -99,8 +132,8 @@ func build(p_net: RoadNetwork, p_quality: int, p_lite: bool) -> void:
 	lap.call("trees")
 	_build_parked()
 	lap.call("parked")
-	print("CITY built %s in %d ms: %d blocks, %d chunks (ms: %s)" % [net.name, Time.get_ticks_msec() - t0,
-			net.blocks.size(), _chunk_count, ", ".join(PackedStringArray(times))])
+	print("CITY built %s in %d ms: %d blocks, %d chunks, cache %s (ms: %s)" % [net.name, Time.get_ticks_msec() - t0,
+			net.blocks.size(), _chunk_count, cache_status, ", ".join(PackedStringArray(times))])
 
 
 static func chunk_of(p: Vector2) -> Vector2i:
@@ -856,7 +889,73 @@ static func draw_range(q: int, mobile: bool) -> float:
 	return r * (0.75 if mobile else 1.0)
 
 
-func _commit() -> void:
+## The chunks' SurfaceTools into meshes: [Vector2i chunk, material key, Mesh]
+## in build order (the node order of the chunks follows it).
+func _commit_meshes() -> Array:
+	var out: Array = []
+	_chunk_count = _sts.size()
+	for ck in _sts:
+		var d: Dictionary = _sts[ck]
+		for key in d:
+			var st: SurfaceTool = d[key]
+			st.index()
+			out.append([ck, key, st.commit()])
+	_sts.clear()
+	return out
+
+
+## Everything a later build would make, for CityCache.
+func _side_data() -> Dictionary:
+	return {"lamp_heads": lamp_heads, "radars": radars, "people": people, "washed": washed, "parked": parked,
+			"rural_signs": _rural_signs, "walk_loops": walk_loops, "crossings": crossings, "trees": _trees,
+			"chunk_count": _chunk_count, "rng_state": _rng.state}
+
+
+func _to_cache(key: String, meshes: Array) -> CityCache:
+	var c := CityCache.new()
+	c.key = key
+	var index := {}
+	for m in meshes:
+		var ck: Vector2i = m[0]
+		if not index.has(ck):
+			index[ck] = index.size()
+			c.chunks.append_array([ck.x, ck.y])
+		c.mesh_chunk.append(index[ck])
+		c.mesh_keys.append(m[1])
+		c.meshes.append(m[2])
+		c.mesh_verts.append(CityCache.vertex_count(m[2]))
+	for ck: Vector2i in _faces:
+		c.face_chunks.append_array([ck.x, ck.y])
+		c.faces.append(_faces[ck])
+	c.data = _side_data()
+	return c
+
+
+## The cached build: side data and collision back in place, the meshes out.
+func _from_cache(c: CityCache) -> Array:
+	var d := c.data
+	lamp_heads = d["lamp_heads"]
+	radars = d["radars"]
+	people = d["people"]
+	washed = d["washed"]
+	parked = d["parked"]
+	_rural_signs = d["rural_signs"]
+	walk_loops.assign(d["walk_loops"])
+	crossings = d["crossings"]
+	_trees = d["trees"]
+	_chunk_count = int(d["chunk_count"])
+	_rng.state = int(d["rng_state"])
+	_faces.clear()
+	for i in c.faces.size():
+		_faces[Vector2i(c.face_chunks[i * 2], c.face_chunks[i * 2 + 1])] = c.faces[i]
+	var out: Array = []
+	for i in c.meshes.size():
+		var ci := c.mesh_chunk[i]
+		out.append([Vector2i(c.chunks[ci * 2], c.chunks[ci * 2 + 1]), c.mesh_keys[i], c.meshes[i]])
+	return out
+
+
+func _commit(meshes: Array) -> void:
 	var k := draw_range(quality, Settings.is_mobile()) / 900.0
 	# The road surface too, to where the depth fog is complete (patrol.gd
 	# _town_fog ends it at 0.97 x draw_range from the camera) plus a chunk's
@@ -874,32 +973,32 @@ func _commit() -> void:
 	var bodies := Node3D.new()
 	bodies.name = "Collision"
 	add_child(bodies)
-	_chunk_count = _sts.size()
-	for ck in _sts:
-		var holder := Node3D.new()
-		holder.name = "Chunk_%d_%d" % [ck.x, ck.y]
-		chunks.add_child(holder)
-		var d: Dictionary = _sts[ck]
-		for key in d:
-			var st: SurfaceTool = d[key]
-			st.index()
-			var mi := MeshInstance3D.new()
-			mi.name = key
-			mi.mesh = st.commit()
-			mi.material_override = _mat[key]
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if key in shadow_keys \
-					else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			var r: float = ranges.get(key, 0.0)
-			if r > 0.0:
-				# The range counts from the chunk's centre: never less than the
-				# chunk's half diagonal and some, or the ground under the car
-				# would vanish (phones at low quality: road paint was gone).
-				r = maxf(r, CHUNK * 0.71 + 70.0)
-			if r > 0.0:
-				mi.visibility_range_end = r
-				mi.visibility_range_end_margin = 20.0
-			holder.add_child(mi)
-	_sts.clear()
+	var holders := {}
+	for m in meshes:
+		var ck: Vector2i = m[0]
+		var key: String = m[1]
+		var holder: Node3D = holders.get(ck)
+		if holder == null:
+			holder = Node3D.new()
+			holder.name = "Chunk_%d_%d" % [ck.x, ck.y]
+			chunks.add_child(holder)
+			holders[ck] = holder
+		var mi := MeshInstance3D.new()
+		mi.name = key
+		mi.mesh = m[2]
+		mi.material_override = _mat[key]
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if key in shadow_keys \
+				else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var r: float = ranges.get(key, 0.0)
+		if r > 0.0:
+			# The range counts from the chunk's centre: never less than the
+			# chunk's half diagonal and some, or the ground under the car
+			# would vanish (phones at low quality: road paint was gone).
+			r = maxf(r, CHUNK * 0.71 + 70.0)
+		if r > 0.0:
+			mi.visibility_range_end = r
+			mi.visibility_range_end_margin = 20.0
+		holder.add_child(mi)
 	for ck in _faces:
 		var body := StaticBody3D.new()
 		body.name = "Collision_%d_%d" % [ck.x, ck.y]

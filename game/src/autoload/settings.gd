@@ -138,8 +138,24 @@ func _ready() -> void:
 func _apply_window_mode() -> void:
 	if OS.has_feature("mobile") or OS.has_feature("web") or DisplayServer.get_name() == "headless":
 		return
+	# Engine options (--windowed, --position) never reach get_cmdline_args(),
+	# so the checks pass their own: "-- --bg" = a window kept off the screen
+	# and out of focus (tests and screenshots must not disturb the user).
+	var user := OS.get_cmdline_user_args()
+	if "--bg" in user:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
+		var size := Vector2i(1600, 900)
+		for a in user:
+			if a.begins_with("--bg-size="):
+				var wh := a.get_slice("=", 1).split("x")
+				if wh.size() == 2:
+					size = Vector2i(int(wh[0]), int(wh[1]))
+		DisplayServer.window_set_size(size)
+		DisplayServer.window_set_position(Vector2i(-20000, -20000))
+		return
 	var args := OS.get_cmdline_args()
-	if "--windowed" in args or "-w" in args:
+	if "--windowed" in args or "-w" in args or "--windowed" in user:
 		return
 	var full := bool(_values.get("fullscreen", true))
 	var mode := DisplayServer.WINDOW_MODE_FULLSCREEN if full else DisplayServer.WINDOW_MODE_MAXIMIZED

@@ -6,7 +6,9 @@ extends Node
 
 signal changed
 
-const PATH := "user://profile.json"
+## The save. Automated checks (--test-..., --bg, --shots, --perf) keep their own,
+## so they never touch the player's career.
+var PATH := "user://profile.json"
 ## [name key, experience needed, shift pay (so'm)] - docs/05 section 4.
 const RANKS := [
 	["rank.0", 0, 200000], ["rank.1", 1500, 300000], ["rank.2", 5000, 400000], ["rank.3", 12000, 550000],
@@ -33,13 +35,19 @@ var data := {}
 
 
 func _ready() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--test-") or arg == "--bg" or arg.begins_with("--shots") or arg == "--perf":
+			PATH = "user://profile_test.json"
 	_load()
 
 
 func _defaults() -> Dictionary:
 	return {"money": 0, "coins": 0, "xp": 0, "tools": ["planshet", "radar"], "honesty": 50, "trust": 50,
 			"suspicion": 0, "stats": {"shifts": 0, "stops": 0, "protocols": 0, "warnings": 0, "released": 0,
-			"wrong": 0, "bribes_refused": 0, "bribes_taken": 0, "chases": 0, "escaped": 0, "radar": 0}}
+			"wrong": 0, "bribes_refused": 0, "bribes_taken": 0, "chases": 0, "escaped": 0, "radar": 0,
+			"recorded": 0, "decisions_ok": 0, "decisions_bad": 0},
+			# Bests of one shift (the end-of-shift report's "new record").
+			"records": {}}
 
 
 func _load() -> void:
@@ -74,13 +82,14 @@ func save() -> void:
 	var dir := DirAccess.open("user://")
 	if dir == null:
 		return
-	if dir.file_exists("profile.json"):
+	var file := PATH.get_file()
+	if dir.file_exists(file):
 		if FileAccess.get_file_as_string(PATH).strip_edges().begins_with("{"):
-			dir.remove("profile.json.bak")
-			dir.rename("profile.json", "profile.json.bak")
+			dir.remove(file + ".bak")
+			dir.rename(file, file + ".bak")
 		else:
-			dir.remove("profile.json")
-	dir.rename("profile.json.tmp", "profile.json")
+			dir.remove(file)
+	dir.rename(file + ".tmp", file)
 
 
 func money() -> int:
@@ -163,6 +172,19 @@ func stat(key: String, add := 1) -> void:
 	var st: Dictionary = data["stats"]
 	st[key] = int(st.get(key, 0)) + add
 	save()
+
+
+## A shift's value for a record (Profile "records"): true when it beats the
+## best so far (and is kept as the new one).
+func best(key: String, value: int) -> bool:
+	if not (data.get("records") is Dictionary):
+		data["records"] = {}
+	var r: Dictionary = data["records"]
+	if value <= 0 or value <= int(r.get(key, 0)):
+		return false
+	r[key] = value
+	save()
+	return true
 
 
 func adjust(key: String, delta: int) -> void:

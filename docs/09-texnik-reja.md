@@ -199,8 +199,56 @@ O'lchovlar: kompyuter (3440×1440) shaharda ~5 ms, trassada ~4,2 ms (34 mashina,
 Telefon taqlidi (OpenGL, past sifat, trassa): 3,2 ms, ~120 draw, ~95 ming uchburchak.
 Yuklash: shahar + viloyat ~1,6 s (kompyuterda).
 
-Cheklovlar: odamlar protsedur (haqiqiy model kelguncha); qizil chiroq va quvib o'tishni
-qayd etish yo'q (B2); navbat oxiri ekrani yo'q; eksport sozlanmagan.
+Cheklovlar: odamlar protsedur (haqiqiy model kelguncha); eksport sozlanmagan.
+
+### B1 yakuni: buzuvchilar va navbat oxiri (2026-11-13)
+
+Bajarildi:
+
+- **Qizil chiroq** (`TrafficSystem`, "violators" bo'limi): haydovchilarning ~12 % i
+  sariqda to'xtamay davom etadi va qizil yonganidan keyin birinchi 1,5 s ichida
+  chorrahaga kiradi. Bu paytda kesishgan yo'l hali turibdi (hammaga qizil 1 s + qizil-sariq
+  1,5 s), burilish yo'llari band bo'lsa yoki o'yinchi chorrahada bo'lsa — kirmaydi.
+  `SignalController.red_age()` qizil qancha vaqtdan beri yonayotganini beradi.
+- **Quvib o'tish:** trassada (100 km/soat zonasi, chorrahadan 400 m+ uzoqda) tez
+  yuruvchilarning ~45 % i ichki qatorda sekin mashinaga yetsa, qarshi qator 420 m bo'sh
+  bo'lganda qo'sh uzluksiz chiziqni kesib quvib o'tadi. Masofa trassa o'q chizig'i
+  bo'yicha (chainage) o'lchanadi: trassa 135 ta qisqa yo'ldan iborat. Qarshidan kelgan
+  mashina tormoz beradi; xavf yaqin bo'lsa quvuvchi orqaga qaytadi ("abort").
+- **Qayd:** buzilish o'yinchi kamerasi ko'rinishida, yetarli masofada (shaharda 170 m,
+  trassada 340 m; tunda ×0,7) va bino to'smagan bo'lsa — HUD da sariq karta va yonib
+  turgan "Qayd" (X), 8 s. Yo'l kamerasi yaqinida (qizil 70 m, quvib o'tish 220 m) o'zi
+  qayd etiladi, Markaz ratsiyada aytadi. Dalil: ko'z (zaif — haydovchi e'tiroz bildiradi),
+  bodi-kamera bilan kuchli. Hujjat panelida dalil satri, bayonnomada yangi band.
+- **Ayblovlar** (`DriverFacts`): `red` — o'rta, MJtK 128⁴-m. 2-q., 1 ball; `overtake` —
+  og'ir, 128⁹-m., 1 ball (manba: `variant-vision-quiz-main/src/lib/jarimaBallari.ts`,
+  196- va 214-qatorlar, VM 296-son qarori 2-ilovasi). Ball faqat inspektor o'zi qayd
+  etgan bo'lsa yoziladi (kamera qaydiga yo'q). Jarima summasi (BHM) manbalarda yo'q —
+  **tekshirilmagan**, ko'rsatilmaydi. Chiziqni kesib qarshi tomonga chiqish uchun xuddi
+  shu jadvaldagi 128⁵-m. 2-q. (1 ball) ham mos kelishi mumkin — qaysi biri qo'llanishi
+  manbada hal qilinmagan.
+- **Navbat oxiri ekrani** (`ShiftReport`, docs/06 §10): navbat 20 daqiqa (o'yin vaqti),
+  pauza menyusidan "Navbatni yakunlash" yoki Intizom 0 bo'lganda erta. To'xtatishlar,
+  bayonnomalar, ogohlantirishlar, qo'yib yuborilganlar, to'g'ri / xato qarorlar,
+  ta'qiblar, qaydlar; mukofotlar, navbat maoshi (unvon maoshining navbat ulushi; Intizom
+  0 da yarmi), pora (alohida, qizil), jami, tajriba; unvon chizig'i (shu navbat qo'shgani
+  sariq), yangi unvon, yangi rekordlar (bir navbatdagi pul, tajriba, bayonnoma, to'g'ri
+  qaror — `Profile.records`). Raqamlar navbat boshidagi `Profile` nusxasidan.
+
+Tekshiruv: `--test-redlight`, `--test-overtake`, `--test-shift-end[=S]`, `--test-decide`
+(skilda; `--test-...` bilan `Profile` alohida faylga yoziladi — `user://profile_test.json`,
+o'yinchi martabasiga tegmaydi). 90 s `--traffic=40 --traffic-log` (shahar, km 6, post):
+`stuck40=0`, `junction_stuck20=0`, buzuvchi qatnashgan ustma-ust tushish yo'q; shaharda
+1 qizil, trassada 1–2 quvib o'tish (bittasi "abort" bilan xavfsiz qaytdi). Oddiy
+mashinalar (buzuvchi emas) ba'zan chorrahada bir lahza ustma-ust tushadi (`OVERLAP` satri;
+bu tekshiruv yangi, eski harakat mantig'ining xususiyati — alohida ko'rish kerak). Sinov to'xtatishida patrul mashinasi to'xtagan mashinaga yonma-yon
+qo'yilganda bir marta ustma-ust tushish ko'rindi (sinov teleporti).
+
+Hali yo'q: intizom koeffitsienti mukofotga (docs/05: navbat oxiridagi mukofot × Intizom —
+hozir mukofot darhol to'lanadi, koeffitsient qo'llanmaydi); chorraha kameralari (kamera
+tarmog'i, docs/05 §3.3); o'yinchining o'zi chiziqni kesishi ConductMonitor da qayd
+etilmaydi; registrator asbobi; quvib o'tish faqat chorrahalardan uzoqlikni tekshiradi,
+tezlik zonasi (post oldidagi 40, qishloq 70) belgisiga emas, qator tezligiga qaraydi.
 
 ## 7. Xavflar
 
