@@ -12,6 +12,10 @@ static var _data := {}
 static var _loaded := false
 static var _meshes := {}
 static var _mats := {}
+static var _prop_mats := {}
+## What is held in the hand while a clip plays (assets/props; the tablet is
+## the inspector's).
+const PROP_OF := {"signal": "baton", "phone": "phone", "give": "papers", "talk_alt": "tablet"}
 
 
 static func available() -> bool:
@@ -146,3 +150,35 @@ static func multimesh(id: String, count: int, lod := 0) -> MultiMesh:
 
 static func random_tint(rng: RandomNumberGenerator) -> int:
 	return 1 + rng.randi() % (TINTS - 1)
+
+
+## The prop body `id` holds while playing `clip` ("" = none).
+static func prop_for(id: String, clip: String) -> String:
+	var pid: String = PROP_OF.get(clip, "")
+	if pid == "" or (pid == "tablet" and kind_of(id) != "inspector"):
+		return ""
+	_load()
+	return pid if (_data["chars"][id].get("props", {}) as Dictionary).has(pid) else ""
+
+
+static func prop_mesh(id: String, pid: String) -> Mesh:
+	var key := id + "|prop|" + pid
+	if not _meshes.has(key):
+		_load()
+		_meshes[key] = load(str(_data["chars"][id]["props"][pid]))
+	return _meshes[key]
+
+
+## The props' material for body `id`: its animation, the props' palette.
+static func prop_material(id: String) -> ShaderMaterial:
+	if _prop_mats.has(id):
+		return _prop_mats[id]
+	_load()
+	var m := ShaderMaterial.new()
+	m.shader = SHADER
+	m.set_shader_parameter("anim_tex", load(str(_data["chars"][id]["anim"])))
+	m.set_shader_parameter("albedo_tex", load("res://assets/props/props_palette.png"))
+	m.set_shader_parameter("roughness", 0.55)
+	_prop_mats[id] = m
+	ShaderWarmup.register(m)
+	return m

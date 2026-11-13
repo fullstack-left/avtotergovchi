@@ -33,6 +33,12 @@
 			"lod0": "res://assets/people/baked/elder_lod0.res",
 			"lod1": "res://assets/people/baked/elder_lod1.res",
 			"mask": "",
+			"props": {
+				"baton": "res://assets/people/baked/elder_prop_baton.res",
+				"papers": "res://assets/people/baked/elder_prop_papers.res",
+				"phone": "res://assets/people/baked/elder_prop_phone.res",
+				"tablet": "res://assets/people/baked/elder_prop_tablet.res"
+			},
 			"rest_error_deg": 0.04,
 			"tris_lod0": 8804,
 			"tris_lod1": 2126,
@@ -47,6 +53,12 @@
 			"lod0": "res://assets/people/baked/inspector_lod0.res",
 			"lod1": "res://assets/people/baked/inspector_lod1.res",
 			"mask": "res://assets/people/inspector_mask.png",
+			"props": {
+				"baton": "res://assets/people/baked/inspector_prop_baton.res",
+				"papers": "res://assets/people/baked/inspector_prop_papers.res",
+				"phone": "res://assets/people/baked/inspector_prop_phone.res",
+				"tablet": "res://assets/people/baked/inspector_prop_tablet.res"
+			},
 			"rest_error_deg": 0.04,
 			"tris_lod0": 8805,
 			"tris_lod1": 2123,
@@ -61,6 +73,12 @@
 			"lod0": "res://assets/people/baked/man2_lod0.res",
 			"lod1": "res://assets/people/baked/man2_lod1.res",
 			"mask": "",
+			"props": {
+				"baton": "res://assets/people/baked/man2_prop_baton.res",
+				"papers": "res://assets/people/baked/man2_prop_papers.res",
+				"phone": "res://assets/people/baked/man2_prop_phone.res",
+				"tablet": "res://assets/people/baked/man2_prop_tablet.res"
+			},
 			"rest_error_deg": 0.04,
 			"tris_lod0": 1338,
 			"tris_lod1": 788,
@@ -75,6 +93,12 @@
 			"lod0": "res://assets/people/baked/woman2_lod0.res",
 			"lod1": "res://assets/people/baked/woman2_lod1.res",
 			"mask": "",
+			"props": {
+				"baton": "res://assets/people/baked/woman2_prop_baton.res",
+				"papers": "res://assets/people/baked/woman2_prop_papers.res",
+				"phone": "res://assets/people/baked/woman2_prop_phone.res",
+				"tablet": "res://assets/people/baked/woman2_prop_tablet.res"
+			},
 			"rest_error_deg": 0.04,
 			"tris_lod0": 1314,
 			"tris_lod1": 776,
@@ -89,6 +113,12 @@
 			"lod0": "res://assets/people/baked/young_lod0.res",
 			"lod1": "res://assets/people/baked/young_lod1.res",
 			"mask": "res://assets/people/young_mask.png",
+			"props": {
+				"baton": "res://assets/people/baked/young_prop_baton.res",
+				"papers": "res://assets/people/baked/young_prop_papers.res",
+				"phone": "res://assets/people/baked/young_prop_phone.res",
+				"tablet": "res://assets/people/baked/young_prop_tablet.res"
+			},
 			"rest_error_deg": 0.04,
 			"tris_lod0": 8805,
 			"tris_lod1": 2126,

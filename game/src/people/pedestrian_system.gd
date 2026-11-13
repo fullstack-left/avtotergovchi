@@ -590,6 +590,8 @@ func _place_standing() -> void:
 				mm.set_instance_custom_data(k, PeopleKit.custom_a(clip, rng.randf() * float(c["frames"]),
 						PeopleKit.random_tint(rng) if kind != "inspector" else 0, rng.randf_range(0.9, 1.1)))
 				mm.set_instance_color(k, Color(0, 0, 0, 0))
+			if lod == 0:
+				_standing_props(id, mm, centre, String(key))
 			var mmi := MultiMeshInstance3D.new()
 			mmi.name = "Standing_%s_%d" % [String(key).replace("|", "_"), lod]
 			mmi.multimesh = mm
@@ -606,6 +608,44 @@ func _place_standing() -> void:
 				mmi.visibility_range_end = _range * 1.4
 				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(mmi)
+
+
+## The props held by the standing people of one group (near only): a
+## MultiMesh per prop with the same instances as their bodies.
+func _standing_props(id: String, body: MultiMesh, centre: Vector3, key: String) -> void:
+	var per := {} # prop -> [instance indices]
+	for k in body.instance_count:
+		var ca := body.get_instance_custom_data(k)
+		var clip := ""
+		for name in PeopleKit.PROP_OF:
+			if int(PeopleKit.clip(name)["row"]) == int(ca.r) and PeopleKit.has_clip(name):
+				clip = name
+		var pid := PeopleKit.prop_for(id, clip)
+		if pid != "":
+			if not per.has(pid):
+				per[pid] = []
+			(per[pid] as Array).append(k)
+	for pid in per:
+		var list: Array = per[pid]
+		var pm := MultiMesh.new()
+		pm.transform_format = MultiMesh.TRANSFORM_3D
+		pm.use_custom_data = true
+		pm.use_colors = true
+		pm.mesh = PeopleKit.prop_mesh(id, pid)
+		pm.instance_count = list.size()
+		for n in list.size():
+			pm.set_instance_transform(n, body.get_instance_transform(list[n]))
+			pm.set_instance_custom_data(n, body.get_instance_custom_data(list[n]))
+			pm.set_instance_color(n, Color(0, 0, 0, 0))
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "Props_%s_%s" % [key.replace("|", "_"), pid]
+		mmi.multimesh = pm
+		mmi.position = centre
+		mmi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		mmi.material_override = PeopleKit.prop_material(id)
+		mmi.visibility_range_end = _lod_dist + 4.0
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mmi)
 
 
 ## A copy of the standing people where now and then two who stand close

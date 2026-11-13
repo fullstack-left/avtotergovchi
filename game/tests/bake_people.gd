@@ -259,6 +259,7 @@ func _bake_char(id: String, info: Dictionary, clips: Dictionary, rows: int) -> D
 	res["hips_y"] = hips_y
 	res["rest_error_deg"] = snappedf(worst, 0.01)
 	res["bones"] = names
+	res["props"] = _bake_props(id, sk, names, clips)
 	print("  %-10s %-9s bones %d  tris %d / %d  hips %.3f  rest err %.2f deg  albedo %s" % [
 			id, res["kind"], nb, res["tris_lod0"], res["tris_lod1"], hips_y, worst, albedo])
 	root.free()
@@ -347,3 +348,74 @@ func _convert(mi: MeshInstance3D, sk: Skeleton3D, names: Array, bind: Dictionary
 	# Arms swing out, the body turns: a box round any pose.
 	out.custom_aabb = AABB(Vector3(-1.1, -0.1, -1.1), Vector3(2.2, maxf(hi.y - lo.y, 1.0) + 0.6, 2.2))
 	return out
+
+
+## The hand props (assets/props/props.json, kind "hand"; their vertices are
+## in the template skeleton's rest space) moved onto this body's hand and
+## bound wholly to that bone: {prop id: mesh path}.
+func _bake_props(id: String, sk: Skeleton3D, names: Array, clips: Dictionary) -> Dictionary:
+	var out := {}
+	var meta: Variant = _json("res://assets/props/props.json")
+	if not (meta is Dictionary):
+		return out
+	var props: Dictionary = (meta as Dictionary).get("props", {})
+	var trest: Dictionary = clips["global_rest"]
+	for pid in props:
+		var pm: Dictionary = props[pid]
+		if str(pm.get("kind", "")) != "hand" or str(pm.get("mesh_space", "")) != "skeleton_rest":
+			continue
+		var bone_name := str(pm["bone"])
+		var b := names.find(bone_name)
+		if b < 0 or not trest.has(bone_name):
+			push_error("bake_people: prop %s: no bone %s" % [pid, bone_name])
+			_fail += 1
+			continue
+		# Template hand -> this body's hand (same orientation, other place).
+		var move: Transform3D = sk.get_bone_global_rest(b) * (trest[bone_name] as Transform3D).affine_inverse()
+		var ps := load("res://assets/props/" + str(pm["file"])) as PackedScene
+		if ps == null:
+			push_error("bake_people: prop %s missing" % pid)
+			_fail += 1
+			continue
+		var root := ps.instantiate()
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		st.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
+		st.set_custom_format(1, SurfaceTool.CUSTOM_RGBA_FLOAT)
+		for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+			var xf := move * _rel(mi, root)
+			for sfc in mi.mesh.get_surface_count():
+				var arr := mi.mesh.surface_get_arrays(sfc)
+				var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+				var ns: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+				var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV] if arr[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
+				var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+				var order: PackedInt32Array = idx
+				if order.is_empty():
+					for k in vs.size():
+						order.append(k)
+				for k in order:
+					st.set_custom(0, Color(float(b), 0, 0, 0))
+					st.set_custom(1, Color(1, 0, 0, 0))
+					if uv.size() > k:
+						st.set_uv(uv[k])
+					if ns.size() > k:
+						st.set_normal((xf.basis * ns[k]).normalized())
+					st.add_vertex(xf * vs[k])
+		root.free()
+		var mesh := st.commit()
+		mesh.custom_aabb = AABB(Vector3(-1.1, -0.1, -1.1), Vector3(2.2, 2.4, 2.2))
+		var path := OUT + "%s_prop_%s.res" % [id, pid]
+		ResourceSaver.save(mesh, path)
+		out[pid] = path
+	return out
+
+
+## n's transform in root's space (the tree is not running yet here).
+static func _rel(n: Node, root: Node) -> Transform3D:
+	var xf := Transform3D()
+	while n != null and n != root:
+		if n is Node3D:
+			xf = (n as Node3D).transform * xf
+		n = n.get_parent()
+	return xf

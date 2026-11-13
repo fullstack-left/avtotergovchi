@@ -1,0 +1,212 @@
+{
+ "baton": [
+  {
+   "frame": 0,
+   "inside_m": 0.0,
+   "gap_m": 0.0
+  },
+  {
+   "frame": 13,
+   "inside_m": 0.0,
+   "gap_m": 0.0
+  },
+  {
+   "frame": 26,
+   "inside_m": 0.0,
+   "gap_m": 0.0
+  },
+  {
+   "frame": 39,
+   "inside_m": 0.0,
+   "gap_m": 0.0
+  },
+  {
+   "frame": 52,
+   "inside_m": 0.0,
+   "gap_m": 0.0
+  },
+  {
+   "frame": 66,
+   "inside_m": 0.0,
+   "gap_m": 0.0
+  },
+  {
+   "frame": 79,
+   "inside_m": 0.0,
+   "gap_m": 0.0
+  },
+  {
+   "frame": 92,
+   "inside_m": 0.0,
+   "gap_m": 0.0003
+  }
+ ],
+ "phone": [
+  {
+   "frame": 0,
+   "inside_m": 0.0,
+   "gap_m": 0.001
+  },
+  {
+   "frame": 15,
+   "inside_m": 0.0,
+   "gap_m": 0.001
+  },
+  {
+   "frame": 30,
+   "inside_m": 0.0,
+   "gap_m": 0.001
+  },
+  {
+   "frame": 45,
+   "inside_m": 0.0,
+   "gap_m": 0.0
+  },
+  {
+   "frame": 60,
+   "inside_m": 0.0,
+   "gap_m": 0.0
+  },
+  {
+   "frame": 75,
+   "inside_m": 0.0,
+   "gap_m": 0.0
+  },
+  {
+   "frame": 90,
+   "inside_m": 0.0,
+   "gap_m": 0.0
+  },
+  {
+   "frame": 105,
+   "inside_m": 0.0,
+   "gap_m": 0.0
+  }
+ ],
+ "papers": [
+  {
+   "frame": 0,
+   "inside_m": 0.0,
+   "gap_m": 0.0009
+  },
+  {
+   "frame": 8,
+   "inside_m": 0.0,
+   "gap_m": 0.0008
+  },
+  {
+   "frame": 16,
+   "inside_m": 0.0,
+   "gap_m": 0.0009
+  },
+  {
+   "frame": 25,
+   "inside_m": 0.0,
+   "gap_m": 0.0009
+  },
+  {
+   "frame": 33,
+   "inside_m": 0.0,
+   "gap_m": 0.0009
+  },
+  {
+   "frame": 41,
+   "inside_m": 0.0,
+   "gap_m": 0.0009
+  },
+  {
+   "frame": 50,
+   "inside_m": 0.0,
+   "gap_m": 0.001
+  },
+  {
+   "frame": 58,
+   "inside_m": 0.0,
+   "gap_m": 0.0008
+  }
+ ],
+ "tablet": [
+  {
+   "frame": 0,
+   "inside_m": 0.0,
+   "gap_m": 0.0
+  },
+  {
+   "frame": 15,
+   "inside_m": 0.0,
+   "gap_m": 0.0
+  },
+  {
+   "frame": 30,
+   "inside_m": 0.0,
+   "gap_m": 0.0
+  },
+  {
+   "frame": 45,
+   "inside_m": 0.0,
+   "gap_m": 0.0
+  },
+  {
+   "frame": 60,
+   "inside_m": 0.0,
+   "gap_m": 0.0
+  },
+  {
+   "frame": 75,
+   "inside_m": 0.0,
+   "gap_m": 0.0
+  },
+  {
+   "frame": 90,
+   "inside_m": 0.0,
+   "gap_m": 0.0
+  },
+  {
+   "frame": 105,
+   "inside_m": 0.0,
+   "gap_m": 0.0
+  }
+ ],
+ "radar_gun": [
+  {
+   "frame": 0,
+   "inside_m": 0.0,
+   "gap_m": 0.0
+  },
+  {
+   "frame": 13,
+   "inside_m": 0.0,
+   "gap_m": 0.0
+  },
+  {
+   "frame": 26,
+   "inside_m": 0.0,
+   "gap_m": 0.0
+  },
+  {
+   "frame": 39,
+   "inside_m": 0.0,
+   "gap_m": 0.0
+  },
+  {
+   "frame": 52,
+   "inside_m": 0.0,
+   "gap_m": 0.0
+  },
+  {
+   "frame": 66,
+   "inside_m": 0.0,
+   "gap_m": 0.0
+  },
+  {
+   "frame": 79,
+   "inside_m": 0.0,
+   "gap_m": 0.0
+  },
+  {
+   "frame": 92,
+   "inside_m": 0.0,
+   "gap_m": 0.0
+  }
+ ]
+}

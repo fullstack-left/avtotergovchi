@@ -88,6 +88,28 @@ func _build() -> void:
 			mat.set_shader_parameter("albedo_tex", load(str(c["albedo"])))
 		mmi.material_override = mat
 		world.add_child(mmi)
+		# The clip's hand prop (as the game shows it).
+		var pid := str(PeopleKit.PROP_OF.get(CLIP, ""))
+		if pid == "tablet" and str(c.get("kind", "")) != "inspector":
+			pid = ""
+		if pid != "" and (c.get("props", {}) as Dictionary).has(pid):
+			var pmi := MultiMeshInstance3D.new()
+			var ppm := MultiMesh.new()
+			ppm.transform_format = MultiMesh.TRANSFORM_3D
+			ppm.use_custom_data = true
+			ppm.use_colors = true
+			ppm.mesh = load(str(c["props"][pid]))
+			ppm.instance_count = 1
+			ppm.set_instance_transform(0, mm.get_instance_transform(0))
+			ppm.set_instance_custom_data(0, mm.get_instance_custom_data(0))
+			ppm.set_instance_color(0, Color(0, 0, 0, 0))
+			pmi.multimesh = ppm
+			var pmat := ShaderMaterial.new()
+			pmat.shader = mat.shader
+			pmat.set_shader_parameter("anim_tex", load(str(c["anim"])))
+			pmat.set_shader_parameter("albedo_tex", load("res://assets/props/props_palette.png"))
+			pmi.material_override = pmat
+			world.add_child(pmi)
 		x += 1.6
 	var cam := Camera3D.new()
 	world.add_child(cam)

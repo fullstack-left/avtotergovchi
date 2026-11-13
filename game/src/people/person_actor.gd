@@ -18,6 +18,8 @@ var _fade := 0.0 ## 1 -> 0: how much of the previous clip still shows
 var _fade_speed := 4.0
 var _done := false
 var _then := "" ## the clip to go on with after a one-shot
+var _prop: MultiMeshInstance3D ## what the hand holds (baton, phone...)
+var _prop_id := ""
 
 
 static func create(p_id: String, variant := "", p_tint := 0) -> PersonActor:
@@ -93,6 +95,32 @@ func _process(dt: float) -> void:
 
 func _push() -> void:
 	var mm := multimesh
-	mm.set_instance_custom_data(0, PeopleKit.custom_a(clip, _frame, tint))
+	var ca := PeopleKit.custom_a(clip, _frame, tint)
 	# Clip B is the one fading out: its weight is what is left of it.
-	mm.set_instance_color(0, PeopleKit.custom_b(_prev, _prev_frame, _fade) if _fade > 0.0 else Color(0, 0, 0, 0))
+	var cb := PeopleKit.custom_b(_prev, _prev_frame, _fade) if _fade > 0.0 else Color(0, 0, 0, 0)
+	mm.set_instance_custom_data(0, ca)
+	mm.set_instance_color(0, cb)
+	# The prop of this clip, moved by the same hand.
+	var pid := PeopleKit.prop_for(id, clip) if id != "" else ""
+	if pid != _prop_id:
+		_prop_id = pid
+		if _prop == null and pid != "":
+			_prop = MultiMeshInstance3D.new()
+			_prop.name = "Prop"
+			_prop.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+			_prop.material_override = PeopleKit.prop_material(id)
+			add_child(_prop)
+		if pid != "":
+			var pm := MultiMesh.new()
+			pm.transform_format = MultiMesh.TRANSFORM_3D
+			pm.use_custom_data = true
+			pm.use_colors = true
+			pm.mesh = PeopleKit.prop_mesh(id, pid)
+			pm.instance_count = 1
+			pm.set_instance_transform(0, Transform3D())
+			_prop.multimesh = pm
+		if _prop:
+			_prop.visible = pid != ""
+	if _prop and _prop.visible:
+		_prop.multimesh.set_instance_custom_data(0, ca)
+		_prop.multimesh.set_instance_color(0, cb)
