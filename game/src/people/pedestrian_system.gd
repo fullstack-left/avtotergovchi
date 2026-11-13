@@ -408,7 +408,8 @@ func _step(idx: int, w: Dictionary, dt: float) -> void:
 					# those coming the other way pass), a row back when full.
 					var n := 0
 					for o in _walkers:
-						if o["active"] and str(o["state"]) == "wait" and int(o.get("cross", -1)) == int(c[1]) 								and int(o.get("end", -1)) == int(c[2]):
+						if o["active"] and str(o["state"]) == "wait" and int(o.get("cross", -1)) == int(c[1]) \
+								and int(o.get("end", -1)) == int(c[2]):
 							n += 1
 					var dc := (to - from).normalized()
 					var right := Vector2(-dc.y, dc.x)

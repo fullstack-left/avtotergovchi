@@ -225,12 +225,12 @@ Har band: nima, kutiladigan foyda, xavf, mehnat, tekshirish. "Egasi" — kim qil
 
 | # | Nima | Foyda | Xavf | Mehnat | Tekshirish |
 |---|---|---|---|---|---|
-| P1 | Klipni shader o'ynasin: `custom_a(..., rate)` (shader `frame + TIME * rate` ni allaqachon biladi); custom data faqat klip yoki tezlik o'zgarganda yoziladi | −30 % `PedestrianSystem._process` | Past (oyoq sirpanmasligi: tezlik o'zgarsa yangi rate) | 1 soat | `PERF_SYS people`; `people_compare` |
-| P2 | `_lod_dist` dan uzoq piyodalar har 2-kadrda (`dt*2`, juft/toq navbat) | −25…35 % | Past | 1 soat | `PERF_SYS people` 0,4 → ~0,25 ms |
-| P3 | Issiq yo'lda `str(w["state"])` → int enum; `counts` ni har kadr qayta yaratmaslik | −10 % | Past | 1 soat | — |
-| P4 | `_may_cross` (har kutayotgan piyoda uchun barcha mashinalarni aylanadi) — 5 Hz | kichik (zebrada ko'p odam bo'lsa sezilarli) | Past | 15 daq | — |
-| P5 | Shader: LOD1 da aralashuvsiz (`COLOR.a = 0` — 48 emas 24 texelFetch), LOD1 bake'da 2 ta suyak; LOD0 soyasi faqat 15 m ichida | telefon GPU −0,1…0,3 ms (gavjum joyda) | Past | 2 soat | skrinshot, GPU ms telefonda |
-| P6 | To'xtatishda haydovchi (PersonActor) va `PlayerWalker` mesh/materiallarini yuklashda tayyorlab qo'yish (`ShaderWarmup.register`, oldindan `load`) | 39 ms + 87–134 ms uzilishlar yo'qoladi (telefonda 0,2–0,5 s) | Past | 1–2 soat | `--test-stop --perf`: `PERF2_HITCH` yo'q |
+| P1 ◐ | **Qisman:** turganlar (bekat, post, suhbat) klipni shaderda o'ynaydi (`rate > 0`, skript yozmaydi); yuruvchilar skriptda qoladi — tezlik va qadam fazasi (yurish↔yugurish sinxroni) kadr bo'yicha kerak. Avvalgi reja: Klipni shader o'ynasin: `custom_a(..., rate)` (shader `frame + TIME * rate` ni allaqachon biladi); custom data faqat klip yoki tezlik o'zgarganda yoziladi | −30 % `PedestrianSystem._process` | Past (oyoq sirpanmasligi: tezlik o'zgarsa yangi rate) | 1 soat | `PERF_SYS people`; `people_compare` |
+| P2 ✅ | **Bajarildi:** uzoq yuruvchilar juft/toq navbat bilan har 2-kadrda. Avvalgi reja: `_lod_dist` dan uzoq piyodalar har 2-kadrda (`dt*2`, juft/toq navbat) | −25…35 % | Past | 1 soat | `PERF_SYS people` 0,4 → ~0,25 ms |
+| P3 ⏸ | **Qilinmadi** (kichik foyda; `_report` va `--people-log` holat nomlarini ishlatadi). Avvalgi reja: Issiq yo'lda `str(w["state"])` → int enum; `counts` ni har kadr qayta yaratmaslik | −10 % | Past | 1 soat | — |
+| P4 ✅ | **Bajarildi:** har kutayotgan uchun 5 Hz (`w["mc"]`). Avvalgi reja: `_may_cross` (har kutayotgan piyoda uchun barcha mashinalarni aylanadi) — 5 Hz | kichik (zebrada ko'p odam bo'lsa sezilarli) | Past | 15 daq | — |
+| P5 ◐ | **Qisman:** LOD1 — aralashuvsiz va 2 suyak (`max_bones = 2`, "far" material), LOD1 soyasiz; LOD0 soyasi hali sifat bo'yicha (15 m chegarasi qilinmadi). Avvalgi reja: Shader: LOD1 da aralashuvsiz (`COLOR.a = 0` — 48 emas 24 texelFetch), LOD1 bake'da 2 ta suyak; LOD0 soyasi faqat 15 m ichida | telefon GPU −0,1…0,3 ms (gavjum joyda) | Past | 2 soat | skrinshot, GPU ms telefonda |
+| P6 ✅ | **Bajarildi:** `PeopleKit.warm()` yuklashda barcha tana, rekvizit va materiallarni yuklaydi va `ShaderWarmup` ga beradi; telefonda tekshirish qoldi. Avvalgi reja: To'xtatishda haydovchi (PersonActor) va `PlayerWalker` mesh/materiallarini yuklashda tayyorlab qo'yish (`ShaderWarmup.register`, oldindan `load`) | 39 ms + 87–134 ms uzilishlar yo'qoladi (telefonda 0,2–0,5 s) | Past | 1–2 soat | `--test-stop --perf`: `PERF2_HITCH` yo'q |
 
 ### 4.4. Shahar, yuklash, render (`game/src/city/*`, `autoload/*`, `project.godot`) — egasi: unumdorlik
 
