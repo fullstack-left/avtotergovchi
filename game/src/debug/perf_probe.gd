@@ -67,6 +67,8 @@ var _win := {} # monitor sums this window
 var _all_ms: PackedFloat32Array = []
 var _all := {} # monitor sums the whole run
 var _all_n := 0
+## A frame longer than this (ms) is reported (PERF2_HITCH); --hitch-ms=N.
+var HITCH_MS := 40.0
 var _max := {}
 var _counting_since := -1.0
 var _t := 0.0
@@ -84,6 +86,9 @@ var _end_mark: Node
 
 
 func _ready() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--hitch-ms="):
+			HITCH_MS = float(arg.substr(11))
 	name = "PerfProbe"
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	process_priority = -BASE_PRIORITY # first in the frame
@@ -238,7 +243,7 @@ func _process(delta: float) -> void:
 	_all_ms.append(ms)
 	_win_frames += 1
 	var sample := _sample()
-	if ms > 40.0:
+	if ms > HITCH_MS:
 		print("PERF2_HITCH t=%.2f frame=%.1fms physics_wall=%.1fms process_wall(prev)=%.1fms render_cpu=%.1fms gpu=%.1fms" % [
 				_t, ms, _last_phys_wall / 1000.0, proc_wall / 1000.0, sample["render_cpu"], sample["render_gpu"]])
 		var who := PackedStringArray()
@@ -426,7 +431,9 @@ func summary() -> void:
 	print("PERF2_SUMMARY nodes_per_system %s" % " ".join(parts))
 	_draw_estimate()
 	if "--perf-detail" in OS.get_cmdline_user_args() and get_tree().current_scene:
-		(load("res://src/debug/perf_detail.gd") as GDScript).traffic(get_tree().current_scene.get_node_or_null("TrafficSystem"))
+		var pd := load("res://src/debug/perf_detail.gd") as GDScript
+		pd.traffic(get_tree().current_scene.get_node_or_null("TrafficSystem"))
+		pd.player_car(get_tree().current_scene, get_viewport().get_camera_3d())
 
 
 ## What the main camera draws now, by group: the instances that are visible,

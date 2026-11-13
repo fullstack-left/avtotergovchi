@@ -301,15 +301,6 @@ func _load_model() -> void:
 	# into visible creases in the paint's highlights.
 	for mi in model.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).lod_bias = 4.0
-	for mi in model.find_children("*", "MeshInstance3D", true, false):
-		var m := mi as MeshInstance3D
-		if m.mesh == null or m.name.begins_with("Lamp_"):
-			continue
-		for s in m.mesh.get_surface_count():
-			var src := m.mesh.surface_get_material(s)
-			if src and src.resource_name == "lamp_red":
-				_tail_lenses.append([m, s])
-				_tail_lens_off = m.get_surface_override_material(s)
 	Car.smooth_lamps(_lamps, spec.get("smooth_lamps", []))
 	_lamp_shader = spec.get("lamp_shader", false)
 	Car.add_plates(model, spec)
@@ -329,8 +320,48 @@ func _load_model() -> void:
 	_make_ground_shadow(spec)
 	_make_lamp_materials()
 	_make_turn_glows(spec)
+	merge_parts(model)
+	# The red lenses outside the lamps (the Nexia's boot lid) light with the
+	# tail lamps.
+	for mi in model.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.mesh == null or m.name.begins_with("Lamp_"):
+			continue
+		for s in m.mesh.get_surface_count():
+			var src := m.mesh.surface_get_material(s)
+			if src and src.resource_name == "lamp_red":
+				_tail_lenses.append([m, s])
+				_tail_lens_off = m.get_surface_override_material(s)
 	_update_lamps(0.0)
 	set_interior_audio(_interior)
+
+
+## Parts of a car model that move, light up or are drawn by a shader of
+## their own: not merged by CarMerge.merge_static.
+const MERGE_KEEP := ["Wheel_", "Spin_", "Hub_", "Steering", "Gauge", "CollisionHull", "Plate", "HeadlampInside",
+		"Lamp_", "CabinShell", "GlassInside", "ShadowProxy", "GroundShadow", "Merged", "FarBody"]
+
+
+static func merge_keep(n: StringName) -> bool:
+	var s := String(n)
+	if s == "@lamp_red":
+		return true # a lens outside the lamps that lights with the tail lamp
+	for k: String in MERGE_KEEP:
+		if s.begins_with(k):
+			return true
+	return s.ends_with("_Glow")
+
+
+## Fewer draws (CarMerge): the body's parts that never move as one mesh per
+## layer, each wheel and the steering wheel as one surface (plus its
+## textured / transparent ones). `key`: the same for every car built the
+## same way from one model (the traffic): the merged meshes are shared.
+static func merge_parts(model: Node3D, key := "") -> void:
+	CarMerge.merge_static(model, Car.merge_keep, key)
+	for mi in model.find_children("*", "MeshInstance3D", true, false):
+		var n := String(mi.name)
+		if n.begins_with("Spin_") or n.begins_with("Hub_") or n == "SteeringWheel":
+			CarMerge.merge_instance(mi as MeshInstance3D)
 
 
 ## A van's cab has no door cards or headliner of its own: from the seat the
@@ -562,21 +593,25 @@ static func add_plates(model: Node3D, spec: Dictionary, plate_mat: Material = nu
 		sm.metallic_specular = 0.6
 		sm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		mat = sm
+	# Both plates in one mesh (one draw).
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for pl in plates:
 		var n: Vector3 = pl[1]
 		var qm := QuadMesh.new()
 		qm.size = pl[2]
-		qm.material = mat
-		var mi := MeshInstance3D.new()
-		mi.name = "Plate"
-		mi.mesh = qm
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		# QuadMesh faces +z: turn +z onto the plate's outward normal.
 		var z := n
 		var x := Vector3.UP.cross(z).normalized()
 		var y := z.cross(x)
-		mi.transform = Transform3D(Basis(x, y, z), (pl[0] as Vector3) + n * 0.004)
-		model.add_child(mi)
+		st.append_from(qm, 0, Transform3D(Basis(x, y, z), (pl[0] as Vector3) + n * 0.004))
+	var mesh := st.commit()
+	mesh.surface_set_material(0, mat)
+	var mi := MeshInstance3D.new()
+	mi.name = "Plate"
+	mi.mesh = mesh
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	model.add_child(mi)
 
 
 func _chain_to_model(n: Node) -> Transform3D:

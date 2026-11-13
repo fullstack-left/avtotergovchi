@@ -95,6 +95,13 @@ const BUS_MERGE_MAX := 25.0
 const LAT_SPEED := 0.9
 const LAT_SPEED_BUS := 1.5
 const SLOPE_MAX := 0.22
+## Ticks between two measurements of the bend ahead (_bend_speed).
+const BEND_TICKS := 4
+## Beyond this distance (m) from the player a car out of the camera's view
+## is driven every second tick.
+const HALF_RATE_FROM := 150.0
+## The lamp groups of a near model, in _update_lamps' bit order.
+const LAMP_GROUPS := ["brake", "left", "right"]
 
 signal car_escaped(index: int)
 signal car_stopped(index: int)
@@ -108,6 +115,13 @@ var target_count := 24
 ## Segments: lanes first (index = lane id), then turn paths (lanes.size() + id):
 ## {pts, cum, len, speed, conn (bool), ref, next: Array[int], stop}
 var _segs: Array[Dictionary] = []
+## The same segments' geometry in typed arrays (the hot path reads these:
+## no Dictionary lookups, no Array per point).
+var _seg_pts: Array[PackedVector2Array] = []
+var _seg_cum: Array[PackedFloat32Array] = []
+var _seg_len := PackedFloat32Array()
+var _seg_conn := PackedByteArray()
+var _seg_rural_b := PackedByteArray()
 var _n_lanes := 0
 var _rng := RandomNumberGenerator.new()
 var _on_seg := {} # seg -> Array of car indices (rebuilt every tick)
@@ -140,6 +154,14 @@ var lamps_on := false
 ## The country road's bus stops: {id, p: bay middle, dir: the traffic's way}.
 var _bus_stops: Array[Dictionary] = []
 var _lamp_mats := {}
+## The far models with their distance levels (tests/bake_far_lods.gd sets
+## `baking` and saves _model_parts(...)[4] here).
+const FAR_BAKED_DIR := "res://assets/cars/lod/baked/"
+var baking := false
+## Time spent merging the near models at load (printed with --perf).
+var merge_us := 0
+## The camera's position this tick (_place: is the near model shown).
+var _cam_p := Vector3.ZERO
 
 
 func setup(p_net: RoadNetwork, p_signals: SignalController, p_player: Car, p_camera: Camera3D, quality: int,
@@ -164,6 +186,9 @@ func setup(p_net: RoadNetwork, p_signals: SignalController, p_player: Car, p_cam
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--traffic="):
 			target_count = int(arg.substr(10))
+		elif arg.begins_with("--traffic-seed="):
+			# The same traffic every run (before / after comparisons).
+			_rng.seed = int(arg.substr(15))
 		elif arg.begins_with("--traffic-models="):
 			# --traffic-models=damas,bus : only these (pictures of new vehicles).
 			for id in arg.substr(17).split(","):
@@ -201,6 +226,8 @@ func setup(p_net: RoadNetwork, p_signals: SignalController, p_player: Car, p_cam
 		car["active"] = false
 		_show(car, false)
 		cars.append(car)
+	if "--perf" in OS.get_cmdline_user_args():
+		print("TRAFFIC merged %d near models in %.1f ms" % [cars.size(), merge_us / 1000.0])
 	# At the start (under the loading page) the cars may appear in view too.
 	for i in cars.size():
 		_try_spawn(i, true)
@@ -301,6 +328,12 @@ func _build_segments() -> void:
 		_segs.append({"pts": pts, "cum": _cum(pts), "len": float(c["length"]), "speed": float(c["speed"]),
 				"flow": minf(float(c["speed"]), float(net.lanes[int(c["to_lane"])]["flow"])),
 				"conn": true, "ref": c, "next": nxt, "stop": 0.0})
+	for sg in _segs:
+		_seg_pts.append(sg["pts"])
+		_seg_cum.append(sg["cum"])
+		_seg_len.append(float(sg["len"]))
+		_seg_conn.append(1 if sg["conn"] else 0)
+		_seg_rural_b.append(1 if _seg_rural(sg) else 0)
 
 
 static func _cum(pts: PackedVector2Array) -> PackedFloat32Array:
@@ -326,6 +359,26 @@ func _seg_point(i: int, s: float) -> Array:
 	return [a.lerp(b, t), (b - a) / seg]
 
 
+## Point at distance s along segment i; past either end it goes on along
+## the end piece's direction (as _seg_point's point + direction * overshoot).
+func _seg_xy(i: int, s: float) -> Vector2:
+	var pts := _seg_pts[i]
+	var cum := _seg_cum[i]
+	var n := pts.size()
+	var k := 1
+	while k < n - 1 and cum[k] < s:
+		k += 1
+	var a := pts[k - 1]
+	var b := pts[k]
+	var seg := maxf(cum[k] - cum[k - 1], 0.0001)
+	var t := (s - cum[k - 1]) / seg
+	if t < 0.0 and k == 1:
+		return a + (b - a) * t
+	if t > 1.0 and k == n - 1:
+		return a + (b - a) * t
+	return a.lerp(b, clampf(t, 0.0, 1.0))
+
+
 ## Point at `off` metres from the car's position along its path (forward
 ## into the planned segments, backward into the previous one).
 func _path_point(car: Dictionary, off: float) -> Vector2:
@@ -334,19 +387,16 @@ func _path_point(car: Dictionary, off: float) -> Vector2:
 	if s < 0.0:
 		var prev: int = car["prev"]
 		if prev >= 0:
-			return _seg_point(prev, float(_segs[prev]["len"]) + s)[0]
-		var p: Array = _seg_point(seg, 0.0)
-		return (p[0] as Vector2) + (p[1] as Vector2) * s
+			return _seg_xy(prev, maxf(_seg_len[prev] + s, 0.0))
+		return _seg_xy(seg, s)
 	var plan: Array = car["plan"]
 	var k := 0
-	while s > float(_segs[seg]["len"]) and k < plan.size():
-		s -= float(_segs[seg]["len"])
+	var n := plan.size()
+	while s > _seg_len[seg] and k < n:
+		s -= _seg_len[seg]
 		seg = plan[k]
 		k += 1
-	var q: Array = _seg_point(seg, s)
-	if s > float(_segs[seg]["len"]):
-		return (q[0] as Vector2) + (q[1] as Vector2) * (s - float(_segs[seg]["len"]))
-	return q[0]
+	return _seg_xy(seg, s)
 
 
 ## Keeps two segments planned ahead; picks the turns at random (straight on
@@ -449,6 +499,7 @@ func _try_spawn(i: int, initial := false) -> bool:
 		car["bus"] = {}
 		car["bus_last"] = -1
 		car["bus_scan"] = _rng.randf() * 0.5
+		car["bend_n"] = 0 # the bend ahead measured on the first tick
 		_seq += 1
 		car["uid"] = _seq
 		_assign_plate(car)
@@ -478,6 +529,8 @@ func _physics_process(dt: float) -> void:
 	if player == null:
 		return
 	_blink_t += dt
+	if camera != null:
+		_cam_p = camera.global_position
 	_on_seg.clear()
 	_conn_busy.clear()
 	for i in cars.size():
@@ -488,7 +541,7 @@ func _physics_process(dt: float) -> void:
 		if not _on_seg.has(seg):
 			_on_seg[seg] = []
 		(_on_seg[seg] as Array).append(i)
-		if _segs[seg]["conn"]:
+		if _seg_conn[seg] == 1:
 			var cid := seg - _n_lanes
 			_conn_busy[cid] = int(_conn_busy.get(cid, 0)) + 1
 	var pp := _focus()
@@ -504,7 +557,7 @@ func _physics_process(dt: float) -> void:
 			continue
 		var p := _path_point(car, 0.0)
 		var d := p.distance_to(pp)
-		var rural := _seg_rural(_segs[car["seg"]])
+		var rural := _seg_rural_b[int(car["seg"])] == 1
 		var far := DESPAWN_RURAL if rural else DESPAWN
 		var mode := str(car.get("mode", "drive"))
 		if mode == "flee" and d > 460.0:
@@ -512,12 +565,22 @@ func _physics_process(dt: float) -> void:
 			car_escaped.emit(i)
 			_despawn(i)
 			continue
-		if mode == "pull" or mode == "stopped" or car.get("tracked", false):
+		var tracked: bool = car.get("tracked", false)
+		if mode == "pull" or mode == "stopped" or tracked:
 			far = 900.0
-		if d > far or (d > far - 70.0 and not _in_view(p) and mode == "drive" and not car.get("tracked", false)):
+		var unseen := d > HALF_RATE_FROM and not _in_view(p)
+		if d > far or (d > far - 70.0 and unseen and mode == "drive" and not tracked):
 			_despawn(i)
 			continue
-		_drive(i, car, dt)
+		# Far off and out of sight: driven every second tick with the time of
+		# both (nobody sees the steps; the time a car is owed is kept, so it
+		# keeps its pace exactly).
+		var step := dt + float(car.get("owed", 0.0))
+		if unseen and mode == "drive" and not tracked and (Engine.get_physics_frames() + i) % 2 == 1:
+			car["owed"] = step
+			continue
+		car["owed"] = 0.0
+		_drive(i, car, step)
 	if _log:
 		_log_t += dt
 		if _log_t > 5.0:
@@ -574,7 +637,14 @@ func _drive(i: int, car: Dictionary, dt: float) -> void:
 	if opt.has("vmax"):
 		var top: float = float(opt["vmax"]) / 3.6
 		v0 = minf(v0, top * (1.12 if mode == "flee" else clampf(float(car["drive"]), 0.85, 1.05)))
-	v0 = minf(v0, _bend_speed(car))
+	# The bend ahead, measured again every BEND_TICKS ticks (it changes
+	# slowly; at 60 Hz the car is at most 1/15 s late into a bend).
+	var bend_n := int(car.get("bend_n", 0)) - 1
+	if bend_n <= 0:
+		car["v_bend"] = _bend_speed(car)
+		bend_n = BEND_TICKS
+	car["bend_n"] = bend_n
+	v0 = minf(v0, float(car["v_bend"]))
 	var gap := INF
 	var lead_v := 0.0
 	var dodge := 0.0
@@ -607,7 +677,7 @@ func _drive(i: int, car: Dictionary, dt: float) -> void:
 			if g < gap:
 				gap = g
 				lead_v = other["v"]
-		acc += float(_segs[cs]["len"])
+		acc += _seg_len[cs]
 		if acc > look:
 			break
 	# Somebody from a lane beside moving over into this one (a car pulling
@@ -1132,9 +1202,18 @@ func _place(car: Dictionary, moved: float) -> void:
 	var yaw := atan2(-head.x, -head.y)
 	var node: AnimatableBody3D = car["node"]
 	node.global_transform = Transform3D(Basis(Vector3.UP, yaw), Vector3(mid.x, 0.0, mid.y))
+	car["spin"] = float(car["spin"]) + moved / float(car["radius"])
+	# The near model (its wheels, lamps) is hidden beyond _hlod: nothing to
+	# turn or light there (a margin for the instances' own centres).
+	var near := true
+	if camera != null:
+		var d2 := Vector2(mid.x - _cam_p.x, mid.y - _cam_p.z).length_squared()
+		near = d2 < (_hlod + 8.0) * (_hlod + 8.0)
+	car["near"] = near
+	if not near:
+		return
 	var ahead := (_path_point(car, wb * 0.5 + 2.0) - front).normalized()
 	var steer := fwd.angle_to(ahead) * 1.4 if ahead != Vector2.ZERO else 0.0
-	car["spin"] = float(car["spin"]) + moved / float(car["radius"])
 	if car.has("spins"):
 		for k in 4:
 			var pv: Node3D = car["pivots"][k]
@@ -1158,43 +1237,48 @@ func _place(car: Dictionary, moved: float) -> void:
 ## out); hazards while stopped by the patrol. Entries: [mesh, off, on,
 ## off at night (the tail lamp's dim red, else the off one)].
 func _update_lamps(car: Dictionary) -> void:
-	if not car.has("lamps"):
-		return
-	var sig := ""
+	if not car.has("lamps") or not car.get("near", true):
+		return # (beyond _hlod the lamps are hidden: set when the car comes near)
+	var sig := 0 # 1 left, 2 right
 	var seg: int = car["seg"]
 	var plan: Array = car["plan"]
 	var turn_seg := -1
-	if _segs[seg]["conn"]:
+	if _seg_conn[seg] == 1:
 		turn_seg = seg
-	elif not plan.is_empty() and float(_segs[seg]["len"]) - float(car["s"]) < SIGNAL_BEFORE:
+	elif not plan.is_empty() and _seg_len[seg] - float(car["s"]) < SIGNAL_BEFORE:
 		turn_seg = plan[0]
-	if turn_seg >= 0 and _segs[turn_seg]["conn"]:
+	if turn_seg >= 0 and _seg_conn[turn_seg] == 1:
 		var cref: Dictionary = _segs[turn_seg]["ref"]
 		var t := str(cref["turn"])
 		if (net.nodes[int(cref["node"])]["out"] as Array).size() >= 3 or t == "uturn":
 			if t == "left" or t == "uturn":
-				sig = "left"
+				sig = 1
 			elif t == "right":
-				sig = "right"
+				sig = 2
 	var lit := fmod(_blink_t, 0.667) < 0.333
 	var mode := str(car.get("mode", "drive"))
 	if mode == "pull":
-		sig = "right"
+		sig = 2
 	elif car.get("merge_left", false):
-		sig = "left"
+		sig = 1
 	var bus: Dictionary = car.get("bus", NO_OPTIONS)
 	if not bus.is_empty():
-		sig = "right" if str(bus["phase"]) in ["in", "wait"] else "left"
+		sig = 2 if str(bus["phase"]) in ["in", "wait"] else 1
 	var hazard := mode == "stopped"
-	var want := {"brake": bool(car.get("braking", false)), "left": (sig == "left" or hazard) and lit,
-			"right": (sig == "right" or hazard) and lit}
-	var state: Dictionary = car["lamp_state"]
-	for g in want:
-		if state.get(g, null) == want[g]:
+	# Bits: brake, left, right.
+	var bits := (1 if car.get("braking", false) else 0) | (2 if (sig == 1 or hazard) and lit else 0) \
+			| (4 if (sig == 2 or hazard) and lit else 0)
+	var old := int(car.get("lamp_bits", -1))
+	if bits == old:
+		return
+	car["lamp_bits"] = bits
+	var groups: Dictionary = car["lamps"]
+	for g in 3:
+		var on := (bits >> g) & 1 == 1
+		if old >= 0 and ((old >> g) & 1 == 1) == on:
 			continue
-		state[g] = want[g]
-		for entry in car["lamps"][g]:
-			var m: Material = entry[2] if want[g] else (entry[3] if lamps_on else entry[1])
+		for entry in groups[LAMP_GROUPS[g]]:
+			var m: Material = entry[2] if on else (entry[3] if lamps_on else entry[1])
 			(entry[0] as MeshInstance3D).set_surface_override_material(0, m)
 
 
@@ -1244,7 +1328,19 @@ func _model_parts(path: String, plate_y: Array) -> Array:
 			var xf := Transform3D(Basis(Vector3.UP, PI) if String(corner).ends_with("R") else Basis(), wheels[corner])
 			for s in wheel.get_surface_count():
 				st.append_from(wheel, s, xf)
+		st.index()
 		merged = st.commit()
+		# Simplified levels for the distance (the importer's own LODs are
+		# lost in the merge): baked by tests/bake_far_lods.gd (~5 ms a model
+		# here, several times that on a phone), else made now.
+		var baked := FAR_BAKED_DIR + path.get_file().get_basename() + ".res"
+		if not baking and ResourceLoader.exists(baked):
+			merged = load(baked)
+		else:
+			var im := ImporterMesh.new()
+			im.add_surface(Mesh.PRIMITIVE_TRIANGLES, merged.surface_get_arrays(0))
+			im.generate_lods(60.0, 25.0, [])
+			merged = im.get_mesh()
 	# The look's weights in UV (pipeline/vehicles/build_npc.py) or only in
 	# the colour's alpha (the older far models).
 	var look_uv: bool = body != null and (body.surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV) != 0
@@ -1361,6 +1457,13 @@ func _make_car_full(model: Array, colour: Color) -> Dictionary:
 			bm.set_shader_parameter("energy", _lamp_k() * 9.0)
 			mi.set_surface_override_material(0, bm)
 			ShaderWarmup.register(bm)
+	# Fewer draws: the body's parts as one mesh, each wheel as one surface
+	# (CarMerge; the meshes shared by every car of this model), and the
+	# lamps that always light together as one.
+	var t_m := Time.get_ticks_usec()
+	Car.merge_parts(m, "traffic:" + cid)
+	_merge_lamps(groups, m, cid)
+	merge_us += Time.get_ticks_usec() - t_m
 	for gi in m.find_children("*", "GeometryInstance3D", true, false):
 		(gi as GeometryInstance3D).visibility_range_end = _hlod
 	var parts := _model_parts(model[1], [model[2], model[3]])
@@ -1408,8 +1511,42 @@ func _make_car_full(model: Array, colour: Color) -> Dictionary:
 		radii.append(radius / maxf(pv.position.y, 0.2) if pv else 1.0)
 	return {"node": root, "pivots": pivots, "spins": spins, "wb": wb, "radius": radius, "radii": radii, "spin": 0.0,
 			"v": 0.0,
-			"lamps": groups, "lamp_state": {}, "half_len": (float(spec["front"]) + float(spec["rear"])) * 0.5,
+			"lamps": groups, "half_len": (float(spec["front"]) + float(spec["rear"])) * 0.5,
 			"seg": 0, "s": 0.0, "prev": -1, "plan": [], "plate_mat": pm}
+
+
+## The lamps of one group (_update_lamps) with the same off / on / night
+## materials always look alike: one mesh for them (e.g. the three left
+## indicators of a Nexia).
+func _merge_lamps(groups: Dictionary, model: Node3D, cid: String) -> void:
+	if CarMerge.off():
+		return
+	for g in groups:
+		var buckets := {}
+		var order: Array = []
+		for entry: Array in groups[g]:
+			var mi: MeshInstance3D = entry[0]
+			if mi.mesh.get_surface_count() != 1 or mi.material_override != null:
+				order.append([entry])
+				continue
+			var k := "%d,%d,%d" % [(entry[1] as Material).get_instance_id(), (entry[2] as Material).get_instance_id(),
+					(entry[3] as Material).get_instance_id()]
+			if not buckets.has(k):
+				buckets[k] = []
+				order.append(buckets[k])
+			(buckets[k] as Array).append(entry)
+		var out: Array = []
+		for b: Array in order:
+			if b.size() < 2:
+				out.append_array(b)
+				continue
+			var nodes: Array = []
+			for e: Array in b:
+				nodes.append(e[0])
+			var mi := CarMerge.combine(nodes, model, "Lamp_%s%d" % [g, out.size()], "lamps:" + cid)
+			mi.set_surface_override_material(0, b[0][1])
+			out.append([mi, b[0][1], b[0][2], b[0][3]])
+		groups[g] = out
 
 
 ## The lamps' lit materials, shared by all the cars. Energies as the

@@ -161,14 +161,11 @@ static func apply_livery(car: Car) -> void:
 	plate.albedo_texture = load("res://assets/cars/plate_police.png")
 	plate.roughness = 0.42
 	plate.metallic_specular = 0.6
-	# The plates are quads with the sample plate's texture (Car.add_plates;
-	# the second one gets an automatic name).
+	# The plates: one mesh with the sample plate's texture (Car.add_plates).
 	for mi in car.model.find_children("*", "MeshInstance3D", true, false):
-		var q := (mi as MeshInstance3D).mesh as QuadMesh
-		if q == null or not (q.material is StandardMaterial3D):
+		var pm := (mi as MeshInstance3D).mesh
+		if pm == null or pm.get_surface_count() != 1 or not (pm.surface_get_material(0) is StandardMaterial3D):
 			continue
-		if (q.material as StandardMaterial3D).albedo_texture != Car.PLATE_TEX:
+		if (pm.surface_get_material(0) as StandardMaterial3D).albedo_texture != Car.PLATE_TEX:
 			continue
-		q = q.duplicate()
-		q.material = plate
-		(mi as MeshInstance3D).mesh = q
+		(mi as MeshInstance3D).set_surface_override_material(0, plate)

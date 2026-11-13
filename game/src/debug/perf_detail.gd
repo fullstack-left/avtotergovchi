@@ -66,3 +66,24 @@ static func traffic(ts: Node) -> void:
 			n += REPS
 		parts.append("%s=%.1fus" % [fn, float(total) / maxi(n, 1)])
 	print("PERF_DETAIL traffic active=%d per call: %s" % [active.size(), " ".join(parts)])
+
+
+## The player's car, node by node: what it draws (visible instances, by
+## surface; `x` = exterior-only layer, `i` = cockpit-only layer).
+static func player_car(scene: Node, cam: Camera3D) -> void:
+	var car := scene.get_node_or_null("Car") if scene else null
+	if car == null or cam == null:
+		return
+	var parts := PackedStringArray()
+	var total := 0
+	for n in car.find_children("*", "GeometryInstance3D", true, false):
+		var gi := n as GeometryInstance3D
+		if not gi.is_visible_in_tree() or (gi.layers & cam.cull_mask) == 0 \
+				or gi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			continue
+		var mesh: Mesh = (gi as MeshInstance3D).mesh if gi is MeshInstance3D else null
+		var surf := mesh.get_surface_count() if mesh else 1
+		total += surf
+		var tag := "x" if gi.layers == (1 << 17) else ("i" if gi.layers == (1 << 16) else "")
+		parts.append("%s%s=%d" % [gi.name, tag, surf])
+	print("PERF_CAR draws=%d %s" % [total, " ".join(parts)])

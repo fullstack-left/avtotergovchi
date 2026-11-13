@@ -30,6 +30,14 @@ chiqaradi:
   (`game/src/debug/perf_detail.gd`, `Object.callv` orqali — traffic kodiga bog'lanmagan).
 - `--perf-window=1600x720` — kompyuterda telefon o'lchamidagi oyna (aks holda Settings
   oynani kattalashtiradi).
+- `--perf-detail` chiqishda `PERF_CAR` ham chiqaradi: o'yinchi mashinasi tugunma-tugun
+  necha draw (`x` — faqat tashqi qatlam, `i` — faqat kokpit).
+- `--hitch-ms=N` — `PERF2_HITCH` chegarasi (standart 40 ms; 15 bilan mayda uzilishlar
+  ham ko'rinadi).
+- `--traffic-seed=N` — har yurishda bir xil traffic (oldin/keyin skrinshot va draw
+  solishtirish uchun; o'yinchi joyida tursa draw'lar kadrma-kadr bir xil chiqadi).
+- `--no-merge` — mashina qismlari birlashtirilmaydi (`CarMerge`, 5-bo'lim): oldin/keyin
+  rasmi uchun.
 
 Telefon taqlidi (Git Bash, `game/` dan):
 
@@ -84,6 +92,35 @@ yo'llar 0,11, daraxtlar 0,06 s; mashina 0,26–0,29 s; traffic 0,34–0,43 s (to
 sahnalari); shader isitish 0,5–1,7 s. Telefonda: ~5 s, birinchi ishga tushishda shader
 kompilyatsiyasi ~30 s (skilldagi oldingi o'lchov).
 
+### Traffic va o'yinchi mashinasi o'zgarishlaridan keyin (2026-11-13, kech)
+
+"B2" — shu ishdan oldin (yuqoridagi "A" holati, qayta o'lchangan, 2 yurish o'rtachasi),
+"T" — T1–T4, T7, T8, V1 dan keyin (2 yurish o'rtachasi; to'xtatish — 1 yurish, sahnasi
+har xil). O'rta sifat, telefon taqlidi, 1600×720.
+
+| Ssenariy | fps | 1% low | kadr ms | render CPU ms | GPU ms | draw (sahna / UI) | uchburchak | traffic ms/tik | odamlar ms/kadr | svetofor ms/kadr | server+mashina ms/tik | asosiy oqim @60 ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Shahar (B2) | 312 | 130 | 3,20 | 1,35 | 0,82 | 212 (158 / 54) | 232k | 1,52 | 0,32 | 0,007 | 0,39 | 2,51 |
+| Shahar (T) | 364 | 209 | 2,75 | 1,17 | 0,84 | **190 (134 / 56)** | 232k | **0,82** | 0,34 | 0,005 | **0,27** | **1,70** |
+| Trassa (B2) | 427 | 172 | 2,34 | 1,10 | 0,70 | 159 (111 / 48) | 124k | 1,13 | 0,06 | 0,006 | 0,32 | 1,77 |
+| Trassa (T) | 507 | 272 | 1,98 | 0,89 | 0,69 | **119 (72 / 48)** | 113k | **0,49** | 0,08 | 0,005 | **0,21** | **1,04** |
+| Qishloq (B2) | 447 | 232 | 2,24 | 1,08 | 0,75 | 179 (132 / 47) | 170k | 1,04 | 0,05 | 0,005 | 0,28 | 1,64 |
+| Qishloq (T) | 473 | 226 | 2,12 | 0,99 | 0,76 | **132 (86 / 46)** | 148k | **0,52** | 0,07 | 0,005 | **0,24** | **1,12** |
+| To'xtatish (B2) | 335 | 123 | 2,98 | 1,21 | 0,81 | 205 (130 / 75) | 171k | 1,84 | 0,34 | 0,006 | 0,34 | 2,80 |
+| To'xtatish (T) | 342 | 134 | 2,92 | 1,17 | 0,79 | 139 (64 / 74) | 104k | **0,86** | 0,33 | 0,006 | 0,32 | **1,82** |
+
+Bosqichma-bosqich (traffic ms/tik, shahar / trassa): asos 1,52 / 1,13 → T1 + tez
+`_path_point` 1,06 / — → T2 + T3 0,83 / 0,65 → T4 0,79 / 0,42 (trassada uzoq mashinalar
+ko'p; shaharda yaqin yoki ko'rinadigan mashinalar ko'p, T4 u yerda kam beradi).
+
+Qo'zg'almas kamera (`--view=-330,5,5,-900,8 --traffic=20 --people=0 --traffic-seed=7`),
+`--no-merge` bilan / birlashtirib: draw 190 → 155 (sahna 136 → 100); o'yinchi mashinasi
+61 → 33. Uzoq model LOD i (T7) shu ko'rinishda 161–214k → 144–196k uchburchak (−17…25k).
+
+Yuklash: traffic qismlarini birlashtirish 20 mashinada 65–110 ms (kompyuter; har model
+birinchi marta ~12–15 ms, keyingilari keshdan ~1,5–2 ms) — telefonda taxminan +0,2–0,4 s.
+`--perf` bilan `TRAFFIC merged N near models in X ms` chiqadi.
+
 ### Ajratish tajribalari (shahar, o'rta, bitta tizim olib tashlanadi)
 
 | Tajriba | GPU ms | draw | uchburchak | asosiy oqim @60 ms | Xulosa |
@@ -97,16 +134,16 @@ kompilyatsiyasi ~30 s (skilldagi oldingi o'lchov).
 
 ### Bitta traffic mashinasi narxi (`--perf-detail`, µs bir chaqiruvga)
 
-| Funksiya | Shahar (20 faol) | Standart sifat, headless (34 faol) | Tikda chaqiruv |
-|---|---|---|---|
-| `_drive` (hammasi, dt=0) | 53 | 75 | 1 |
-| `_bend_speed` (12 × `_path_point`) | 18 | 20 | 1 |
-| `_place` (3 nuqta + tugun + 8 g'ildirak) | 10 | 17 | 1 |
-| `_player_gap` | 3,7 | 2,9 | 1 |
-| `_radar_ahead` | 3,6 | 6,4 | tezlik oshiruvchida |
-| `_update_lamps` (har tikda yangi Dictionary) | 2,8 | 5,1 | 1 |
-| `_walker_gap` | 1,6 | 4,3 | 1 |
-| `_path_point` | 1,6 | 2,5 | ~20–45 |
+| Funksiya | Shahar (20 faol) | Standart sifat, headless (34 faol) | Tikda chaqiruv | Keyin, shahar (T) |
+|---|---|---|---|---|
+| `_drive` (hammasi, dt=0) | 53 | 75 | 1 | 22–30 |
+| `_bend_speed` (12 × `_path_point`) | 18 | 20 | 1 → har 4-tikda (T1) | 11 |
+| `_place` (3 nuqta + tugun + 8 g'ildirak) | 10 | 17 | 1 | 3,6–4 (uzoqda g'ildiraksiz) |
+| `_player_gap` | 3,7 | 2,9 | 1 | 2,4–4,2 |
+| `_radar_ahead` | 3,6 | 6,4 | tezlik oshiruvchida | 2,2 |
+| `_update_lamps` (har tikda yangi Dictionary) | 2,8 | 5,1 | 1 | 0,5–0,6 |
+| `_walker_gap` | 1,6 | 4,3 | 1 | 1,1 |
+| `_path_point` | 1,6 | 2,5 | ~20–45 | 0,8–0,9 |
 
 20 mashina × 53 µs ≈ 1,07 ms; qolgan ~0,5 ms — tashqi sikl (`_path_point`, `_seg_rural`,
 `_in_view` har mashinaga, despawn tekshiruvi, `_try_spawn`).
@@ -118,19 +155,31 @@ To'xtatishda: `PERF2_HITCH ... director physics=38,6ms` — to'xtatish boshlanga
 ochishda 87–134 ms kadrlar, skriptlar 6–8 ms, qolgani render/yaratish (birinchi marta
 ko'rinadigan material, panel). Telefonda bular 0,2–0,5 s qotish bo'ladi.
 
+Traffic ishida topilgan ikki uzilish manbai (ikkalasi ham rad etildi, 4-bo'lim):
+- traffic mashinasining `CollisionShape3D.disabled` ni yurish paytida almashtirish (T6) —
+  shahar yurishida 38–92 ms kadrlar;
+- uzoqdagi yaqin modelni (`Model`) `visible = false` qilib, yaqinlashganda yana ko'rsatish
+  (yoki `top_level` bilan chetga qo'yish) — 12 yurishdan 5 tasida 18–34 ms bitta kadr;
+  bunday qilmaganda 8 yurishda 15 ms dan uzun kadr yo'q. Server qadami −0,07 ms/tik
+  berardi, lekin uzilish qimmatroq.
+
 ## 3. Qimmat joylar (o'lchov bo'yicha, kattasidan)
 
 1. **TrafficSystem._physics_process** — 0,64–1,8 ms/tik kompyuterda: barcha skript
    vaqtining 55–70 %. Telefonda (×3, 14 mashina) ~2,5–4 ms/kadr. Ichida: `_bend_speed`
    ~35 %, `_place` ~20 %, string kalitli Dictionary o'qishlari qolganning ko'pi.
+   **Keyin (T1–T4):** shaharda 0,82, trassada 0,49, qishloqda 0,52 ms/tik.
 2. **O'yinchi mashinasi draw'lari** — chase kamerada 62 draw, 71k uchburchak (`lod_bias = 4`):
    trassada sahna draw'larining **~60 %**, shaharda ~40 %. Telefonda render CPU (GL draw
-   topshiriq) — draw soni bilan o'sadi.
+   topshiriq) — draw soni bilan o'sadi. **Keyin (V1):** chase 62 → 33, kokpit 30 → 16 draw.
 3. **Render oqimi CPU** — 0,9–1,8 ms kompyuterda; telefonda draw boshiga ~10–20 µs
    (GLES drayveri), 200 draw ≈ 3–4 ms. Draw soni — telefon CPU ning ikkinchi qismi.
 4. **Traffic grafikasi** — yaqin mashina ~8–9 draw (36 near_model + 11 chiroq ~5 mashinaga);
    uzoq mashina (`FarBody`) LOD siz ~8k uchburchak (shaharda 6 ta = 47k, qishloqda 8 ta = 28k);
    soya proksisi bir mashinaga bir nechta draw (to'xtatishda 20 soya draw).
+   Aniqrog'i (`_make_car_full`, soya proksisisiz): Nexia 46, Cobalt 39, Gentra 36, Onix 40,
+   Gazelle 31, Damas 24, Spark 22, avtobus 22 draw. **Keyin (T8):** 20 / 18 / 15 / 18 / 12 /
+   13 / 13 / 13; uzoq model LOD bilan (T7).
 5. **PedestrianSystem._process** — 0,37–0,41 ms/kadr (18 piyoda), 1,2 ms (60): har piyodaga
    ~20 µs. Telefonda ~1,1 ms.
 6. **Physics server + C++ mashina** — 0,19–0,43 ms/tik; shundan ~0,24 ms — 20 ta traffic
@@ -156,21 +205,21 @@ Har band: nima, kutiladigan foyda, xavf, mehnat, tekshirish. "Egasi" — kim qil
 
 | # | Nima | Foyda (kompyuter → telefon) | Xavf | Mehnat | Tekshirish |
 |---|---|---|---|---|---|
-| T1 | `_bend_speed(car)` natijasini `car["v_bend"]` da saqlash, har 4-tikda qayta hisoblash (`(Engine.get_physics_frames() + i) % 4 == 0`); yoki `_build_segments` da har segment uchun burilish tezligi profilini oldindan hisoblash (qatorlar 2 nuqtali to'g'ri chiziq, faqat burilish yo'llari va trassa egri) | −0,3…0,4 ms/tik (20 mashina) → telefonda −1 ms | Past: burilishga 1/15 s kech sekinlaydi | 1 soat | `--perf-detail`: `_drive` 53 → ~38 µs; `--traffic-log`, burilishda tezlik |
-| T2 | `_place`: mashina `_hlod` dan uzoqda yoki ko'rinmasa g'ildirak pivot/spin'larni aylantirmaslik (FarBody da g'ildiraklar mesh ichida) | −0,1 ms/tik | Past | 30 daq | `_place` 10 → ~5 µs |
-| T3 | `_update_lamps`: har tikda yangi `want` Dictionary o'rniga uchta bool; `_hlod` dan uzoqda umuman chaqirmaslik (chiroqlar yashirin) | −0,05 ms/tik | Past | 30 daq | `_update_lamps` 2,8 → <1 µs |
-| T4 | Uzoqdagi (150 m+, ko'rinmaydigan, `mode == "drive"`) mashinalar har 2-tikda `dt*2` bilan | −25…30 % trassada | O'rta: navbat/chorrahada sakrash; faqat uzoqda | 2 soat | trassa ssenariysi, `--traffic-log` |
-| T5 | Mashina Dictionary → tiplangan ichki klass (`class NpcCar: var seg: int; var s: float ...`) | −30…40 % qolgan vaqtdan | O'rta (katta refaktor, API `cars[i]["..."]` ni director/odamlar ham o'qiydi) | 1 kun | barcha `--test-*` bayroqlari, `--perf` |
-| T6 | To'qnashuv shaklini faqat o'yinchidan 80 m ichida yoqish (`CollisionShape3D.disabled`) | server qadami −0,15 ms/tik | Past-o'rta (o'yinchi faqat yaqindagiga uriladi; radar/raycast ishlatsa tekshiring) | 1 soat | `PERF_TL server+car`; to'qnashuv sinovi |
-| T7 | Uzoq model (`_model_parts` dagi `merged`) uchun LOD: `ImporterMesh.generate_lods()` yoki 100 m dan nariga `*_lod.glb` proksisi | shaharda −30…40k uchburchak, qishloqda −20k | Past | 1 soat | `PERF_DRAW traffic:far_body` tris; skrinshot 60–150 m |
-| T8 | Yaqin modelda statik sirtlarni material bo'yicha birlashtirish (kuzov qismlari), chiroqlar alohida; soya proksisini bitta mesh qilish | ~8 → ~4 draw / yaqin mashina; to'xtatishda −10…15 soya draw | O'rta (chiroq almashinuvi saqlanishi kerak) | 3 soat | `PERF_DRAW traffic:*`; skrinshot yonma-yon |
+| T1 ✅ | **Bajarildi:** `car["v_bend"]` har `BEND_TICKS` (4) tikda (mashina boshiga hisoblagich); qo'shimcha: segment geometriyasi tiplangan massivlarda (`_seg_pts/_seg_cum/_seg_len/_seg_conn/_seg_rural_b`), `_path_point` nuqta boshiga Array yaratmaydi. Shahar 1,52 → 1,06 ms/tik. Avvalgi reja: `_bend_speed(car)` natijasini `car["v_bend"]` da saqlash, har 4-tikda qayta hisoblash (`(Engine.get_physics_frames() + i) % 4 == 0`); yoki `_build_segments` da har segment uchun burilish tezligi profilini oldindan hisoblash (qatorlar 2 nuqtali to'g'ri chiziq, faqat burilish yo'llari va trassa egri) | −0,3…0,4 ms/tik (20 mashina) → telefonda −1 ms | Past: burilishga 1/15 s kech sekinlaydi | 1 soat | `--perf-detail`: `_drive` 53 → ~38 µs; `--traffic-log`, burilishda tezlik |
+| T2 ✅ | **Bajarildi** (T3 bilan): kameradan `_hlod + 8` m dan uzoqda g'ildirak/rul hisoblanmaydi (`car["near"]`), aylanish burchagi yig'ilaveradi. T2+T3: shahar 1,06 → 0,83, trassa → 0,65 ms/tik. Avvalgi reja: `_place`: mashina `_hlod` dan uzoqda yoki ko'rinmasa g'ildirak pivot/spin'larni aylantirmaslik (FarBody da g'ildiraklar mesh ichida) | −0,1 ms/tik | Past | 30 daq | `_place` 10 → ~5 µs |
+| T3 ✅ | **Bajarildi:** uchta bit (`lamp_bits`), uzoqda chaqirilmaydi; 2,8 → 0,5 µs. Avvalgi reja: `_update_lamps`: har tikda yangi `want` Dictionary o'rniga uchta bool; `_hlod` dan uzoqda umuman chaqirmaslik (chiroqlar yashirin) | −0,05 ms/tik | Past | 30 daq | `_update_lamps` 2,8 → <1 µs |
+| T4 ✅ | **Bajarildi:** 150 m dan uzoq, kadrda yo'q, `drive` rejimidagi (kuzatilmagan) mashina juft/toq navbat bilan har 2-tikda; o'tkazib yuborilgan vaqt `car["owed"]` da saqlanib keyingi tikka qo'shiladi (tezlik aniq saqlanadi). Trassa 0,65 → 0,42, shahar 0,83 → 0,79 ms/tik. Avvalgi reja: Uzoqdagi (150 m+, ko'rinmaydigan, `mode == "drive"`) mashinalar har 2-tikda `dt*2` bilan | −25…30 % trassada | O'rta: navbat/chorrahada sakrash; faqat uzoqda | 2 soat | trassa ssenariysi, `--traffic-log` |
+| T5 ⏸ | **Qilinmadi.** `cars[i]["..."]` va `.get("mode", ...)` ni `patrol_director.gd` va `pedestrian_system.gd` ham o'qiydi/yozadi (`c["facts"]`, `c["offences"]`, `c["mode"]`, `c["node"]`) — tiplangan klassga o'tish ularni ham o'zgartirishni talab qiladi (boshqa egalar). Endi traffic 0,5–0,8 ms/tik; qolgani `_drive` dagi Dictionary o'qishlari (~20–30 µs/mashina). Kelajakda: Dictionary API ni saqlaydigan klass (`_get/_set`, `get(key, default)`), ichida tiplangan maydonlar; foyda taxminan −0,2…0,3 ms/tik (shahar). Avvalgi reja: Mashina Dictionary → tiplangan ichki klass (`class NpcCar: var seg: int; var s: float ...`) | −30…40 % qolgan vaqtdan | O'rta (katta refaktor, API `cars[i]["..."]` ni director/odamlar ham o'qiydi) | 1 kun | barcha `--test-*` bayroqlari, `--perf` |
+| T6 ❌ | **Sinab ko'rildi, rad etildi:** server+mashina o'zgarmadi (shahar 0,356 → 0,341, trassa 0,284 → 0,282 — shovqin), `disabled` almashinuvi esa 38–92 ms kadrlar berdi. Avvalgi reja: To'qnashuv shaklini faqat o'yinchidan 80 m ichida yoqish (`CollisionShape3D.disabled`) | server qadami −0,15 ms/tik | Past-o'rta (o'yinchi faqat yaqindagiga uriladi; radar/raycast ishlatsa tekshiring) | 1 soat | `PERF_TL server+car`; to'qnashuv sinovi |
+| T7 ✅ | **Bajarildi:** `ImporterMesh.generate_lods`; yuklashda vaqt ketmasin deb `tests/bake_far_lods.tscn` oldindan pishiradi (`assets/cars/lod/baked/*.res`, 1,3 MB; model o'zgarsa qayta ishga tushiring, fayl bo'lmasa o'yinda yasaladi). Nexia: 6,1k → 3k / 1,5k / 760 / 130 uchburchak. Skrinshot farqi shovqin darajasida. Avvalgi reja: Uzoq model (`_model_parts` dagi `merged`) uchun LOD: `ImporterMesh.generate_lods()` yoki 100 m dan nariga `*_lod.glb` proksisi | shaharda −30…40k uchburchak, qishloqda −20k | Past | 1 soat | `PERF_DRAW traffic:far_body` tris; skrinshot 60–150 m |
+| T8 ✅ | **Bajarildi** (`CarMerge`, V1 bilan bir kod): kuzov, oyna, ko'zgu va boshqa harakatsiz qismlar bitta mesh (sodda PBR sirtlar bitta sirt, rang/metall/g'adirlik cho'qqida), har g'ildirak bitta sirt, bir xil yonadigan chiroqlar (masalan Nexia ning uchta chap ko'rsatkichi) bitta mesh. Mesh model boshiga bir marta yasaladi va keshda. Yaqin mashina 46 → 20 (Nexia) … 22 → 13 (avtobus) draw. Yuk mashinasi/evakuator (custom vertex kanalli `keep_` materiallar) kuzovi birlashtirilmaydi. Soya proksisi o'zgarmadi. Narxi: yaqin modelning avtomatik LOD i yo'qoladi (shahar qo'zg'almas ko'rinishda +12k uchburchak) va yuklash +65–110 ms. Avvalgi reja: Yaqin modelda statik sirtlarni material bo'yicha birlashtirish (kuzov qismlari), chiroqlar alohida; soya proksisini bitta mesh qilish | ~8 → ~4 draw / yaqin mashina; to'xtatishda −10…15 soya draw | O'rta (chiroq almashinuvi saqlanishi kerak) | 3 soat | `PERF_DRAW traffic:*`; skrinshot yonma-yon |
 
 ### 4.2. O'yinchi mashinasi (`game/src/vehicle/car.gd`) — egasi: vehicle ishchisi
 
 | # | Nima | Foyda | Xavf | Mehnat | Tekshirish |
 |---|---|---|---|---|---|
-| V1 | `_load_model` da harakatsiz qismlarni material bo'yicha bitta mesh'ga birlashtirish (g'ildirak, rul, chiroqlar, eshik — alohida qoladi) | 62 → ~20 draw: trassada sahna draw'lari −40 %; telefonda render CPU −0,5…1 ms | O'rta (kokpit qatlami `LAYER_INTERIOR`, livery, bo'yoq almashinuvi) | 3–4 soat | `PERF_DRAW player_car`; chase/kokpit skrinshotlari |
-| V2 | Chase/top kamerada telefonda `lod_bias` 4 → 2 (kokpitda 4 qoladi) | 71k → ~40k uchburchak | Past-o'rta (LOD sakrashi ko'rinmasin) | 30 daq | skrinshot, `prims` |
+| V1 ✅ | **Bajarildi** (`game/src/vehicle/car_merge.gd`): qatlam bo'yicha (tashqi `LAYER_EXTERIOR` / umumiy) harakatsiz qismlar bitta mesh, sodda sirtlar `car_merged` shaderida bitta sirt (StandardMaterial3D bilan bir xil yorug'lik; kabina — `shadows_disabled`, faralar ichi — `cull_disabled`); bo'yoq (livery `next_pass` i bilan), oyna, `lamp_red` linzalar (orqa chiroq bilan yonadi) alohida sirt; chiroqlar, `Gauge*`, rul, g'ildiraklar alohida tugun (rul va g'ildiraklar o'z ichida birlashgan). Ikkala raqam bitta mesh. `HeadlampInsides`: 10 → 3. Chase 62 → 33, kokpit 30 → 16 draw. Tekshirildi: Cobalt, Nexia, Gentra, Onix, Gazelle — chase/kokpit, kunduz/tun, mayoq, livery, raqam. Avvalgi reja: `_load_model` da harakatsiz qismlarni material bo'yicha bitta mesh'ga birlashtirish (g'ildirak, rul, chiroqlar, eshik — alohida qoladi) | 62 → ~20 draw: trassada sahna draw'lari −40 %; telefonda render CPU −0,5…1 ms | O'rta (kokpit qatlami `LAYER_INTERIOR`, livery, bo'yoq almashinuvi) | 3–4 soat | `PERF_DRAW player_car`; chase/kokpit skrinshotlari |
+| V2 ⏸ | **Qilinmadi:** V1 dan keyin birlashgan mesh'larda avtomatik LOD yo'q (`lod_bias` ta'sir qilmaydi); egasi LOD bo'yoqda burma berganini aytgan (car.gd izohi), telefon kadri draw bilan cheklangan. Kerak bo'lsa: birlashgan mesh'ga faqat 30 m dan nariga LOD. Avvalgi reja: Chase/top kamerada telefonda `lod_bias` 4 → 2 (kokpitda 4 qoladi) | 71k → ~40k uchburchak | Past-o'rta (LOD sakrashi ko'rinmasin) | 30 daq | skrinshot, `prims` |
 
 ### 4.3. Odamlar (`game/src/people/*`, `person_skin.gdshader`) — egasi: people ishchisi
 
@@ -213,6 +262,21 @@ Har band: nima, kutiladigan foyda, xavf, mehnat, tekshirish. "Egasi" — kim qil
 | `game/src/city/city_builder.gd` | asfalt bo'laklari ko'rinish masofasi; qurilish bosqichlari vaqti (`CITY built ... (ms: ...)`) | shahar o'rta: sahna draw 182 → 154, past: 138 → 121 |
 | `game/src/city/traffic_light.gd` | `_process` faqat yashil miltillashda; material faqat almashganda | svetoforlar 0,075 → 0,007 ms/kadr |
 | `game/src/city/signal_controller.gd` | aspektlar 20 Hz da | (yuqoridagiga kiradi) |
+| `game/src/traffic/traffic_system.gd` | T1, T2, T3, T4, T7, T8 (yaqin model va chiroqlar `CarMerge` bilan); `--traffic-seed` | traffic shahar 1,52 → 0,82, trassa 1,13 → 0,49 ms/tik; server+mashina 0,39 → 0,27 |
+| `game/src/vehicle/car_merge.gd` (yangi) | statik qismlarni qatlam/material bo'yicha birlashtirish, `car_merged` shader, kesh; `--no-merge` | o'yinchi 62 → 33 draw, yaqin traffic 46 → 20 |
+| `game/src/vehicle/car.gd` | `merge_parts` (V1), raqamlar bitta mesh, `lamp_red` linzalar birlashgandan keyin topiladi | — |
+| `game/src/vehicle/headlamp_insides.gd` | reflektor/hoshiya bitta, linzalar bitta, lampochkalar bitta mesh | 10 → 3 draw |
+| `game/src/vehicle/police_lights.gd` | `apply_livery`: ko'k raqam birlashgan raqam mesh'iga | — |
+| `game/tests/bake_far_lods.tscn` (yangi) | uzoq traffic modellarining LOD larini pishiradi → `assets/cars/lod/baked/` | yuklashda ~50 ms tejaladi |
+| `game/src/debug/perf_probe.gd`, `perf_detail.gd` | `PERF_CAR`, `--hitch-ms` | — |
+
+Vizual tekshiruv (oldin/keyin, `--no-merge` bilan bir xil yurish): o'yinchi mashinasi 5
+modelda chase va kokpit, tun (`--set=weather:"night"`, faralar va orqa chiroqlar), mayoq;
+`vehicle_gallery` 55 rasm kunduz / `--lit` / `--night` — farq ikki bir xil yurish
+orasidagi shovqin darajasida (evakuator mayog'i tasodifiy fazada); shahar qo'zg'almas
+kamera (T7) va trassa/tungi shahar traffic bilan. Xulq: `--test-stop` (PULL stopped),
+`--test-flee`, `--radar` xatosiz; `--traffic=40` 90 s — `stuck40=0`, eng uzoq turish 27 s;
+qishloqda avtobuslar bekatga kiradi/kutadi/chiqadi (`BUS ... in / wait / out / merged`).
 
 Vizual tekshiruv: bir xil qo'zg'almas kamera (`--view=-330,5,5,-900,8`, shahar g'arbga) va
 trassa (`--at=km3.8`) oldin/keyin skrinshotlari. Shahar: 1,15 M pikseldan 207 tasi farq qiladi
@@ -226,19 +290,19 @@ Kompyuter ustuni — o'sha byudjetning kompyuterdagi ekvivalenti (÷3, telefonda
 
 | Narsa | Telefon | Kompyuter (`--perf`, telefon taqlidi) | Hozir (shahar gavjum) |
 |---|---|---|---|
-| Sahna draw (soyasiz) | ≤ 140 | ≤ 140 | 154 |
+| Sahna draw (soyasiz) | ≤ 140 | ≤ 140 | 134 (trassa 72) |
 | Soya draw (35 m) | ≤ 20 | `PERF_DRAWS` ≤ 20 | 21–35 |
 | UI draw | ≤ 50 (to'xtatish paneli ≤ 70) | ≤ 50 | 54 (74–84) |
-| Jami draw | ≤ 200 | ≤ 200 | 209 |
+| Jami draw | ≤ 200 | ≤ 200 | 190 |
 | Uchburchak (sahna) | ≤ 200k | ≤ 200k | 208k |
 | Soya uchburchagi | ≤ 30k | ≤ 30k | 14–37k |
-| Traffic skript | ≤ 2,0 ms/kadr | ≤ 0,65 ms/tik | 1,57 |
+| Traffic skript | ≤ 2,0 ms/kadr | ≤ 0,65 ms/tik | 0,82 (trassa 0,49) |
 | Odamlar skript | ≤ 0,6 ms/kadr | ≤ 0,2 ms/kadr | 0,41 |
 | Director + conduct + HUD + kamera | ≤ 0,5 ms | ≤ 0,15 ms | 0,13 |
 | Svetoforlar | ≤ 0,05 ms | ≤ 0,02 ms | 0,008 |
-| Physics server + C++ mashina | ≤ 1,5 ms/tik | ≤ 0,5 ms/tik | 0,43 |
-| Asosiy oqim jami (skript + fizika) | ≤ 5 ms | ≤ 1,7 ms | 2,63 |
-| Render oqimi CPU | ≤ 5 ms | ≤ 1,2 ms | 1,50 |
+| Physics server + C++ mashina | ≤ 1,5 ms/tik | ≤ 0,5 ms/tik | 0,27 |
+| Asosiy oqim jami (skript + fizika) | ≤ 5 ms | ≤ 1,7 ms | 1,70 |
+| Render oqimi CPU | ≤ 5 ms | ≤ 1,2 ms | 1,17 |
 | GPU | ≤ 12 ms | (kompyuter GPU si ko'rsatkich emas) | 0,83 |
 | Bir kadr uzilishi | ≤ 50 ms | `PERF2_HITCH` yo'q | 39–134 ms (to'xtatish) |
 | Yuklash (ikkinchi ishga tushish) | ≤ 4 s | ≤ 1,5 s | 2,4–2,9 s |

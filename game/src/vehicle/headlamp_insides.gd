@@ -15,6 +15,7 @@ const PROJECTOR_DEPTH := 0.045
 const BOWL_DEPTH := 0.04
 
 var lit: Array = [] # [MeshInstance3D, off material, on material]
+var static_parts: Array = [] # (while building) the parts that never change
 
 
 ## `lamps`: the car's lamp meshes by name; the hull is Lamp_Head with the
@@ -76,15 +77,15 @@ static func build(lamps: Dictionary, model: Node3D, bounds: Vector4) -> Headlamp
 		var ra := h * 0.28
 		var base := _rim_base(tris, ca, ra, fwd)
 		var bottom := base - PROJECTOR_DEPTH
-		out._add(model, _cone(tris, ca, ra, ra * 0.8, fwd, bottom), chrome)
-		out._add(model, _disc(ca, ra * 0.8, ra * 0.66, bottom, fwd), bezel)
+		out.static_parts.append(out._add(model, _cone(tris, ca, ra, ra * 0.8, fwd, bottom), chrome))
+		out.static_parts.append(out._add(model, _disc(ca, ra * 0.8, ra * 0.66, bottom, fwd), bezel))
 		var lens := out._add(model, _dome(ca, ra * 0.68, bottom, 0.022, fwd), lens_off)
 		out.lit.append([lens, lens_off, lens_on])
 		# The high-beam bowl.
 		var cb := Vector2(side * (bounds.x + w * 0.79), bounds.z + h * 0.56)
 		var rb := h * 0.14
 		var bbase := _rim_base(tris, cb, rb, fwd)
-		out._add(model, _bowl(tris, cb, rb, fwd, bbase - BOWL_DEPTH), satin)
+		out.static_parts.append(out._add(model, _bowl(tris, cb, rb, fwd, bbase - BOWL_DEPTH), satin))
 		var bulb := MeshInstance3D.new()
 		var sm := SphereMesh.new()
 		sm.radius = rb * 0.2
@@ -97,6 +98,26 @@ static func build(lamps: Dictionary, model: Node3D, bounds: Vector4) -> Headlamp
 		bulb.position = Vector3(cb.x, cb.y, 0.0) + fwd * (bbase - BOWL_DEPTH * 0.45)
 		model.add_child(bulb)
 		out.lit.append([bulb, bulb_off, bulb_on])
+	# Fewer draws (CarMerge): the reflectors and bezels of both lamps in one
+	# mesh, both lenses in one, both bulbs in one (each pair lights together).
+	if CarMerge.off():
+		return out
+	if not out.static_parts.is_empty():
+		CarMerge.combine(out.static_parts, model, "HeadlampInside")
+		out.static_parts.clear()
+	var merged_lit := []
+	for k in 2:
+		var nodes: Array = []
+		for j in range(k, out.lit.size(), 2):
+			nodes.append(out.lit[j][0])
+		if nodes.size() < 2:
+			return out
+		var off: Material = out.lit[k][1]
+		var on: Material = out.lit[k][2]
+		var mi := CarMerge.combine(nodes, model, "HeadlampInsideLit")
+		mi.material_override = off
+		merged_lit.append([mi, off, on])
+	out.lit = merged_lit
 	return out
 
 

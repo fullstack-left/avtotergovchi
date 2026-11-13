@@ -104,7 +104,9 @@ timeout 60 "$ADB" logcat -s godot:V          # LOAD / WARM / xatolar
 ```
 Telefonda o'lchash: preset'da vaqtincha `command_line/extra_args="-- --perf --start=patrol --at=km3.8 --drive-ahead=40"`
 (`--` shart, aks holda o'yin argumentlari kelmaydi), keyin qaytaring. Hozircha debug kalit bilan
-imzolanadi (Play uchun alohida kalit kerak). Mashina modeli o'zgarsa: `--script res://tests/bake_badges.gd`.
+imzolanadi (Play uchun alohida kalit kerak). Mashina modeli o'zgarsa: `--script res://tests/bake_badges.gd`; traffic modeli
+(`assets/cars/lod/*_npc.glb`) o'zgarsa: `res://tests/bake_far_lods.tscn` (uzoq model LOD lari).
+Mashina qismlari `CarMerge` bilan birlashtiriladi; oldin/keyin rasmi uchun `-- --no-merge`.
 Odamlar (`assets-src/people/CONVENTIONS.md`): `pipeline/people/rig_people.py` (tanalar) va
 `make_anims.py` (kliplar) Blenderda → `game/assets/people/`; keyin
 `"$G" --headless --path . --script res://tests/bake_people.gd` → `assets/people/baked/`
@@ -124,8 +126,7 @@ Menyudan: `-- --start=patrol|free`. Trassa real yo'l shaklidan: `reference/osm/`
 
 ### Tuzoqlar
 - **Qator oxirlari LF** (`.gitattributes`): Python'dan fayl yozganda `open(..., "w",
-  encoding="utf-8", newline="
-")` — aks holda Windows CRLF yozadi va diff butun faylni
+  encoding="utf-8", newline="\n")` — aks holda Windows CRLF yozadi va diff butun faylni
   o'zgargan deb ko'rsatadi.
 - **Belgi raqamlari O'zbekiston YHQ bo'yicha** (rus GOST emas): 5.22/5.23 aholi punkti,
   5.28 km, 5.12 bekat, 5.16.1 piyoda o'tish joyi, 5.41 surat-video, 5.43 radar. Manba —
