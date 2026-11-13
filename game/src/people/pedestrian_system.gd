@@ -43,6 +43,7 @@ var _ends := {} # crossing index -> [[loop, s] at a, [loop, s] at b]
 var _by_loop := {} # loop -> walker indices walking on it now (rebuilt each frame)
 var _player := Vector2(INF, INF) # the inspector on foot, whom the walkers step round
 var _obstacles: Array = [] # Vector2: who stands on the sidewalks (stepped round)
+var _frame := 0
 var _log := false # --people-log: every 2 s, how many walk and how many bump
 var _log_t := 0.0
 var _close_max := 0
@@ -60,6 +61,7 @@ func setup(p_city: CityBuilder, p_traffic: TrafficSystem, p_camera: Camera3D, p_
 	if not PeopleKit.available():
 		push_warning("PedestrianSystem: no baked people (run tests/bake_people.gd)")
 		return
+	PeopleKit.warm()
 	var mobile := Settings.is_mobile()
 	var count: int = [14, 24, 36][clampi(quality, 0, 2)]
 	if mobile:
@@ -85,7 +87,7 @@ func setup(p_city: CityBuilder, p_traffic: TrafficSystem, p_camera: Camera3D, p_
 			mmi.name = "Crowd_%s_%d" % [id, lod]
 			mmi.multimesh = mm
 			mmi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-			mmi.material_override = PeopleKit.material(id)
+			mmi.material_override = PeopleKit.material(id, "" if lod == 0 else "far")
 			mmi.cast_shadow = shadows if lod == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(mmi)
 			pair.append(mm)
@@ -249,6 +251,7 @@ func _process(dt: float) -> void:
 	var fp := _focus2()
 	var cam := Vector2(camera.global_position.x, camera.global_position.z) if camera else fp
 	on_road.clear()
+	_frame += 1
 	var counts := {}
 	for id in _mm:
 		counts[id] = [0, 0]
@@ -256,7 +259,7 @@ func _process(dt: float) -> void:
 	_by_loop.clear()
 	for i in _walkers.size():
 		var w: Dictionary = _walkers[i]
-		if w["active"] and str(w["state"]) == "walk":
+		if w["active"] and w["state"] == "walk":
 			if not _by_loop.has(w["loop"]):
 				_by_loop[w["loop"]] = []
 			(_by_loop[w["loop"]] as Array).append(i)
@@ -269,7 +272,7 @@ func _process(dt: float) -> void:
 	if _player.x < INF:
 		_obstacles.append(_player)
 	for w in _walkers:
-		if w["active"] and str(w["state"]) == "wait":
+		if w["active"] and w["state"] == "wait":
 			_obstacles.append(w["pos"])
 	for i in _walkers.size():
 		var w: Dictionary = _walkers[i]
@@ -282,24 +285,30 @@ func _process(dt: float) -> void:
 		if p0.distance_to(fp) > DESPAWN:
 			w["active"] = false
 			continue
-		_step(i, w, dt)
+		# Far from the camera, every other frame is enough (twice the step).
+		var far: bool = w.get("far", false)
+		if not far or (_frame + i) % 2 == 0:
+			var sdt := dt * 2.0 if far else dt
+			_step(i, w, sdt)
+			_animate(w, (w["pos"] as Vector2).distance_to(p0) / maxf(sdt, 1e-4), sdt)
 		var p: Vector2 = w["pos"]
-		_animate(w, p.distance_to(p0) / maxf(dt, 1e-4), dt)
-		if str(w["state"]) == "cross":
+		if w["state"] == "cross":
 			on_road.append(p)
 		var dist := p.distance_to(cam)
 		if dist > _range:
 			continue
 		var lod := 0 if dist < _lod_dist else 1
+		w["far"] = lod == 1
 		var id: String = w["id"]
 		var mm: MultiMesh = _mm[id][lod]
 		var k: int = counts[id][lod]
 		counts[id][lod] = k + 1
-		var y := SIDEWALK_Y if str(w["state"]) != "cross" else float(w.get("y", 0.0))
+		var y := SIDEWALK_Y if w["state"] != "cross" else float(w.get("y", 0.0))
 		var b := Basis(Vector3.UP, float(w["yaw"])).scaled(Vector3.ONE * float(w["scale"]))
 		mm.set_instance_transform(k, Transform3D(b, Vector3(p.x, y, p.y)))
 		mm.set_instance_custom_data(k, PeopleKit.custom_a(str(w["clip"]), float(w["frame"]), int(w["tint"])))
-		mm.set_instance_color(k, PeopleKit.custom_b(str(w["prev"]), float(w["pframe"]), float(w["fade"])))
+		# Far away no cross-fade: half the shader's work.
+		mm.set_instance_color(k, PeopleKit.custom_b(str(w["prev"]), float(w["pframe"]), float(w["fade"])) 				if lod == 0 else Color(0, 0, 0, 0))
 	for id in _mm:
 		for lod in 2:
 			(_mm[id][lod] as MultiMesh).visible_instance_count = counts[id][lod]
@@ -344,7 +353,7 @@ func _animate(w: Dictionary, v: float, dt: float) -> void:
 		want = str(w["walk"])
 		var nat := maxf(PeopleKit.clip_speed(want), 0.3) * float(w["scale"])
 		rate = clampf(sv / nat, 0.55, 1.7)
-	elif str(w["state"]) == "wait":
+	elif w["state"] == "wait":
 		if want == str(w["walk"]):
 			# At the kerb: a look left and right first.
 			want = "look" if PeopleKit.has_clip("look") else "idle"
@@ -424,9 +433,12 @@ func _step(idx: int, w: Dictionary, dt: float) -> void:
 		else:
 			w["wait"] = float(w["wait"]) + dt
 			w["face"] = ((w["to"] as Vector2) - from).normalized()
-			if _may_cross(int(w["cross"])):
+			w["mc"] = float(w.get("mc", 0.0)) - dt
+			if float(w["mc"]) <= 0.0 and _may_cross(int(w["cross"])):
 				w["state"] = "cross"
-			elif float(w["wait"]) > 45.0:
+			elif float(w["mc"]) <= 0.0:
+				w["mc"] = 0.2
+			if w["state"] == "wait" and float(w["wait"]) > 45.0:
 				_back_to_loop(w, from)
 	elif state == "cross":
 		var from: Vector2 = w["from"]

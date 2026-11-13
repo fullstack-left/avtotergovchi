@@ -44,9 +44,16 @@ func _defaults() -> Dictionary:
 
 func _load() -> void:
 	data = _defaults()
-	if not FileAccess.file_exists(PATH):
-		return
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+	# The save, or the copy kept before it (a save cut off by the phone
+	# killing the game must not cost the career).
+	var parsed: Variant = null
+	for path in [PATH, PATH + ".bak"]:
+		if FileAccess.file_exists(path):
+			var text := FileAccess.get_file_as_string(path)
+			if text.strip_edges().begins_with("{"):
+				parsed = JSON.parse_string(text)
+				if parsed is Dictionary:
+					break
 	if parsed is Dictionary:
 		for k in parsed:
 			data[k] = parsed[k]
@@ -56,10 +63,24 @@ func _load() -> void:
 				data["stats"][k] = 0
 
 
+## Written whole to a new file first, then put in place, the last good one
+## kept as .bak: a save cut off half way never leaves a broken profile.
 func save() -> void:
-	var f := FileAccess.open(PATH, FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify(data, "\t"))
+	var f := FileAccess.open(PATH + ".tmp", FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_string(JSON.stringify(data, "\t"))
+	f.close()
+	var dir := DirAccess.open("user://")
+	if dir == null:
+		return
+	if dir.file_exists("profile.json"):
+		if FileAccess.get_file_as_string(PATH).strip_edges().begins_with("{"):
+			dir.remove("profile.json.bak")
+			dir.rename("profile.json", "profile.json.bak")
+		else:
+			dir.remove("profile.json")
+	dir.rename("profile.json.tmp", "profile.json")
 
 
 func money() -> int:

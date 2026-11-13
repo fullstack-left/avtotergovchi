@@ -92,6 +92,8 @@ static func material(id: String, variant := "") -> ShaderMaterial:
 		albedo = str(c["vest"])
 	if albedo != "":
 		m.set_shader_parameter("albedo_tex", load(albedo))
+	if variant == "far":
+		m.set_shader_parameter("max_bones", 2) # far away two bones are plenty
 	var mask := str(c.get("mask", ""))
 	if mask != "" and ResourceLoader.exists(mask):
 		m.set_shader_parameter("mask_tex", load(mask))
@@ -182,3 +184,18 @@ static func prop_material(id: String) -> ShaderMaterial:
 	_prop_mats[id] = m
 	ShaderWarmup.register(m)
 	return m
+
+
+## Loads every body, prop and material now (while the game loads), so the
+## first stop or the first walker does not load or compile mid-game.
+static func warm() -> void:
+	for id in ids():
+		mesh(id, 0)
+		mesh(id, 1)
+		material(id)
+		material(id, "far")
+		if kind_of(id) == "inspector":
+			material(id, "vest")
+		prop_material(id)
+		for pid in (_data["chars"][id].get("props", {}) as Dictionary):
+			prop_mesh(id, pid)

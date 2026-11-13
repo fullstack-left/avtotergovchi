@@ -21,6 +21,7 @@ uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable
 uniform sampler2D mask_tex : hint_default_black, filter_linear, repeat_enable;
 uniform bool use_mask = false;
 uniform float roughness = 0.82;
+uniform int max_bones = 4; // 2 far away: the two heaviest (renormalised)
 
 varying flat float v_tint;
 
@@ -64,6 +65,10 @@ void clip_rows(float first, float packed, float frame, ivec4 bi, vec4 bw, out ve
 void vertex() {
 	ivec4 bi = ivec4(CUSTOM0 + 0.5);
 	vec4 bw = CUSTOM1;
+	if (max_bones < 4) {
+		// The bake sorts the influences heaviest first.
+		bw = vec4(bw.xy / max(bw.x + bw.y, 1e-4), 0.0, 0.0);
+	}
 	vec4 a = INSTANCE_CUSTOM;
 	float frame = a.w > 0.0 ? a.z + TIME * a.w : a.z;
 	vec4 m0;
