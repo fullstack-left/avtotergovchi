@@ -183,6 +183,11 @@ func _make_materials() -> void:
 	crop.shader = load("res://assets/shaders/crop.gdshader")
 	crop.set_shader_parameter("noise_tex", load("res://assets/textures/grass/albedo.jpg"))
 	_mat["crop"] = crop
+	# Street furniture (assets/props, made by pipeline/props): one palette.
+	var props := StandardMaterial3D.new()
+	props.albedo_texture = load("res://assets/props/props_palette.png")
+	props.roughness = 0.7
+	_mat["props"] = props
 
 
 # ------------------------------------------------------------------ ground
@@ -568,6 +573,8 @@ func _build_blocks() -> void:
 				var by_river := outer and at.x > river_x - 60.0
 				_street_trees(e, p, q, inward, (ar[i] + ar[j]) * 0.5, by_river)
 				_street_lamps(e, p, q, inward)
+				if not outer:
+					_furnish(p, q, inward, minf(d2[i], d2[j]), minf(d3[i], d3[j]))
 		# The lot behind the building line.
 		var kinds: Array = []
 		for i in nv:
@@ -602,6 +609,62 @@ func _build_blocks() -> void:
 			for k in tri_idx:
 				tris.append(Vector3(o3[k].x, KERB_H, o3[k].y))
 			_collide(BlockBuilder._centroid(P), tris)
+
+
+## Benches, litter bins and planters against the buildings on the wide
+## sidewalks (the edge p -> q; the sidewalk from d_in to d_out inward of
+## it), out of the walkers' way (they keep within ~1.15 m of the middle)
+## and clear of the corners and the zebras. Merged into the chunk's mesh:
+## one draw a chunk for all of them.
+func _furnish(p: Vector2, q: Vector2, inward: Vector2, d_in: float, d_out: float) -> void:
+	var half := (d_out - d_in) * 0.5
+	var L := p.distance_to(q)
+	if half < 1.3 or L < 24.0:
+		return
+	var along := (q - p) / L
+	var yaw := atan2(-inward.x, -inward.y) # the front (+Z) to the road
+	var s := 10.0 + _rng.randf() * 25.0
+	while s < L - 10.0:
+		var base := p + along * s
+		var clear := true
+		for cr in crossings:
+			if base.distance_to(cr["a"]) < 9.0 or base.distance_to(cr["b"]) < 9.0:
+				clear = false
+				break
+		if clear:
+			var r := _rng.randf()
+			if half >= 1.8 and r < 0.55:
+				_prop("bench", base + inward * (d_out - 0.38), yaw)
+				_prop("bin", base + along * 1.35 + inward * (d_out - 0.3), yaw)
+			elif half >= 1.8 and r < 0.8:
+				_prop("planter", base + inward * (d_out - 0.4), yaw)
+			else:
+				_prop("bin", base + inward * (d_out - 0.3), yaw)
+		s += 45.0 + _rng.randf() * 35.0
+
+
+var _prop_meshes := {}
+
+
+## One street prop (its GLB, all surfaces) into the chunk's "props" mesh.
+func _prop(name: String, at: Vector2, yaw: float) -> void:
+	if not _prop_meshes.has(name):
+		var mesh: Mesh = null
+		var ps := load("res://assets/props/%s.glb" % name) as PackedScene
+		if ps:
+			var root := ps.instantiate()
+			var mis := root.find_children("*", "MeshInstance3D", true, false)
+			if not mis.is_empty():
+				mesh = (mis[0] as MeshInstance3D).mesh
+			root.free()
+		_prop_meshes[name] = mesh
+	var m: Mesh = _prop_meshes[name]
+	if m == null:
+		return
+	var st := _st(at, "props")
+	var xf := Transform3D(Basis(Vector3.UP, yaw), Vector3(at.x, KERB_H, at.y))
+	for sfc in m.get_surface_count():
+		st.append_from(m, sfc, xf)
 
 
 ## Trees by the kerb: plane trees on the avenues, mulberries and poplars
@@ -801,7 +864,7 @@ func _commit() -> void:
 	# ground under it is as well. Unlimited, every chunk of the 11 km country
 	# road in the view frustum was a draw (36 in the town, looking west).
 	var ranges := {"crop": 900.0 * k, "facade": 900.0 * k, "metal": 300.0 * k, "paint": 260.0 * k, "pave": 420.0 * k, "yard": 520.0 * k, "grass": 520.0 * k,
-			"asphalt": 900.0 * k + CHUNK * 0.71, "stone": 0.0}
+			"asphalt": 900.0 * k + CHUNK * 0.71, "stone": 0.0, "props": 160.0 * k}
 	var shadow_keys := ["facade", "metal"] if quality >= 1 else []
 	# Grouped (not one node per chunk under the builder): the loading page's
 	# shader warm-up shows the scene a group per frame (ShaderWarmup._parts).
