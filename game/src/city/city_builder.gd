@@ -32,10 +32,14 @@ const LAYER_OBSTACLE := 4
 ## different (this file, BlockBuilder, RuralBuilder, RoadNetwork's geometry,
 ## MeshUtil, ProcGeo, the street props, the RNG order before _build_signals):
 ## an exported game invalidates its cache only by this and its version.
-const CACHE_VERSION := 1
+const CACHE_VERSION := 3 # 2: tree trunks and street props collide; 3: terrain/tree shaders, one-draw traffic lights
 ## What the build hands on besides the meshes (saved with them).
 const SIDE_KEYS := ["lamp_heads", "radars", "people", "washed", "parked", "rural_signs", "walk_loops", "crossings",
-		"trees", "chunk_count", "rng_state"]
+		"trees", "props", "chunk_count", "rng_state"]
+## Trunk collision (a square post this many metres each side of the foot,
+## TRUNK_H high): the kinds' trunk at its foot (TreeKit.plant's girth).
+const TRUNK_R := {"chinor": 0.36, "tut": 0.2, "terak": 0.18, "archa": 0.15, "meva": 0.1}
+const TRUNK_H := 2.4
 
 var net: RoadNetwork
 var signals: SignalController
@@ -50,6 +54,8 @@ var people: Array = []
 var washed := {}
 ## Parked cars: {p: Vector2, dir: Vector2}.
 var parked: Array = []
+## Street props (benches, bins, planters): [name, Vector2 foot, yaw].
+var props: Array = []
 var _rural_signs: Array = []
 ## Where people walk: the middle of each block's sidewalk (closed loops),
 ## and the crosswalks between them {a, b (ends on the sidewalks), node, edge}.
@@ -110,6 +116,7 @@ func build(p_net: RoadNetwork, p_quality: int, p_lite: bool) -> void:
 		lap.call("rural")
 		_city_cameras()
 		_build_far_town()
+		_trunk_collision()
 		meshes = _commit_meshes()
 		lap.call("meshes")
 		if cached:
@@ -161,9 +168,21 @@ func _collide(p: Vector2, tris: PackedVector3Array) -> void:
 
 
 # ------------------------------------------------------------------ materials
-func _ground_material(dir: String, tint: Color, normal_strength: float, macro: float) -> ShaderMaterial:
+## The town's flat surfaces share terrain.gdshader (a mode per material: one
+## shader to build on a phone's first start instead of four); "--gfx=old"
+## brings back the four old shaders.
+func _terrain(old_shader: String, mode: int) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = load("res://assets/shaders/ground.gdshader")
+	if EnvironmentSetup.gfx_old():
+		m.shader = load("res://assets/shaders/%s.gdshader" % old_shader)
+	else:
+		m.shader = load("res://assets/shaders/terrain.gdshader")
+		m.set_shader_parameter("mode", mode)
+	return m
+
+
+func _ground_material(dir: String, tint: Color, normal_strength: float, macro: float) -> ShaderMaterial:
+	var m := _terrain("ground", 0)
 	m.set_shader_parameter("albedo_tex", load("res://assets/textures/%s/albedo.jpg" % dir))
 	m.set_shader_parameter("normal_tex", load("res://assets/textures/%s/normal.jpg" % dir))
 	m.set_shader_parameter("arm_tex", load("res://assets/textures/%s/arm.jpg" % dir))
@@ -174,8 +193,7 @@ func _ground_material(dir: String, tint: Color, normal_strength: float, macro: f
 
 
 func _grass_material(lush: Color, dry: Color, detail: float) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = load("res://assets/shaders/grass.gdshader")
+	var m := _terrain("grass", 1)
 	m.set_shader_parameter("albedo_tex", load("res://assets/textures/grass/albedo.jpg"))
 	m.set_shader_parameter("normal_tex", load("res://assets/textures/grass/normal.jpg"))
 	m.set_shader_parameter("lush", lush)
@@ -186,25 +204,31 @@ func _grass_material(lush: Color, dry: Color, detail: float) -> ShaderMaterial:
 
 func _make_materials() -> void:
 	_mat["asphalt"] = _ground_material("asphalt", Color(0.66, 0.67, 0.7), 0.8, 0.34)
+	(_mat["asphalt"] as ShaderMaterial).set_shader_parameter("wear_patches", 1.0)
 	# Kerb stones and sidewalk slabs (WALK_COL darkens these to the slabs).
 	_mat["pave"] = _ground_material("concrete", Color(1.22, 1.21, 1.18), 0.55, 0.16)
 	_mat["stone"] = _ground_material("concrete", Color(0.8, 0.76, 0.7), 0.7, 0.3)
 	_mat["yard"] = _grass_material(Color(0.42, 0.42, 0.26), Color(0.56, 0.5, 0.36), 0.55)
 	_mat["grass"] = _grass_material(Color(0.29, 0.44, 0.17), Color(0.47, 0.5, 0.26), 0.5)
 	_mat["field"] = _grass_material(Color(0.4, 0.44, 0.24), Color(0.58, 0.54, 0.34), 0.45)
-	var paint := ShaderMaterial.new()
-	paint.shader = load("res://assets/shaders/marking.gdshader")
-	paint.set_shader_parameter("wear_tex", load("res://assets/textures/asphalt/albedo.jpg"))
+	var paint := _terrain("marking", 3)
+	paint.set_shader_parameter("albedo_tex" if not EnvironmentSetup.gfx_old() else "wear_tex",
+			load("res://assets/textures/asphalt/albedo.jpg"))
 	paint.set_shader_parameter("wear", 0.3)
 	_mat["paint"] = paint
 	var water := StandardMaterial3D.new()
 	water.albedo_color = Color(0.1, 0.17, 0.16)
 	water.roughness = 0.06
 	water.metallic_specular = 0.9
+	if not EnvironmentSetup.gfx_old():
+		# The same flags as "metal" below (its colour times the white vertex
+		# colour): the same generated shader, one less to build on a phone.
+		water.vertex_color_use_as_albedo = true
 	_mat["water"] = water
 	var facade := ShaderMaterial.new()
 	facade.shader = load("res://assets/shaders/city_facade.gdshader")
 	facade.set_shader_parameter("night_lights", 1.0 if EnvironmentSetup.weather() == "night" else 0.0)
+	facade.set_shader_parameter("v2", 0.0 if EnvironmentSetup.gfx_old() else 1.0)
 	_mat["facade"] = facade
 	var metal := StandardMaterial3D.new()
 	metal.albedo_color = Color(0.46, 0.48, 0.5)
@@ -212,9 +236,9 @@ func _make_materials() -> void:
 	metal.metallic = 0.55
 	metal.vertex_color_use_as_albedo = true
 	_mat["metal"] = metal
-	var crop := ShaderMaterial.new()
-	crop.shader = load("res://assets/shaders/crop.gdshader")
-	crop.set_shader_parameter("noise_tex", load("res://assets/textures/grass/albedo.jpg"))
+	var crop := _terrain("crop", 2)
+	crop.set_shader_parameter("albedo_tex" if not EnvironmentSetup.gfx_old() else "noise_tex",
+			load("res://assets/textures/grass/albedo.jpg"))
 	_mat["crop"] = crop
 	# Street furniture (assets/props, made by pipeline/props): one palette.
 	var props := StandardMaterial3D.new()
@@ -698,6 +722,14 @@ func _prop(name: String, at: Vector2, yaw: float) -> void:
 	var xf := Transform3D(Basis(Vector3.UP, yaw), Vector3(at.x, KERB_H, at.y))
 	for sfc in m.get_surface_count():
 		st.append_from(m, sfc, xf)
+	# Solid for the cars and the inspector: its bounding box, turned with it.
+	var bb := m.get_aabb()
+	var ax3 := xf.basis * Vector3.RIGHT
+	var c3 := xf * bb.get_center()
+	var c := Vector2(c3.x, c3.z)
+	_collide(c, _box_tris(c, Vector2(ax3.x, ax3.z), bb.size.x * 0.5, bb.size.z * 0.5, KERB_H,
+			KERB_H + maxf(bb.end.y, 0.3)))
+	props.append([name, c, yaw])
 
 
 ## Trees by the kerb: plane trees on the avenues, mulberries and poplars
@@ -822,6 +854,16 @@ func _collect(bb: BlockBuilder) -> void:
 		(_trees[k] as Array).append_array(bb.trees[k])
 
 
+## Every tree's trunk into the chunk collision (cars stop at it, the
+## inspector walks round it), the crowns stay soft.
+func _trunk_collision() -> void:
+	for kind in _trees:
+		var r: float = TRUNK_R.get(kind, 0.15)
+		for v: Vector3 in _trees[kind]:
+			var p := Vector2(v.x, v.z)
+			_collide(p, _box_tris(p, Vector2.RIGHT, r, r, v.y, v.y + TRUNK_H))
+
+
 func _box_tris(c: Vector2, axis: Vector2, half_a: float, half_b: float, y0: float, y1: float) -> PackedVector3Array:
 	var fp := BlockBuilder.rect(c, axis, half_a, half_b)
 	var tris := PackedVector3Array()
@@ -907,7 +949,7 @@ func _commit_meshes() -> Array:
 ## Everything a later build would make, for CityCache.
 func _side_data() -> Dictionary:
 	return {"lamp_heads": lamp_heads, "radars": radars, "people": people, "washed": washed, "parked": parked,
-			"rural_signs": _rural_signs, "walk_loops": walk_loops, "crossings": crossings, "trees": _trees,
+			"rural_signs": _rural_signs, "walk_loops": walk_loops, "crossings": crossings, "trees": _trees, "props": props,
 			"chunk_count": _chunk_count, "rng_state": _rng.state}
 
 
@@ -943,6 +985,7 @@ func _from_cache(c: CityCache) -> Array:
 	walk_loops.assign(d["walk_loops"])
 	crossings = d["crossings"]
 	_trees = d["trees"]
+	props = d["props"]
 	_chunk_count = int(d["chunk_count"])
 	_rng.state = int(d["rng_state"])
 	_faces.clear()
@@ -1064,8 +1107,7 @@ func _build_signs() -> void:
 			sign.position = Vector3(p.x, KERB_H, p.y)
 			sign.basis = Basis.looking_at(-Vector3(d.x, 0, d.y))
 			holder.add_child(sign)
-			for gi in sign.find_children("*", "GeometryInstance3D", true, false):
-				(gi as GeometryInstance3D).visibility_range_end = 70.0 if Settings.is_mobile() else 110.0
+			_sign_draws(sign, 70.0 if Settings.is_mobile() else 110.0)
 	# The narrow streets' own limit (3.24) where one turns into them.
 	for e in net.edges:
 		var school: bool = e["spec"].get("school", false)
@@ -1132,8 +1174,17 @@ func _build_signs() -> void:
 		var reach := 140.0 if Settings.is_mobile() else 240.0
 		if float(sg["size"]) > 1.0:
 			reach *= 1.5
-		for gi in node.find_children("*", "GeometryInstance3D", true, false):
-			(gi as GeometryInstance3D).visibility_range_end = reach
+		_sign_draws(node, reach)
+
+
+## A sign's draw range, and its shadow: only at the top level, as the trees'
+## and posts' (a sign is two or three draws more in the shadow pass, and its
+## thin pole's shadow is hardly seen on a phone's screen).
+func _sign_draws(sign: Node3D, reach: float) -> void:
+	for gi in sign.find_children("*", "GeometryInstance3D", true, false):
+		(gi as GeometryInstance3D).visibility_range_end = reach
+		if quality < 2:
+			(gi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Parked cars (the methane queue): the traffic's light models, standing.

@@ -121,6 +121,19 @@ const LAYER_CAR := 2
 ## camera leaves it out, mirrors and outside views draw it.
 const LAYER_EXTERIOR := 1 << 17 # layer 18
 const MASK_WORLD := 1 | 4
+## The body shell's friction against walls, posts and other cars.
+const BODY_FRICTION := 0.35
+## A crash: a change of speed in one physics tick only a hit gives (braking
+## is ~0.1 m/s a tick, a kerb under the wheels ~2 m/s upwards). The body is
+## rigid here, so a post or a tree stops it within one tick and the whole
+## blow turns into a spin and a jump (the rear end thrown up 0.4 m, once
+## over on its roof at 70 km/h); a real car's crumple zone takes that up.
+## After a crash the roll and pitch rate keep CRASH_SPIN_KEEP of themselves
+## and the body rises at most CRASH_VY_MAX m/s; the turn about its own up
+## axis (a glancing hit) stays.
+const CRASH_DV := 3.0
+const CRASH_SPIN_KEEP := 0.3
+const CRASH_VY_MAX := 0.6
 ## Render layer of what only the driver's seat shows (the inside of the body
 ## shell, the glass seen from inside): the mirrors leave it out.
 const LAYER_INTERIOR := 1 << 16 # layer 17
@@ -200,6 +213,12 @@ var _sun: DirectionalLight3D
 var _sun_check := 0
 ## The body paint (one material per car): a new colour only changes it.
 var _paint: StandardMaterial3D
+## The body's velocity before this tick's step (TrafficSystem shares the
+## momentum of a hit from it: by the time body_entered comes the physics has
+## already stopped the car against the kinematic traffic car).
+var pre_contact_velocity := Vector3.ZERO
+## Crashes damped so far (--physics-log prints it).
+var crash_count := 0
 
 
 func _ready() -> void:
@@ -209,6 +228,15 @@ func _ready() -> void:
 	contact_monitor = true
 	max_contacts_reported = 6
 	body_entered.connect(_on_body_entered)
+	# Thin things (a sign post is 11 cm, a lamp post 24 cm) against a car
+	# moving 0.3 m a tick on a phone (60 Hz, 70 km/h): swept, not stepped.
+	continuous_cd = true
+	# Bodywork scrapes along a wall or another car (it does not grip like a
+	# tyre) and does not bounce off it.
+	var pm := PhysicsMaterial.new()
+	pm.friction = BODY_FRICTION
+	pm.bounce = 0.0
+	physics_material_override = pm
 	_load_model()
 	_setup_audio()
 
@@ -754,9 +782,12 @@ func _make_collision() -> void:
 	var cs := CollisionShape3D.new()
 	cs.name = "Hull"
 	if hull and hull.mesh:
-		var shape := hull.mesh.create_convex_shape(true, true)
+		var shape := ConvexPolygonShape3D.new()
+		shape.points = _hull_points(hull.mesh, hull.transform)
 		cs.shape = shape
-		cs.transform = hull.transform
+		if "--physics-legacy" in OS.get_cmdline_user_args(): # (PhysicsProbe: the hull as before)
+			cs.shape = hull.mesh.create_convex_shape(true, true)
+			cs.transform = hull.transform
 		hull.queue_free()
 	else:
 		var b := BoxShape3D.new()
@@ -764,6 +795,37 @@ func _make_collision() -> void:
 		cs.shape = b
 		cs.position = Vector3(0, 0.75, 0)
 	add_child(cs)
+
+
+## The body hull's points (car space) with the underside cut to the car's
+## approach and departure angles: the models' hulls run flat at ~17 cm right
+## out to the bumpers, so a kerb (15 cm) caught the nose and threw the car
+## up before the wheels reached it (2.2 m/s up, 0.6 m high at 70 km/h).
+## Beyond each axle the bottom rises along a line from under the wheel.
+const APPROACH_DEG := 16.0
+const DEPARTURE_DEG := 15.0
+
+
+func _hull_points(mesh: Mesh, xf: Transform3D) -> PackedVector3Array:
+	var front_z := get_wheel_mount(0).z # (forward is -z)
+	var rear_z := get_wheel_mount(2).z
+	var ta := tan(deg_to_rad(APPROACH_DEG))
+	var td := tan(deg_to_rad(DEPARTURE_DEG))
+	var seen := {}
+	var out := PackedVector3Array()
+	for v in mesh.get_faces():
+		var w := xf * v
+		var lift := 0.0
+		if w.z < front_z:
+			lift = (front_z - w.z) * ta
+		elif w.z > rear_z:
+			lift = (w.z - rear_z) * td
+		w.y = maxf(w.y, lift)
+		var key := Vector3i(roundi(w.x * 200.0), roundi(w.y * 200.0), roundi(w.z * 200.0))
+		if not seen.has(key):
+			seen[key] = true
+			out.append(w)
+	return out
 
 
 static func _pbr(color: Color, metallic: float, roughness: float) -> StandardMaterial3D:
@@ -1114,6 +1176,20 @@ func signalling_right() -> bool:
 
 
 # --------------------------------------------------------------------------- per frame
+func _physics_process(_delta: float) -> void:
+	var v := linear_velocity
+	var crash := (v - pre_contact_velocity).length() > CRASH_DV and not freeze
+	if crash and not "--physics-legacy" in OS.get_cmdline_user_args():
+		var up := global_transform.basis.y.normalized()
+		var w := angular_velocity
+		var yaw := up * w.dot(up)
+		angular_velocity = yaw + (w - yaw) * CRASH_SPIN_KEEP
+		if v.y > CRASH_VY_MAX:
+			linear_velocity = Vector3(v.x, CRASH_VY_MAX, v.z)
+		crash_count += 1
+	pre_contact_velocity = linear_velocity
+
+
 func _process(delta: float) -> void:
 	_update_wheels()
 	_update_ground_shadow()

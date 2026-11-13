@@ -21,6 +21,11 @@ uniform float floor_h = 3.1;
 uniform vec3 glass_color : source_color = vec3(0.12, 0.15, 0.19);
 // Night: windows that are lit (0 by day).
 uniform float night_lights = 0.0;
+// The 2026-11-14 look (0 with --gfx=old): a darker foot where the walls meet
+// the ground, the sky's glint at the top of the panes by day, and at night
+// shop fronts and windows lit unevenly in warm and cool light, brighter
+// towards the ceiling, instead of flat cream slabs.
+uniform float v2 = 0.0;
 
 varying vec3 wp;
 varying vec3 wn;
@@ -50,6 +55,11 @@ void fragment() {
 	float spec = 0.3;
 	float metal = 0.0;
 	float emit = 0.0;
+	vec3 ecol = vec3(1.0, 0.85, 0.6);
+	// v2: how far up its pane a pixel is (0 bottom .. 1 top), and the pane.
+	float pane_t = 0.0;
+	float pane = 0.0;
+	float lamp_k = 0.5;
 	if (style < 0.1) {
 		// Mahalla house. Bays 2.6 m; a window in most bays of each floor.
 		float fy = fract(h / floor_h);
@@ -69,6 +79,9 @@ void fragment() {
 		rough = mix(0.92, 0.15, win);
 		spec = mix(0.25, 0.6, win);
 		emit = win * step(0.55, cell) * night_lights;
+		pane = win * (1.0 - mull);
+		pane_t = clamp((fy - 0.3) / 0.52, 0.0, 1.0);
+		lamp_k = cell;
 	} else if (style < 0.2) {
 		// Courtyard wall: plaster, a plinth and a coping line near the top.
 		float plinth = 1.0 - step(0.5, h);
@@ -106,6 +119,15 @@ void fragment() {
 		rough = mix(0.85, 0.12, max(shop, win));
 		spec = mix(0.3, 0.7, max(shop, win));
 		emit = shop * 0.6 * night_lights + win * step(0.6, k) * night_lights;
+		if (v2 > 0.5) {
+			// Not every shop is open at night; the open ones differ.
+			float open_ = step(0.3, fract(k * 7.31)) * (0.3 + 0.35 * fract(k * 13.7));
+			float ceiling = mix(0.45, 1.0, smoothstep(0.3, 2.9, h));
+			emit = shop * open_ * ceiling * night_lights + win * step(0.6, k) * night_lights;
+		}
+		pane = max(shop, win);
+		pane_t = shop > 0.5 ? clamp((h - 0.3) / 2.6, 0.0, 1.0) : clamp((fy - 0.25) / 0.53, 0.0, 1.0);
+		lamp_k = k;
 	} else if (style < 0.5) {
 		// Panel block: seams every floor and every two bays, windows.
 		float fy = fract(h / 2.8);
@@ -119,6 +141,9 @@ void fragment() {
 		rough = mix(0.88, 0.12, win);
 		spec = mix(0.3, 0.65, win);
 		emit = win * step(0.6, cell) * night_lights;
+		pane = win;
+		pane_t = clamp((fy - 0.32) / 0.48, 0.0, 1.0);
+		lamp_k = cell;
 	} else if (style < 0.6) {
 		// Corrugated metal roof: ribs across the slope direction.
 		float along = abs(wn.x) > abs(wn.z) ? wp.z : wp.x;
@@ -150,9 +175,22 @@ void fragment() {
 		rough = 0.95;
 		spec = 0.15;
 	}
+	vec3 e = vec3(1.0, 0.85, 0.6) * emit * 1.6;
+	if (v2 > 0.5) {
+		// The foot of the walls: rain splash and the ground's occlusion.
+		c *= mix(1.0, mix(0.74, 1.0, smoothstep(0.0, 1.3, h)), wall);
+		// Panes by day: the sky's glint at their top (the shader samples no
+		// reflection on a phone, and the glass read as flat blue-black).
+		c += vec3(0.07, 0.1, 0.14) * pane * pane_t * pane_t * (1.0 - night_lights);
+		// Lit rooms: warm or cool lamps, the ceiling lit more than the sill.
+		float hk = fract(lamp_k * 5.17);
+		ecol = mix(vec3(1.0, 0.78, 0.5), vec3(0.82, 0.88, 1.0), step(0.7, hk));
+		ecol = mix(ecol, vec3(1.0, 0.62, 0.36), step(hk, 0.2));
+		e = ecol * emit * mix(0.55, 1.25, pane_t) * (0.75 + 0.5 * fract(lamp_k * 3.7));
+	}
 	ALBEDO = c;
 	ROUGHNESS = rough;
 	SPECULAR = spec;
 	METALLIC = metal;
-	EMISSION = vec3(1.0, 0.85, 0.6) * emit * 1.6;
+	EMISSION = e;
 }

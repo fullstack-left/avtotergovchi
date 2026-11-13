@@ -29,3 +29,4 @@ assets-src/people/work/
 assets-src/people/review/*
 !assets-src/people/review/all.png
 !assets-src/people/review/*_sheet.png
+game/bin/~*

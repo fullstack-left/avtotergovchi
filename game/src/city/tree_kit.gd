@@ -15,7 +15,15 @@ const KINDS := ["chinor", "tut", "terak", "archa", "meva"]
 ## Bark, and the lime wash painted on the lower metre of the trunks along
 ## the streets and roads (instance colour red = 1).
 const TRUNK_SHADER := preload("res://assets/shaders/trunk.gdshader")
+## Crowns and trunks in one shader (the two above stay for "--gfx=old").
+const TREE_SHADER := preload("res://assets/shaders/tree.gdshader")
+## The crowns' shade on the ground where the trees cast no shadow map.
+const SHADE_SHADER := preload("res://assets/shaders/tree_shadow.gdshader")
+## Trees whose shade quads go in one MultiMesh: a square of this many of
+## plant()'s cells a side - a few draws for the whole view.
+const SHADE_GROUP := 3
 static var _trunk_mat: ShaderMaterial
+static var _shade_mesh: QuadMesh
 
 static var _cache := {}
 
@@ -159,14 +167,19 @@ static func _trunk(top: float, bottom: float) -> CylinderMesh:
 	trunk.rings = 0
 	if _trunk_mat == null:
 		_trunk_mat = ShaderMaterial.new()
-		_trunk_mat.shader = TRUNK_SHADER
+		if EnvironmentSetup.gfx_old():
+			_trunk_mat.shader = TRUNK_SHADER
+		else:
+			_trunk_mat.shader = TREE_SHADER
+			_trunk_mat.set_shader_parameter("trunk", true)
+			_trunk_mat.set_shader_parameter("sway", 0.0)
 	trunk.material = _trunk_mat
 	return trunk
 
 
 static func foliage_material(sway: float) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = FOLIAGE_SHADER
+	m.shader = FOLIAGE_SHADER if EnvironmentSetup.gfx_old() else TREE_SHADER
 	m.set_shader_parameter("sway", sway)
 	return m
 
@@ -255,6 +268,12 @@ static func plant(parent: Node3D, items: Dictionary, quality: int, chunk_of: Cal
 	# chunk's trunks are a single draw.
 	var trunks := {} # chunk -> [Transform3D]
 	var trunk_mesh: Mesh = kit("tut", quality)["trunk"]
+	# The crowns' shade on the ground, where they cast no shadow map.
+	var look := EnvironmentSetup.weather()
+	var mapped := shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON 			and EnvironmentSetup.sun_shadows_at(quality, look)
+	var shade := not mapped and not EnvironmentSetup.gfx_old()
+	var sun_step := EnvironmentSetup.shadow_step(look)
+	var shades := {} # group -> [[Transform3D, Color]]
 	for kind in items:
 		var pts: Array = items[kind]
 		if pts.is_empty():
@@ -282,6 +301,11 @@ static func plant(parent: Node3D, items: Dictionary, quality: int, chunk_of: Cal
 				crown_sets[key] = []
 			var cpos := p + lean * Vector3(0, float(sh[2]), 0)
 			(crown_sets[key] as Array).append([Transform3D(cb, cpos), col])
+			if shade:
+				var g := Vector2i(floori(float(ck.x) / SHADE_GROUP), floori(float(ck.y) / SHADE_GROUP))
+				if not shades.has(g):
+					shades[g] = []
+				(shades[g] as Array).append(_shade_xform(p, cs, float(sh[2]), sun_step))
 		for key in crown_sets:
 			var list: Array = crown_sets[key]
 			var v := int(String(key).get_slice("|", 1))
@@ -308,7 +332,59 @@ static func plant(parent: Node3D, items: Dictionary, quality: int, chunk_of: Cal
 			tmm.set_instance_color(i, Color.WHITE if list[i][1] else Color.BLACK)
 		_add(parent, "Trunks_%d_%d" % [ck.x, ck.y], tmm, shadow, range_end * 0.7)
 		draws += 1
+	if not shades.is_empty():
+		var mat := ShaderMaterial.new()
+		mat.shader = SHADE_SHADER
+		# In the sun the shade is the sun held back; under clouds or the moon
+		# only part of the sky's light is, so it is fainter.
+		mat.set_shader_parameter("strength", 0.5 if sun_step != Vector2.ZERO else 0.3)
+		for g: Vector2i in shades:
+			var list: Array = shades[g]
+			var smm := MultiMesh.new()
+			smm.transform_format = MultiMesh.TRANSFORM_3D
+			smm.use_colors = true
+			smm.mesh = _shade_quad()
+			smm.instance_count = list.size()
+			for i in list.size():
+				smm.set_instance_transform(i, list[i][0])
+				smm.set_instance_color(i, list[i][1])
+			var mmi := MultiMeshInstance3D.new()
+			mmi.name = "TreeShade_%d_%d" % [g.x, g.y]
+			mmi.multimesh = smm
+			mmi.material_override = mat
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			parent.add_child(mmi)
+			draws += 1
 	return draws
+
+
+## A flat quad on the ground (x, z in -1..1), UV 0..1.
+static func _shade_quad() -> QuadMesh:
+	if _shade_mesh == null:
+		_shade_mesh = QuadMesh.new()
+		_shade_mesh.size = Vector2(2.0, 2.0)
+		_shade_mesh.orientation = PlaneMesh.FACE_Y
+	return _shade_mesh
+
+
+## Where a tree's shade lies: an ellipse the crown's width, its centre moved
+## along the sun from the foot by the crown's height (at most a couple of
+## crown radii, so a low evening sun does not throw it across the street),
+## longer along the sun the lower the sun is. [Transform3D, Color].
+static func _shade_xform(foot: Vector3, crown_scale: Vector3, crown_h: float, sun_step: Vector2) -> Array:
+	var rad := maxf(crown_scale.x, crown_scale.z) * 0.95
+	var reach := sun_step.length()
+	var dir := sun_step / reach if reach > 0.001 else Vector2(0, 1)
+	var shift := minf(reach * crown_h, rad * 2.2)
+	var along := rad * clampf(1.0 + reach * 0.35, 1.0, 1.8)
+	var centre := foot + Vector3(dir.x, 0, dir.y) * shift + Vector3(0, 0.03, 0)
+	# Local x across the sun, z along it.
+	var z := Vector3(dir.x, 0, dir.y)
+	var x := Vector3.UP.cross(z)
+	var basis := Basis(x * rad, Vector3.UP, z * along)
+	# Thin columns (poplars) cast a narrower, fainter shade.
+	var a := clampf(crown_scale.x / 2.5, 0.55, 1.0)
+	return [Transform3D(basis, centre), Color(1, 1, 1, a)]
 
 
 static func _add(parent: Node3D, node_name: String, mm: MultiMesh, shadow: GeometryInstance3D.ShadowCastingSetting,

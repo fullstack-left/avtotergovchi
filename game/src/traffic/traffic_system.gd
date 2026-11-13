@@ -102,6 +102,19 @@ const BEND_TICKS := 4
 const HALF_RATE_FROM := 150.0
 ## The lamp groups of a near model, in _update_lamps' bit order.
 const LAMP_GROUPS := ["brake", "left", "right"]
+## The player's car hitting a traffic car (on_player_contact): the cars are
+## kinematic (infinite mass to the physics), so the momentum is shared here
+## by these masses (kg), with a little bounce (HIT_BOUNCE); the hit car skids
+## to a stop (HIT_DECEL m/s², its sideways shove and turn too) and stands
+## with its hazards on for HIT_STAND s before it drives on.
+const MASS := {"bus": 11000.0, "truck": 7000.0, "towtruck": 7000.0, "tractor": 4500.0, "gazelle": 2800.0,
+		"damas": 1000.0, "spark": 950.0}
+const MASS_CAR := 1250.0
+const HIT_BOUNCE := 0.15
+const HIT_DECEL := 7.0
+const HIT_STAND := 6.0
+const HIT_LAT_MAX := 1.6
+const HIT_DECEL_LAT := 8.0 # sliding sideways on its tyres
 
 signal car_escaped(index: int)
 signal car_stopped(index: int)
@@ -204,6 +217,8 @@ func setup(p_net: RoadNetwork, p_signals: SignalController, p_player: Car, p_cam
 	net = p_net
 	signals = p_signals
 	player = p_player
+	if player != null and not player.body_entered.is_connected(on_player_contact):
+		player.body_entered.connect(on_player_contact)
 	camera = p_camera
 	if seed_ >= 0:
 		_rng.seed = seed_
@@ -534,6 +549,8 @@ func _try_spawn(i: int, initial := false) -> bool:
 		car["bus_last"] = -1
 		car["bus_scan"] = _rng.randf() * 0.5
 		car["bend_n"] = 0 # the bend ahead measured on the first tick
+		car["hit_t"] = 0.0
+		car["yaw_off"] = 0.0
 		_seq += 1
 		car["uid"] = _seq
 		_assign_plate(car)
@@ -650,6 +667,9 @@ func _despawn(i: int) -> void:
 
 
 func _drive(i: int, car: Dictionary, dt: float) -> void:
+	if float(car.get("hit_t", 0.0)) > 0.0:
+		_drive_hit(car, dt)
+		return
 	var seg: int = car["seg"]
 	var sg: Dictionary = _segs[seg]
 	var s: float = car["s"]
@@ -705,7 +725,7 @@ func _drive(i: int, car: Dictionary, dt: float) -> void:
 			var olat := absf(float(other.get("lat", 0.0)) - my_lat)
 			if olat > float(other.get("half_w", 0.9)) + my_hw + 0.3:
 				continue # beside the lane (a bus in its bay, a car on the shoulder)
-			if olat > 0.6 and str(other.get("mode", "")) in ["pull", "stopped"]:
+			if olat > 0.6 and _standing(other):
 				# Pulled over: drive round it (a little to the left) instead of
 				# queueing behind it.
 				if g < 30.0 and g > -6.0:
@@ -738,7 +758,7 @@ func _drive(i: int, car: Dictionary, dt: float) -> void:
 				var g: float = float(other["s"]) - s - half_len - float(other["half_len"])
 				if g < -1.0:
 					continue
-				if absf(rel) > 0.6 and str(other.get("mode", "")) in ["pull", "stopped"]:
+				if absf(rel) > 0.6 and _standing(other):
 					if g < 30.0:
 						dodge = -1.4 if rel > 0.0 else 1.4
 					continue
@@ -870,6 +890,10 @@ func _drive(i: int, car: Dictionary, dt: float) -> void:
 	car["slope"] = lerpf(float(car.get("slope", 0.0)), slope, minf(dt * 5.0, 1.0))
 	if car.get("merge_left", false) and absf(new_lat) < 0.2:
 		car["merge_left"] = false
+	var yo := float(car.get("yaw_off", 0.0))
+	if yo != 0.0:
+		# Straightening out after a hit, as it drives on.
+		car["yaw_off"] = move_toward(yo, 0.0, (0.05 + v * 0.12) * dt)
 	_advance(car, v * dt)
 	_place(car, v * dt)
 	_update_lamps(car)
@@ -1101,9 +1125,16 @@ func _walker_gap(car: Dictionary) -> float:
 	if near.is_empty():
 		return INF
 	var half_len: float = car["half_len"]
+	var lat: float = car.get("lat", 0.0)
 	var d := 0.0
+	var prev := _path_point(car, half_len - 1.5)
 	while d < 26.0:
 		var q := _path_point(car, half_len + d)
+		if lat != 0.0:
+			# Off its lane's line (pulling over, round a stopped car).
+			var t := (q - prev).normalized()
+			prev = q
+			q += Vector2(-t.y, t.x) * lat
 		for wp in near:
 			if q.distance_squared_to(wp) < 1.8 * 1.8:
 				return maxf(d - 2.5, -0.5)
@@ -1112,19 +1143,43 @@ func _walker_gap(car: Dictionary) -> float:
 
 
 ## Gap (m) to the player's car if it stands in this car's way, else INF.
+## The player's whole footprint counts, not only its centre: a car standing
+## across the lane, or at an angle with only a corner in it, is seen too.
 func _player_gap(car: Dictionary) -> float:
 	var pos := _path_point(car, 0.0)
 	var pp := Vector2(player.global_position.x, player.global_position.z)
 	if pos.distance_squared_to(pp) > 60.0 * 60.0:
 		return INF
+	var f3 := -player.global_transform.basis.z
+	var fwd := Vector2(f3.x, f3.z).normalized()
+	if fwd == Vector2.ZERO:
+		fwd = Vector2(0, -1)
+	var side := Vector2(-fwd.y, fwd.x)
+	var mid := pp + fwd * (player.body_front - player.body_rear) * 0.5
+	var hl := (player.body_front + player.body_rear) * 0.5 + 0.3
+	var hw := player.body_half_width + 0.3
+	var my_hw: float = car.get("half_w", 0.9)
+	var lat: float = car.get("lat", 0.0)
 	var half_len: float = car["half_len"]
-	var step := 2.0
 	var d := 0.0
+	var prev := _path_point(car, half_len - 1.0)
 	while d < 50.0:
 		var q := _path_point(car, half_len + d)
-		if q.distance_squared_to(pp) < 2.2 * 2.2:
+		var t := (q - prev).normalized()
+		prev = q
+		if t == Vector2.ZERO:
+			t = fwd
+		var across := Vector2(-t.y, t.x)
+		q += across * lat
+		# This car's front edge here (a segment across the path, my_hw each
+		# side) against the player's footprint (a box): their separating
+		# distance along the player's axes.
+		var rel := q - mid
+		var ex := absf(rel.dot(side)) - hw - my_hw * absf(across.dot(side))
+		var ez := absf(rel.dot(fwd)) - hl - my_hw * absf(across.dot(fwd))
+		if ex < 0.0 and ez < 0.0:
 			return maxf(d - 2.3, -0.5)
-		d += step
+		d += 1.0 if d < 20.0 else 2.0
 	return INF
 
 
@@ -1254,7 +1309,7 @@ func _place(car: Dictionary, moved: float) -> void:
 	var head := fwd
 	if absf(slope) > 0.002:
 		head = (fwd + Vector2(-fwd.y, fwd.x) * slope).normalized()
-	var yaw := atan2(-head.x, -head.y)
+	var yaw := atan2(-head.x, -head.y) + float(car.get("yaw_off", 0.0))
 	var node: AnimatableBody3D = car["node"]
 	node.global_transform = Transform3D(Basis(Vector3.UP, yaw), Vector3(mid.x, 0.0, mid.y))
 	car["spin"] = float(car["spin"]) + moved / float(car["radius"])
@@ -1319,7 +1374,7 @@ func _update_lamps(car: Dictionary) -> void:
 	var bus: Dictionary = car.get("bus", NO_OPTIONS)
 	if not bus.is_empty():
 		sig = 2 if str(bus["phase"]) in ["in", "wait"] else 1
-	var hazard := mode == "stopped"
+	var hazard := mode == "stopped" or float(car.get("hit_t", 0.0)) > 0.0
 	# Bits: brake, left, right.
 	var bits := (1 if car.get("braking", false) else 0) | (2 if (sig == 1 or hazard) and lit else 0) \
 			| (4 if (sig == 2 or hazard) and lit else 0)
@@ -2012,11 +2067,138 @@ func _log_violators() -> void:
 			if absf(rel.x) < float(a.get("half_w", 0.9)) + float(b.get("half_w", 0.9)) - 0.25 \
 					and absf(rel.z) < float(a["half_len"]) + float(b["half_len"]) - 0.4:
 				overlaps += 1
-				print("OVERLAP uid=%d (%s, ot=%s) uid=%d (%s, ot=%s) at (%.0f, %.0f)" % [int(a["uid"]), str(a["mode"]),
-						str(a.get("ot", "")), int(b["uid"]), str(b["mode"]), str(b.get("ot", "")), pb.x, pb.z])
+				print("OVERLAP uid=%d (%s, ot=%s) uid=%d (%s, ot=%s) at (%.0f, %.0f): %s | %s" % [int(a["uid"]),
+						str(a["mode"]), str(a.get("ot", "")), int(b["uid"]), str(b["mode"]), str(b.get("ot", "")), pb.x,
+						pb.z, _where(a), _where(b)])
 	print("VIOLATORS red=%d overtakes=%d aborted=%d overtaking_now=%d junction_stuck20=%d overlaps=%d" % [
 			int(_viol_count["red"]), int(_viol_count["overtake"]), int(_viol_count["abort"]), _ot_active.size(),
 			jam, overlaps])
+
+
+# ------------------------------------------------------------------ hits
+## A car that stands for the others to drive round: pulled over, stopped,
+## or just hit by the player.
+func _standing(c: Dictionary) -> bool:
+	return str(c.get("mode", "")) in ["pull", "stopped"] or float(c.get("hit_t", 0.0)) > 0.0
+
+
+func _mass_of(c: Dictionary) -> float:
+	return float(MASS.get(str(MODELS[int(c.get("model", 0))][0]), MASS_CAR))
+
+
+## The player's car touched a body: if it is one of the traffic cars, the
+## two share their momentum (along the car's lane and across it, a little
+## bounce), the traffic car skids to a stop off its line and stands, and the
+## player's car gets its share back (the physics had stopped it against an
+## immovable kinematic body).
+func on_player_contact(body: Node) -> void:
+	var idx := -1
+	for k in cars.size():
+		if cars[k]["active"] and cars[k]["node"] == body:
+			idx = k
+			break
+	if idx < 0:
+		return
+	var c: Dictionary = cars[idx]
+	var now := Engine.get_physics_frames()
+	if now - int(c.get("hit_f", -100)) < 12:
+		return
+	c["hit_f"] = now
+	var node: Node3D = c["node"]
+	var f3 := -node.global_transform.basis.z
+	var fwd := Vector3(f3.x, 0.0, f3.z).normalized()
+	var right := Vector3(-fwd.z, 0.0, fwd.x) # the driver's right (+lat)
+	var vp: Vector3 = player.pre_contact_velocity
+	var vn := fwd * float(c["v"])
+	var rel := vp - vn
+	rel.y = 0.0
+	if rel.length() < 0.4:
+		# A touch: it stops (rather than shove the player on).
+		c["v"] = minf(float(c["v"]), maxf(vp.dot(fwd), 0.0))
+		return
+	var mp := player.mass
+	var mn := _mass_of(c)
+	# Along its lane it rolls on (never backwards); across it slides only as
+	# far as it can stop within HIT_LAT_MAX of its line.
+	var lat: float = c.get("lat", 0.0)
+	var along := _share(vp.dot(fwd), float(c["v"]), mp, mn, 0.0, 40.0)
+	var across := _share(vp.dot(right), 0.0, mp, mn, -sqrt(2.0 * HIT_DECEL_LAT * maxf(HIT_LAT_MAX + lat, 0.0)),
+			sqrt(2.0 * HIT_DECEL_LAT * maxf(HIT_LAT_MAX - lat, 0.0)))
+	var p_along := along.x
+	var p_across := across.x
+	var n_across := across.y
+	c["v"] = along.y
+	c["hit_lat_v"] = n_across
+	# Hit off its middle: it turns a little (the push's lever, capped).
+	var arm := (player.global_position - node.global_position).dot(fwd)
+	c["hit_yaw_v"] = clampf(-n_across * arm / maxf(float(c["half_len"]) * float(c["half_len"]), 1.0), -0.8, 0.8)
+	c["hit_t"] = float(c["v"]) / HIT_DECEL + absf(n_across) / HIT_DECEL_LAT + HIT_STAND
+	c["hits"] = int(c.get("hits", 0)) + 1
+	var pv := player.linear_velocity
+	var vy := pv.y
+	pv = fwd * p_along + right * p_across
+	pv.y = minf(vy, 0.5)
+	player.linear_velocity = pv
+	if _log or player.has_meta("physics_log"):
+		print("HIT uid=%d %s closing=%.1f km/h: car %.1f -> %.1f km/h, %.2f m/s sideways; player %.1f -> %.1f km/h" % [
+				int(c.get("uid", 0)), str(MODELS[int(c["model"])][0]), rel.length() * 3.6,
+				vn.length() * 3.6, float(c["v"]) * 3.6, n_across, vp.length() * 3.6, pv.length() * 3.6])
+
+
+## One axis of a hit: the player's and the traffic car's speeds after it
+## (x, y), from theirs before (vp, vn), their masses, and the range the
+## traffic car's speed can take [lo, hi]. Shared like a crash (all but
+## HIT_BOUNCE of the closing speed is lost); where the traffic car cannot
+## take its share the rest crumples: the player's car ends up moving with it.
+static func _share(vp: float, vn: float, mp: float, mn: float, lo: float, hi: float) -> Vector2:
+	var rel := vp - vn
+	var vc := (mp * vp + mn * vn) / (mp + mn)
+	var vn2 := vc + HIT_BOUNCE * mp / (mp + mn) * rel
+	var vp2 := vc - HIT_BOUNCE * mn / (mp + mn) * rel
+	if vn2 > hi or vn2 < lo:
+		vn2 = clampf(vn2, lo, hi)
+		vp2 = vn2 - HIT_BOUNCE * 0.3 * rel
+	return Vector2(vp2, vn2)
+
+
+## A hit car: skids to a stop, the shove and the turn die out, it stands
+## (hazards), then drives on back into its lane.
+func _drive_hit(car: Dictionary, dt: float) -> void:
+	var t := float(car["hit_t"]) - dt
+	car["hit_t"] = t
+	var v := move_toward(float(car["v"]), 0.0, HIT_DECEL * dt)
+	var lv := float(car.get("hit_lat_v", 0.0))
+	car["lat"] = clampf(float(car.get("lat", 0.0)) + lv * dt, -HIT_LAT_MAX, HIT_LAT_MAX)
+	car["hit_lat_v"] = move_toward(lv, 0.0, HIT_DECEL_LAT * dt)
+	var yv := float(car.get("hit_yaw_v", 0.0))
+	car["yaw_off"] = clampf(float(car.get("yaw_off", 0.0)) + yv * dt, -0.5, 0.5)
+	car["hit_yaw_v"] = move_toward(yv, 0.0, 2.5 * dt)
+	car["v"] = v
+	car["braking"] = true
+	car["slope"] = 0.0
+	car["still"] = 0.0
+	if t <= 0.0:
+		car["hit_t"] = 0.0
+		var mode := str(car.get("mode", "drive"))
+		if mode == "drive":
+			car["lat_target"] = 0.0
+			car["merge_left"] = absf(float(car["lat"])) > 0.3
+		elif mode == "stopped":
+			car["lat_target"] = car["lat"]
+	_advance(car, v * dt)
+	_place(car, v * dt)
+	_update_lamps(car)
+
+
+## A car's place for the log: its segment (a lane, or a turn path and its
+## turn), s, speed, sideways offset, the segments it plans.
+func _where(c: Dictionary) -> String:
+	var seg := int(c["seg"])
+	var what := "lane %d" % seg
+	if _seg_conn[seg] == 1:
+		what = "turn %d (%s, node %d)" % [seg - _n_lanes, str(_segs[seg]["ref"]["turn"]), int(_segs[seg]["ref"]["node"])]
+	return "%s s=%.1f/%.1f v=%.1f lat=%.2f plan=%s %s" % [what, float(c["s"]), _seg_len[seg], float(c["v"]),
+			float(c.get("lat", 0.0)), str(c["plan"]), str(MODELS[int(c["model"])][0])]
 
 
 ## Checks (--test-overtake): puts car slot i on segment seg at s, driving v.

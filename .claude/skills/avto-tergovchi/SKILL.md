@@ -135,10 +135,41 @@ ayblovlar bilan bayonnoma), `--test-shift-end[=S]` (S soniyadan keyin navbat oxi
 Misol: `-- --at=km6.0 --traffic=10 --test-overtake --test-decide --test-shift-end=70`
 (km 6 da 400 m ichida chorraha yo'q). `--no-city-cache` (shahar keshisiz quriladi,
 o'qimaydi ham, yozmaydi ham), `--no-model-preload` (mashina modellari oqimlarda oldindan
-yuklanmaydi; oldin/keyin o'lchovi). Telefon taqlidi: `--rendering-method gl_compatibility --touch`.
+yuklanmaydi; oldin/keyin o'lchovi), `--force-msaa` (OpenGL'da ham 3D MSAA — Godot 4.7.2
+FBO sizishini qaytaradi; faqat crash'ni takrorlash uchun, pastdagi tuzoqqa qarang). Telefon taqlidi: `--rendering-method gl_compatibility --touch`.
+`--gfx=old` — 2026-11-14 gacha bo'lgan ko'rinish (eski yer/daraxt shaderlari, yorug'lik, daraxt
+soyasisiz; telefonda A/B), `--shadow-size=1024` — quyosh soya xaritasi o'lchami (C7 sinovi),
+`--warm-list` — ShaderWarmup quradigan har shader logda (`WARM_LIST`).
+Fizika (`src/debug/physics_probe.gd`, hammasi `--headless`): `--test-collide=<turlar>[,kmh...]`
+(turlar `+` bilan yoki `all`: car, car_side, car_moving, pole, sign, light, tree, bench, planter,
+bin, wall, kerb, kerb30; standart 20/40/70 km/h) — `COLLIDE` qatori (peak_vy, peak_w, w_rp,
+tilt, rise, pen, air, through, flipped, npc_moved), oxirida chiqadi; `--physics-log` (har 0,5 s
+`PHYS`, traffic urilishida `HIT`, to'xtagan mashina `PULLCHECK`, piyoda inspektor traffic ichida
+bo'lsa `WALKER_IN`); `--physics-ticks` (har tik `TICK`); `--test-drive` (ochiq yerda tezlanish,
+tormoz, burilish — `DRIVE`; `--physics-hz=60 --fps-cap=30|45|60` bilan solishtiring);
+`--test-people[=kmh]` (trotuar bo'ylab 30 s, `PEOPLE inside_ticks` 0 bo'lishi kerak);
+`--physics-legacy` (2026-11-14 gacha bo'lgan korpus va urilish — oldin/keyin);
+`--no-physics-interp`. Misol: `-- --test-collide=pole+kerb,70 --traffic=0 --people=0 --physics-hz=60`.
 Menyudan: `-- --start=patrol|free`. Trassa real yo'l shaklidan: `reference/osm/` (OSRM javobi).
 
 ### Tuzoqlar
+- **OpenGL (Compatibility) + 3D MSAA = har kadr FBO sizadi** (Godot 4.7.2, Android/Adreno):
+  ichki 3D bufer ishlatilsa (render_scale < 1, glow yoki adjustments — bizda doim bor)
+  `RenderSceneBuffersGLES3::_check_render_buffers()` har kadr yangi framebuffer yaratadi →
+  POCO X6 da drayver xotirasi ~19 MB/s o'sadi → ~2 daqiqada `libGLESv2_adreno.so` ichida
+  SIGSEGV (`glFenceSync`) yoki `Scudo ERROR ... Out of memory` abort. Shuning uchun
+  `EnvironmentSetup.msaa_3d_leaks()` native OpenGL'da `msaa_3d` ni o'chiradi (web'da qoladi).
+  Yangi 3D viewport'ga MSAA qo'ymang. Tekshiruv: `dumpsys meminfo <pid>` dagi "Native Heap"
+  20 s ichida o'smasligi kerak.
+- **Telefon crash'ini simvollash:** Godot release asset'i
+  `Godot_native_debug_symbols.<ver>.stable.template_release.android.zip` (~780 MB). Butunini
+  emas, zip oxiridagi markaziy katalogni o'qib, faqat `arm64-v8a/libgodot_android.so` yozuvini
+  `curl -r` bilan oling (~190 MB), inflate qiling, BuildId ni `llvm-readelf -n` bilan
+  solishtiring, keyin NDK `llvm-symbolizer --obj=... <pc-4>`.
+- **Telefonda sinov doim test profili bilan:** preset `extra_args` da `--perf` yoki biror
+  `--test-...` bo'lsin, aks holda o'yinchining haqiqiy `profile.json` i yoziladi.
+- Release APK `run-as` ga ruxsat bermaydi (`/proc/<pid>/maps`, `user://` o'qilmaydi);
+  xotira uchun `dumpsys meminfo`, crash uchun `adb logcat -b crash`.
 - **Qator oxirlari LF** (`.gitattributes`): Python'dan fayl yozganda `open(..., "w",
   encoding="utf-8", newline="\n")` — aks holda Windows CRLF yozadi va diff butun faylni
   o'zgargan deb ko'rsatadi.

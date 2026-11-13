@@ -8,9 +8,10 @@ extends StaticBody3D
 ## Built once by CourseBuilder (setup()) and saved into the baked course
 ## scene; on load, _ready() re-links the lamp meshes by name. A course baked
 ## with the older box-shaped model is upgraded in _ready().
-## Pole, housing, visors and board are one mesh with vertex colours, shared
-## by every light (one draw call per light plus the three lenses); the lamp
-## materials are shared as well.
+## Pole, housing, visors, board and the three lenses are one mesh with vertex
+## colours, shared by every light, drawn with traffic_light.gdshader: one
+## draw call per light (it was four: the body and a lens each). Each lit
+## combination of the lenses is a material of that one shader, shared too.
 
 enum Aspect { OFF, RED, RED_YELLOW, GREEN, GREEN_BLINK, YELLOW }
 
@@ -25,14 +26,15 @@ const LEGACY_NODES := ["Pole", "Housing", "Board"]
 @export var light_id := ""
 @export var group := ""
 var aspect: Aspect = Aspect.OFF
-var _lamps: Array[MeshInstance3D] = []
+var _body: MeshInstance3D
 var _blink_t := 0.0
 var _blink_lit := true
 
+const SHADER := preload("res://assets/shaders/traffic_light.gdshader")
+
 static var _body_mesh: ArrayMesh
-static var _lens_mesh: ArrayMesh
-static var _on_mats: Array[StandardMaterial3D] = []
-static var _off_mats: Array[StandardMaterial3D] = []
+## Lit lenses (bit 0 red, 1 yellow, 2 green) -> material.
+static var _mats := {}
 
 
 func setup(p_id: String, p_group: String) -> void:
@@ -46,13 +48,9 @@ func setup(p_id: String, p_group: String) -> void:
 
 
 func _ready() -> void:
-	if get_node_or_null("Body") == null:
+	if get_node_or_null("Body") == null or get_node_or_null("Lamp0") != null:
 		_upgrade_legacy()
-	if _lamps.is_empty():
-		for i in 3:
-			var lamp := get_node_or_null("Lamp%d" % i) as MeshInstance3D
-			if lamp:
-				_lamps.append(lamp)
+	_body = get_node_or_null("Body") as MeshInstance3D
 	_make_materials()
 	set_aspect(aspect if aspect != Aspect.OFF else Aspect.RED)
 
@@ -60,12 +58,11 @@ func _ready() -> void:
 ## Swaps the box-shaped model of an older baked course for the current one
 ## (the collision shape stays).
 func _upgrade_legacy() -> void:
-	for n in LEGACY_NODES + ["Lamp0", "Lamp1", "Lamp2"]:
+	for n in LEGACY_NODES + ["Body", "Lamp0", "Lamp1", "Lamp2"]:
 		var old := get_node_or_null(n)
 		if old:
 			remove_child(old)
 			old.free()
-	_lamps.clear()
 	_build_visuals()
 
 
@@ -82,18 +79,10 @@ func _build() -> void:
 
 
 func _build_visuals() -> void:
-	var body := MeshInstance3D.new()
-	body.name = "Body"
-	body.mesh = _get_body_mesh()
-	add_child(body)
-	for i in 3:
-		var lamp := MeshInstance3D.new()
-		lamp.name = "Lamp%d" % i
-		lamp.mesh = _get_lens_mesh()
-		lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		lamp.position = Vector3(0, HEAD_Y + LAMP_STEP - i * LAMP_STEP, 0.112)
-		add_child(lamp)
-		_lamps.append(lamp)
+	_body = MeshInstance3D.new()
+	_body.name = "Body"
+	_body.mesh = _get_body_mesh()
+	add_child(_body)
 
 
 static func _get_body_mesh() -> ArrayMesh:
@@ -119,22 +108,16 @@ static func _get_body_mesh() -> ArrayMesh:
 		ProcGeo.ring(st, id, lc + Vector3(0, 0, 0.1115), LENS_R - 0.004, LENS_R + 0.022, 24, Color(0.02, 0.02, 0.02))
 		ProcGeo.visor(st, id, lc + Vector3(0, 0, 0.11), LENS_R + 0.012, 0.008, 0.17, -0.25, PI + 0.25, 14,
 				HOUSING_COLOR, Color(0.01, 0.01, 0.01))
+		_add_lens(st, Vector3(0, HEAD_Y + LAMP_STEP - i * LAMP_STEP, 0.112), i + 1)
 	st.index()
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.roughness = 0.45
-	m.metallic_specular = 0.6
-	st.set_material(m)
 	_body_mesh = st.commit()
 	return _body_mesh
 
 
-## Slightly domed round lens, facing +z, flat back at z = 0.
-static func _get_lens_mesh() -> ArrayMesh:
-	if _lens_mesh:
-		return _lens_mesh
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+## Slightly domed round lens, facing +z, flat back at `at`; UV.x = `lamp`
+## (1 red, 2 yellow, 3 green) tells the shader which lamp it is.
+static func _add_lens(st: SurfaceTool, at: Vector3, lamp: int) -> void:
+	var uv := PackedVector2Array([Vector2(lamp, 0), Vector2(lamp, 0), Vector2(lamp, 0)])
 	var seg := 24
 	var rings := 3
 	var dome := 0.025
@@ -150,38 +133,30 @@ static func _get_lens_mesh() -> ArrayMesh:
 			var d1 := Vector3(cos(a1), sin(a1), 0)
 			var n := func(d: Vector3, r: float) -> Vector3:
 				return (Vector3(0, 0, 1) + d * (2.0 * dome * r / (LENS_R * LENS_R)) * 1.5).normalized()
-			var p00 := d0 * r0 + Vector3(0, 0, z0)
-			var p01 := d1 * r0 + Vector3(0, 0, z0)
-			var p10 := d0 * r1 + Vector3(0, 0, z1)
-			var p11 := d1 * r1 + Vector3(0, 0, z1)
+			var p00 := at + d0 * r0 + Vector3(0, 0, z0)
+			var p01 := at + d1 * r0 + Vector3(0, 0, z0)
+			var p10 := at + d0 * r1 + Vector3(0, 0, z1)
+			var p11 := at + d1 * r1 + Vector3(0, 0, z1)
 			if j > 0:
-				ProcGeo.tri(st, p00, p11, p01, n.call(d0, r0), n.call(d1, r1), n.call(d1, r0), Color.WHITE)
-			ProcGeo.tri(st, p00, p10, p11, n.call(d0, r0), n.call(d0, r1), n.call(d1, r1), Color.WHITE)
-	st.index()
-	_lens_mesh = st.commit()
-	return _lens_mesh
+				ProcGeo.tri(st, p00, p11, p01, n.call(d0, r0), n.call(d1, r1), n.call(d1, r0), Color.WHITE, uv)
+			ProcGeo.tri(st, p00, p10, p11, n.call(d0, r0), n.call(d0, r1), n.call(d1, r1), Color.WHITE, uv)
 
 
+## The lit combinations a light shows (none, red, red+yellow, yellow, green).
 static func _make_materials() -> void:
-	if not _on_mats.is_empty():
+	if not _mats.is_empty():
 		return
-	for i in 3:
-		var on := StandardMaterial3D.new()
-		on.albedo_color = LAMP_COLORS[i]
-		on.emission_enabled = true
-		on.emission = LAMP_COLORS[i]
-		on.emission_energy_multiplier = 3.2
-		on.roughness = 0.15
-		_on_mats.append(on)
-		var off := StandardMaterial3D.new()
-		off.albedo_color = LAMP_COLORS[i].darkened(0.78)
-		off.roughness = 0.12
-		off.metallic_specular = 0.8
-		_off_mats.append(off)
-		# Nothing holds a lit lens until a light changes: without this the
-		# first green of the drive compiled its shader (a freeze on phones).
-		ShaderWarmup.register(on)
-		ShaderWarmup.register(off)
+	for bits in [0, 1, 3, 2, 4]:
+		var m := ShaderMaterial.new()
+		m.shader = SHADER
+		m.set_shader_parameter("lit", Vector3(bits & 1, (bits >> 1) & 1, (bits >> 2) & 1))
+		m.set_shader_parameter("red", LAMP_COLORS[0])
+		m.set_shader_parameter("yellow", LAMP_COLORS[1])
+		m.set_shader_parameter("green", LAMP_COLORS[2])
+		_mats[bits] = m
+	# One shader for every aspect: the body (in the scene) builds it with
+	# the rest of the warm-up, so the first green needs nothing new.
+	ShaderWarmup.register(_mats[0])
 
 
 func set_aspect(a: Aspect) -> void:
@@ -195,14 +170,12 @@ func set_aspect(a: Aspect) -> void:
 
 
 func _refresh(blink_on: bool) -> void:
-	if _lamps.size() < 3 or _on_mats.size() < 3:
+	if _body == null or _mats.is_empty():
 		return
 	var red := aspect == Aspect.RED or aspect == Aspect.RED_YELLOW
 	var yellow := aspect == Aspect.YELLOW or aspect == Aspect.RED_YELLOW
 	var green := aspect == Aspect.GREEN or (aspect == Aspect.GREEN_BLINK and blink_on)
-	var states := [red, yellow, green]
-	for i in 3:
-		_lamps[i].material_override = _on_mats[i] if states[i] else _off_mats[i]
+	_body.material_override = _mats[int(red) | (int(yellow) << 1) | (int(green) << 2)]
 
 
 func _process(delta: float) -> void:

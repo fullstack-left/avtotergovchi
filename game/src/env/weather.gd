@@ -34,7 +34,9 @@ func setup(p_look: String, lamp_heads: Array, car: Car, quality: int) -> void:
 	if look == "night":
 		if car:
 			car.enable_beam(5.0)
-		_build_lamps(lamp_heads, 0.8)
+		# Brighter pools in the new look: on a phone (no glow) the street
+		# lamps' light was hardly seen on the dark road.
+		_build_lamps(lamp_heads, 0.8 if EnvironmentSetup.gfx_old() else 1.1)
 	elif look == "evening":
 		if car:
 			car.enable_beam(1.6)

@@ -22,6 +22,14 @@ const CROSS_CHANCE := 0.35
 const FADE := 0.3 # s, clip cross-fade
 const TURN := 7.0 # 1/s, how fast a walker turns to where it goes
 const KINDS := ["man", "woman", "elder"]
+## The patrol car near the walkers (_keep_clear): nobody is ever inside its
+## body. Who is in its way within CAR_LOOK s of its motion steps aside at
+## DODGE_SPEED (m/s); someone it reaches anyway is put just beside it (the
+## car brushes past, nobody goes under it: the game is 12+). Back on their
+## line at 0.8 m/s once it has passed.
+const CAR_MARGIN := 0.45
+const CAR_LOOK := 0.8
+const DODGE_SPEED := 3.2
 
 var city: CityBuilder
 var net: RoadNetwork
@@ -47,6 +55,9 @@ var _frame := 0
 var _log := false # --people-log: every 2 s, how many walk and how many bump
 var _log_t := 0.0
 var _close_max := 0
+## Walkers keep out of the patrol car (_keep_clear, _may_cross); off only
+## for before / after checks (--physics-legacy).
+var keep_clear := true
 
 
 func setup(p_city: CityBuilder, p_traffic: TrafficSystem, p_camera: Camera3D, p_focus: Node3D, quality: int) -> void:
@@ -274,6 +285,7 @@ func _process(dt: float) -> void:
 	for w in _walkers:
 		if w["active"] and w["state"] == "wait":
 			_obstacles.append(w["pos"])
+	var box := _car_box()
 	for i in _walkers.size():
 		var w: Dictionary = _walkers[i]
 		if not w["active"]:
@@ -290,6 +302,7 @@ func _process(dt: float) -> void:
 		if not far or (_frame + i) % 2 == 0:
 			var sdt := dt * 2.0 if far else dt
 			_step(i, w, sdt)
+			_keep_clear(w, sdt, box)
 			_animate(w, (w["pos"] as Vector2).distance_to(p0) / maxf(sdt, 1e-4), sdt)
 		var p: Vector2 = w["pos"]
 		if w["state"] == "cross":
@@ -529,6 +542,75 @@ func _walk_speed(idx: int, w: Dictionary, dt: float) -> float:
 	return v
 
 
+## The patrol car's footprint for _keep_clear: [middle, forward, right,
+## half length, half width, velocity (Vector2)], or [] when it is far.
+func _car_box() -> Array:
+	var car: Car = traffic.player if traffic else null
+	if car == null or not car.is_inside_tree():
+		return []
+	var xf := car.global_transform
+	var f3 := -xf.basis.z
+	var fwd := Vector2(f3.x, f3.z).normalized()
+	if fwd == Vector2.ZERO:
+		return []
+	var c := Vector2(xf.origin.x, xf.origin.z) + fwd * (car.body_front - car.body_rear) * 0.5
+	if c.distance_squared_to(_focus2()) > DESPAWN * DESPAWN and c.distance_squared_to(
+			Vector2(camera.global_position.x, camera.global_position.z) if camera else c) > 10000.0:
+		return []
+	var v := Vector2(car.linear_velocity.x, car.linear_velocity.z)
+	return [c, fwd, Vector2(-fwd.y, fwd.x), (car.body_front + car.body_rear) * 0.5, car.body_half_width, v]
+
+
+## Keeps walker w out of the patrol car (see CAR_MARGIN). On its sidewalk
+## line the walker's sideways step is an offset ("dodge") laid over the
+## line and taken back slowly; waiting, crossing or joining it moves the
+## walker itself.
+func _keep_clear(w: Dictionary, dt: float, box: Array) -> void:
+	if not keep_clear:
+		return
+	var walk := str(w["state"]) == "walk"
+	var dodge: Vector2 = w.get("dodge", Vector2.ZERO)
+	var p: Vector2 = (w["pos"] as Vector2) + (dodge if walk else Vector2.ZERO)
+	var push := Vector2.ZERO
+	if not box.is_empty():
+		var c: Vector2 = box[0]
+		var rel := p - c
+		if rel.length_squared() < 900.0:
+			var fwd: Vector2 = box[1]
+			var side: Vector2 = box[2]
+			var hl: float = box[3]
+			var hw: float = box[4]
+			var vel: Vector2 = box[5]
+			var vf := vel.dot(fwd)
+			var x := rel.dot(side)
+			var z := rel.dot(fwd)
+			var front := hl + CAR_MARGIN + maxf(vf, 0.0) * CAR_LOOK
+			var back := hl + CAR_MARGIN + maxf(-vf, 0.0) * CAR_LOOK
+			var wide := hw + CAR_MARGIN
+			if absf(x) < wide and z < front and z > -back:
+				var dir := signf(x) if absf(x) > 0.05 else 1.0
+				if absf(z) < hl + 0.3 and absf(x) < hw + 0.3:
+					# Reached anyway: just beside the body.
+					push = side * (dir * (hw + 0.32) - x)
+				elif vel.length() > 0.3:
+					# In its way: a quick step aside, off its line.
+					push = side * dir * minf(DODGE_SPEED * dt, wide - absf(x))
+				elif absf(x) < hw + 0.3:
+					# A car standing there: round it, not through it.
+					push = side * dir * minf(1.2 * dt, wide - absf(x))
+	if push != Vector2.ZERO:
+		if walk:
+			dodge += push
+		else:
+			w["pos"] = (w["pos"] as Vector2) + push
+		w["face"] = push.normalized() if push.length() > 0.02 else w["face"]
+	elif walk and dodge != Vector2.ZERO:
+		dodge = dodge.move_toward(Vector2.ZERO, 0.8 * dt)
+	if walk:
+		w["dodge"] = dodge
+		w["pos"] = (w["pos"] as Vector2) + dodge
+
+
 func _back_to_loop(w: Dictionary, p: Vector2) -> void:
 	var near := _nearest_on_loops(p, 8.0)
 	if near.is_empty():
@@ -560,6 +642,15 @@ func _may_cross(ci: int) -> bool:
 			var cp: Vector3 = (car["node"] as Node3D).global_position
 			var d := Vector2(cp.x, cp.z).distance_to(mid)
 			if d < 9.0 or (d < 30.0 and float(car["v"]) > 2.0 and not signals.is_signalled(nid)):
+				return false
+		# The patrol car too (at a light it may run the red: it is the patrol).
+		var pc: Car = traffic.player
+		if pc != null and keep_clear:
+			var pp := Vector2(pc.global_position.x, pc.global_position.z)
+			var d := pp.distance_to(mid)
+			var v := Vector2(pc.linear_velocity.x, pc.linear_velocity.z)
+			var closing := -v.dot((mid - pp).normalized()) if d > 0.1 else 0.0
+			if d < 8.0 or (d < 45.0 and closing < -2.0 and d / maxf(-closing, 0.1) < 6.0):
 				return false
 	return true
 

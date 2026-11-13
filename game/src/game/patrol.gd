@@ -204,6 +204,15 @@ func _debug_options() -> void:
 				rig.camera.global_position = Vector3(float(v[0]), float(v[1]), float(v[2]))
 				rig.camera.look_at(Vector3(float(v[3]), 0.0, float(v[4])))
 				rig.camera.fov = 60.0
+	# Physics checks (--physics-log, --test-collide=, --test-drive, --fps-cap=).
+	# Guarded: a debug script that fails to load must never take the game down.
+	var probe_script := load("res://src/debug/physics_probe.gd") as GDScript
+	if probe_script != null and probe_script.can_instantiate():
+		var probe: Node = probe_script.new()
+		if probe.call("setup", self):
+			add_child(probe)
+		else:
+			probe.free()
 
 
 var _drive_ahead := 0.0

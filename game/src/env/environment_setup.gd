@@ -51,6 +51,41 @@ static func plain_day_sky() -> bool:
 	return (OS.has_feature("web") and Settings.is_mobile()) or "--plain-sky" in args
 
 
+## The 2026-11-14 look (terrain and tree shaders merged, retuned light, tree
+## shade on the ground, night windows); "--gfx=old" on the command line
+## brings back the earlier look, for side-by-side pictures on a phone.
+static func gfx_old() -> bool:
+	return "--gfx=old" in OS.get_cmdline_user_args()
+
+
+## What the new look changes per weather (on top of LOOKS): more fill light
+## in the evening's shadows (the road and the ground were nearly black on a
+## phone without glow), a brighter moonlit night, light haze towards the sun.
+const LOOKS_V2 := {
+	"day": {"sun_scatter": 0.1, "aerial": 0.25},
+	"evening": {"exposure": 1.18, "sky_share": 0.55, "fill": Color(0.62, 0.5, 0.46), "sun_scatter": 0.3,
+			"aerial": 0.4},
+	"night": {"exposure": 1.5, "ambient": Color(0.2, 0.22, 0.31)},
+	"rain": {"exposure": 1.06, "sky_share": 0.8, "fill": Color(0.55, 0.58, 0.62), "aerial": 0.3},
+}
+
+
+## Horizontal direction (x, z) the sun's shadows fall in, times how far a
+## point h metres up throws its shadow per metre (0 when it is not shadowed).
+static func shadow_step(look: String) -> Vector2:
+	if not sun_shadows(look):
+		return Vector2.ZERO
+	var spec: Dictionary = LOOKS.get(look, {})
+	var rot := SUN_ROTATION
+	if spec.has("sun_rot"):
+		var r: Vector3 = spec["sun_rot"]
+		rot = Vector3(deg_to_rad(r.x), deg_to_rad(r.y), 0.0)
+	var d := Basis.from_euler(rot) * Vector3.FORWARD # where the light travels
+	if d.y > -0.05:
+		return Vector2.ZERO
+	return Vector2(d.x, d.z) / -d.y
+
+
 ## Settings "weather", or "day" for anything unknown.
 static func weather() -> String:
 	var w := str(Settings.get_value("weather"))
@@ -153,6 +188,19 @@ static func create(parent: Node, quality: int, look := "day") -> DirectionalLigh
 			# The night sky is too dark to light anything: a moonlit fill.
 			env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 			env.ambient_light_color = spec["ambient"]
+	if not gfx_old():
+		var v2: Dictionary = LOOKS_V2.get(look, {})
+		env.tonemap_exposure = v2.get("exposure", env.tonemap_exposure)
+		if v2.has("ambient"):
+			env.ambient_light_color = v2["ambient"]
+		if v2.has("fill"):
+			# Part of the ambient light from a flat colour instead of the sky:
+			# the procedural skies' dark lower half left the shadows black.
+			env.ambient_light_color = v2["fill"]
+			env.ambient_light_sky_contribution = v2["sky_share"]
+		env.fog_sun_scatter = v2.get("sun_scatter", 0.0)
+		# Far things take on the sky's colour (aerial perspective).
+		env.fog_aerial_perspective = v2.get("aerial", 0.0)
 	if mobile and OS.has_feature("web"):
 		# Phone browsers: no glow and a 1.5x canvas leave the picture dull on
 		# a bright screen (the owner, 2026-11-06) - a little more exposure and
@@ -161,6 +209,11 @@ static func create(parent: Node, quality: int, look := "day") -> DirectionalLigh
 		env.ambient_light_energy *= 1.2
 	# The wet road (ground.gdshader); every drive and the menu set it.
 	RenderingServer.global_shader_parameter_set("wetness", 1.0 if look == "rain" else 0.0)
+	# Phone checks: "--shadow-size=1024" tries a smaller sun shadow map (plan
+	# C7) without an export; the project setting stays 2048.
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--shadow-size="):
+			RenderingServer.directional_shadow_atlas_set_size(int(arg.substr(14)), true)
 	var we := WorldEnvironment.new()
 	we.name = "WorldEnvironment"
 	we.environment = env
@@ -206,9 +259,27 @@ static func apply_viewport(vp: Viewport, quality: int) -> void:
 	var msaa := [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X] if mobile 			else [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X]
 	if mobile and OS.has_feature("web") and q == 0:
 		msaa[q] = Viewport.MSAA_2X # smooth edges on the low level too (a tile GPU resolves 2x almost for free)
+	if msaa_3d_leaks():
+		msaa[q] = Viewport.MSAA_DISABLED
 	vp.msaa_3d = msaa[q]
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 	# Switch meshes to their lighter automatic LODs earlier on phones.
 	# Higher thresholds make the car body visibly pop between its LODs.
 	var lod := [4.0, 2.0, 1.5] if mobile else [3.0, 1.0, 1.0]
 	vp.mesh_lod_threshold = lod[q]
+
+
+## Godot 4.7.2's OpenGL renderer leaks a framebuffer every frame when 3D MSAA
+## meets its internal 3D buffer (render scale below 1, or glow / adjustments,
+## which this game always has) on a GPU with multisampled render-to-texture
+## (Android, e.g. Adreno): RenderSceneBuffersGLES3::_check_render_buffers()
+## only checks msaa3d.color, which that path never sets, so every
+## get_render_fbo() makes a new FBO. On a POCO X6 that was ~19 MB/s of driver
+## heap: the game died in the driver (SIGSEGV in glFenceSync / Scudo out of
+## memory) about two minutes into a patrol (docs/12). So no 3D MSAA on
+## native OpenGL; WebGL has no render-to-texture MSAA and keeps it.
+## --force-msaa brings the leak back (to reproduce it).
+static func msaa_3d_leaks() -> bool:
+	if "--force-msaa" in OS.get_cmdline_user_args():
+		return false
+	return RenderingServer.get_current_rendering_method() == "gl_compatibility" and not OS.has_feature("web")

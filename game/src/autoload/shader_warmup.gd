@@ -88,6 +88,12 @@ static func warm(scene: Node, progress: Callable) -> void:
 	var quad := QuadMesh.new()
 	quad.size = Vector2(0.2, 0.2)
 	var keys := found.keys()
+	if "--warm-list" in OS.get_cmdline_user_args():
+		# Every distinct shader the warm-up builds (each one is several GL
+		# programs on a phone's first start): where to merge materials.
+		for k in keys:
+			print("WARM_LIST %s @%s%s" % [_describe(found[k][0]), found[k][2],
+					" mm%d" % found[k][1] if found[k][1] else ""])
 	var parts: Array[Node3D] = []
 	_parts(scene, parts, 0)
 	var total := keys.size() + parts.size() + 1

@@ -282,7 +282,7 @@ Har band: nima, kutiladigan foyda, xavf, mehnat, tekshirish. "Egasi" — kim qil
 | P2 ✅ | **Bajarildi:** uzoq yuruvchilar juft/toq navbat bilan har 2-kadrda. Avvalgi reja: `_lod_dist` dan uzoq piyodalar har 2-kadrda (`dt*2`, juft/toq navbat) | −25…35 % | Past | 1 soat | `PERF_SYS people` 0,4 → ~0,25 ms |
 | P3 ⏸ | **Qilinmadi** (kichik foyda; `_report` va `--people-log` holat nomlarini ishlatadi). Avvalgi reja: Issiq yo'lda `str(w["state"])` → int enum; `counts` ni har kadr qayta yaratmaslik | −10 % | Past | 1 soat | — |
 | P4 ✅ | **Bajarildi:** har kutayotgan uchun 5 Hz (`w["mc"]`). Avvalgi reja: `_may_cross` (har kutayotgan piyoda uchun barcha mashinalarni aylanadi) — 5 Hz | kichik (zebrada ko'p odam bo'lsa sezilarli) | Past | 15 daq | — |
-| P5 ◐ | **Qisman:** LOD1 — aralashuvsiz va 2 suyak (`max_bones = 2`, "far" material), LOD1 soyasiz; LOD0 soyasi hali sifat bo'yicha (15 m chegarasi qilinmadi). Avvalgi reja: Shader: LOD1 da aralashuvsiz (`COLOR.a = 0` — 48 emas 24 texelFetch), LOD1 bake'da 2 ta suyak; LOD0 soyasi faqat 15 m ichida | telefon GPU −0,1…0,3 ms (gavjum joyda) | Past | 2 soat | skrinshot, GPU ms telefonda |
+| P5 ◐ | **Qisman:** LOD1 — aralashuvsiz va 2 suyak (`max_bones = 2`, "far" material), LOD1 soyasiz; LOD0 soyasi hali sifat bo'yicha (15 m chegarasi qilinmadi: telefonda LOD0 baribir 22 m da tugaydi, 15–22 m oralig'i uchun har tanaga yana bitta MultiMesh = +draw kerak bo'lardi — foyda kichik, 2026-11-14 C ishchisi). Avvalgi reja: Shader: LOD1 da aralashuvsiz (`COLOR.a = 0` — 48 emas 24 texelFetch), LOD1 bake'da 2 ta suyak; LOD0 soyasi faqat 15 m ichida | telefon GPU −0,1…0,3 ms (gavjum joyda) | Past | 2 soat | skrinshot, GPU ms telefonda |
 | P6 ✅ | **Bajarildi:** `PeopleKit.warm()` yuklashda barcha tana, rekvizit va materiallarni yuklaydi va `ShaderWarmup` ga beradi; telefonda tekshirish qoldi. Avvalgi reja: To'xtatishda haydovchi (PersonActor) va `PlayerWalker` mesh/materiallarini yuklashda tayyorlab qo'yish (`ShaderWarmup.register`, oldindan `load`) | 39 ms + 87–134 ms uzilishlar yo'qoladi (telefonda 0,2–0,5 s) | Past | 1–2 soat | `--test-stop --perf`: `PERF2_HITCH` yo'q |
 
 ### 4.4. Shahar, yuklash, render (`game/src/city/*`, `autoload/*`, `project.godot`) — egasi: unumdorlik
@@ -293,10 +293,10 @@ Har band: nima, kutiladigan foyda, xavf, mehnat, tekshirish. "Egasi" — kim qil
 | C2 | **Bajarildi:** `TrafficLight._process` faqat yashil miltillaganda, material faqat holat almashganda; `SignalController` 20 Hz | 0,075 → 0,007 ms/kadr | Yo'q (chiroq ≤ 0,05 s kech) | — | 5-bo'lim |
 | C3 ✅ | **Bajarildi** (`game/src/city/city_cache.gd`): birinchi qurilishdan keyin bo'lak mesh'lari, to'qnashuv yuzalari va qurilishdan chiqadigan ma'lumot (chiroq boshlari, radarlar, odamlar, daraxt nuqtalari, oqlangan tanalar, zebra, piyoda halqalari, qishloq belgilari, RNG holati) bitta siqilgan `.res` ga — `user://city_cache/<shahar>_q<sifat>[_lite].res` (+ `.json` manifest; ~6,6 MB). Kalit — shahar JSON md5 + sifat + lite + `CityBuilder.CACHE_VERSION` + dvigatel va o'yin versiyasi; muharrir build'ida yana quruvchi skriptlar (`city_builder`, `block_builder`, `rural_builder`, `road_network`, `city_cache`, `mesh_util`, `proc_geo`) va `assets/props` md5 — ishlab chiqishda eski kesh o'qilmaydi (eskirsa log nima o'zgarganini aytadi). Yozish: eski manifest o'chiriladi, fayl vaqtinchalik nomga yoziladi, md5 olinadi, qayta nomlanadi, keyin manifest (vaqtinchalik + qayta nomlash). O'qish: manifest kaliti, fayl hajmi, md5, resurs ichidagi kalit va har mesh'ning cho'qqi soni tekshiriladi; xato bo'lsa qayta quriladi va ustidan yoziladi. `RuralBuilder` o'zgarmadi (u faqat `CityBuilder` bo'laklariga yozadi — hammasi keshga kiradi). Brauzerda o'chiq. Issiq yuklash −1,2 s (telefon taqlidi, 2-bo'lim). Avvalgi reja: `ResourceSaver` bilan bo'lak mesh'lari + to'qnashuv, kalit — `region.json` + sifat + lite + `CACHE_VERSION` | telefonda yuklash −2…3 s (1,2 s → ~0,2 s kompyuterda) | O'rta (kod o'zgarganda `CACHE_VERSION` ni oshirish esdan chiqmasin — eksport qilingan o'yin faqat shu va o'yin versiyasini biladi) | 1 kun | `LOAD step city`; `tests/city_cache_check.tscn` |
 | C4 ↻ | **O'zgartirib bajarildi:** dangasa yaratish **rad etildi**, o'rniga mashina modellari yuklash ekranida oqimlarda yuklanadi (`game/src/traffic/model_preload.gd`; `patrol.gd` boshida `ModelPreload.start`, traffic yaratilgach `finish`). O'lchov: traffic yaratishning asosiy qismi mashina sahnalarini diskdan o'qish edi (har modelning birinchi `load()`i). Oldindan yuklangandan keyin ham bitta to'liq traffic modeli asosiy oqimda ~8 ms (telefon taqlidi: 20 mashina 155–162 ms) — telefonda ~20–25 ms, ya'ni mashina birinchi marta yaqinlashganda 60 fps kadridan uzun uzilish (4.1 dagi `visible` almashinuvi 18–34 ms uzilish bergani kabi). Dangasalik yuklashdan yana ~0,1 s olardi, lekin o'yin paytiga uzilish qo'shardi. `traffic_system.gd` o'zgarmadi. Headless'da o'chiq (dummy renderer mesh xotirasi oqimlarga chidamaydi). Natija: traffic qadami −0,37 s (telefon taqlidi), −0,5 s (kompyuter). Avvalgi reja: to'liq mashina sahnalarini dangasa yaratish | yuklash −0,3 s (telefonda ~1 s) | O'rta (birinchi ko'rinishda hitch bo'lmasin — yuklash ekranida isitish) | 3 soat | `LOAD step hud (previous traffic ...)` |
-| C5 | Belgilar soyasi faqat Yuqori sifatda (daraxt va ustunlar siyosati kabi) | 35 m ichida −6…8 soya draw | Kichik vizual (belgi ustunining soyasi) | 15 daq | skrinshot; qaror egasi bilan |
-| C6 | Svetoforning 3 linzasini bitta draw (instance uniform bilan shader) | chorrahada −2 draw / svetofor (−8…16) | O'rta (Compatibility da instance uniform tekshirilsin) | 2 soat | `PERF_DRAW city:traffic_lights` |
-| C7 | Telefonda soya xaritasi 2048 → 1024 (`directional_shadow/size.mobile`) — faqat telefonda GPU o'lchab | telefon GPU −0,2…0,5 ms (taxmin) | Vizual: soya qirrasi yumshoqroq | 5 daq | telefonda GPU ms va skrinshot |
-| C8 | Occlusion culling (binolar uchun `ArrayOccluder3D` CityBuilder da) | shaharda traffic/odam/daraxt draw'lari kamayadi | O'rta (Embree CPU narxi telefonda) | 1 kun | faqat telefonda o'lchab qaror |
+| C5 ✅ | **Bajarildi** (`CityBuilder._sign_draws`): Yuqori sifatdan pastda belgi ustuni va plitasi soya tashlamaydi. Shahar ko'rinishida soya tashlovchilar 21 → 13 draw (7-bo'lim). Avvalgi reja: Belgilar soyasi faqat Yuqori sifatda (daraxt va ustunlar siyosati kabi) | 35 m ichida −6…8 soya draw | Kichik vizual (belgi ustunining soyasi) | 15 daq | skrinshot; qaror egasi bilan |
+| C6 ✅ | **Bajarildi, rejadan yaxshiroq:** ustun, taxta, korpus va 3 linza bitta mesh, `traffic_light.gdshader` (linza UV.x = 1/2/3, `lit` uniform); 5 ta yonish holati — bitta shaderning 5 materiali (instance uniform kerak emas). Svetofor 4 → 1 draw; chorrahada 16 → 4. Avvalgi reja: Svetoforning 3 linzasini bitta draw (instance uniform bilan shader) | chorrahada −2 draw / svetofor (−8…16) | O'rta (Compatibility da instance uniform tekshirilsin) | 2 soat | `PERF_DRAW city:traffic_lights` |
+| C7 ⏸ | **Telefonda sinash uchun bayroq:** `--shadow-size=1024` (loyiha sozlamasi 2048 qoladi); qaror telefon rasmi va GPU ms dan keyin. Avvalgi reja: Telefonda soya xaritasi 2048 → 1024 (`directional_shadow/size.mobile`) — faqat telefonda GPU o'lchab | telefon GPU −0,2…0,5 ms (taxmin) | Vizual: soya qirrasi yumshoqroq | 5 daq | telefonda GPU ms va skrinshot |
+| C8 ⏸ | **Qilinmadi:** kompyuterda GPU o'lchovi taqiqlangan; telefonda o'lchab qaror. Avvalgi reja: Occlusion culling (binolar uchun `ArrayOccluder3D` CityBuilder da) | shaharda traffic/odam/daraxt draw'lari kamayadi | O'rta (Embree CPU narxi telefonda) | 1 kun | faqat telefonda o'lchab qaror |
 
 ### 4.5. UI va boshqalar
 
@@ -367,3 +367,51 @@ Xulosa: kompyuterdagi telefon taqlidida shahar gavjum ssenariysi byudjetdan asos
 skripti (T1–T5), o'yinchi mashinasi draw'lari (V1) va to'xtatishdagi uzilishlar (P6) bilan
 chiqadi. Birinchi navbat: T1, T2, T3, V1, P6, P1 — kam xavfli, katta foyda. Keyin telefonda
 o'lchab (1-bo'lim) C3, C7, T5 haqida qaror.
+
+## 7. Grafika va shader soni (C ishchisi, 2026-11-14)
+
+Kompyuterda o'yin oynada ishga tushirilmaydi (12-hujjat, 1-qoida): quyidagi raqamlar
+`--headless` dagi `PERF_DRAWS` taxmini (ko'rinish masofasi + frustum, skript hisoblaydi),
+shader ro'yxati (`--warm-list`) va o'zgarishdan oldin olingan GL kesh sanog'idan. GPU ms, rasm
+va birinchi ishga tushish vaqti — telefonda (12-hujjat, 4-bo'lim, C ro'yxati).
+
+**Draw (telefon taqlidi `--touch --quality=1`, headless, `--traffic-seed=7 --traffic=20 --people=0`):**
+
+| Ko'rinish | Oldin: sahna / soya draw | Keyin: sahna / soya draw | Sabab |
+|---|---|---|---|
+| Shahar `--view=-330,5,5,-900,8` | 76 / 21 | 76 / **13** | C5: belgilar 8 → 0 soya draw |
+| Chorraha `--view=-420,6,-30,-470,-5` | 47 / 6 | **35** / 6 | C6: svetoforlar 16 → 4 |
+
+Butun shaharda svetofor tugunlari 144 → 36 (36 svetofor). Yangi: daraxt soyasi
+(`TreeShade_*`, 3×3 daraxt katagi = 960 m kvadrat bitta MultiMesh) — ko'rinishda taxminan
++2…4 draw, soya o'tishida 0 (telefonda tasdiqlansin).
+
+**Shader soni (birinchi ishga tushish).** Godot GLES3 har yangi shader uchun avval 4 ta
+"standart" variant dasturini (rang/rang+instancing/chuqurlik/chuqurlik+instancing) quradi —
+ular chizishda ishlatilmaydi — keyin kerakli variantni. O'lchov (kompyuter GL, toza kesh,
+shahar markazi, 14 s): 26 shader fayli, **172 sahna dasturi**, shundan 104 tasi (26 × 4)
+ishlatilmaydigan standart variantlar. Demak birinchi ishga tushishni eng ko'p qisqartiradigan
+narsa — **alohida shaderlar sonini** kamaytirish (har shader ≈ 6–7 dastur).
+
+| | Oldin (`--warm-list`, shahar) | Keyin |
+|---|---|---|
+| Yer yuzalari | `ground`, `grass`, `crop`, `marking` (4) | `terrain.gdshader` (1, `mode` uniform) |
+| Daraxtlar | `foliage`, `trunk` (2) | `tree.gdshader` (1) + `tree_shadow.gdshader` (1, yangi) |
+| Svetofor | linza yoniq (emission StandardMaterial3D), linza o'chiq (oddiy) (2) | `traffic_light.gdshader` (1) |
+| Daryo | oddiy StandardMaterial3D (1) | "metal" bilan bir xil bayroqlar → o'sha shader (0) |
+| **Jami (shahar)** | **25** | **21** (−4, ≈ −26 dastur, −15 %) |
+
+Telefonda birinchi ochilish 17,9 s, shundan patrul yuklanishi 7,9 s — qolgan ~10 s asosan
+shader. −15 % dastur ≈ **−1,5 s** (taxmin, telefonda tekshirilmagan).
+
+**Ko'rinish (yangi, `--gfx=old` bilan eskisi):** kechqurun soyadagi joylarga issiq to'ldiruvchi
+yorug'lik (`ambient_light_sky_contribution` 0,55 + rang) va ekspozitsiya 1,05 → 1,18 —
+oldingi rasmlarda yo'l va yer deyarli qora edi; tun — oy yorug'i (0,2; 0,22; 0,31),
+ekspozitsiya 1,35 → 1,5, chiroq dog'lari 0,8 → 1,1; yomg'ir — to'ldiruvchi va nam maysa/chiziq;
+kunduz va kechqurun — quyosh tomonga yengil tuman (`fog_sun_scatter`) va uzoqdagi narsalarga
+osmon rangi (`fog_aerial_perspective`). Fasad: devor tagida qorayish (0–1,3 m), kunduz oyna
+tepasida osmon yaltirashi, tunda do'konlarning bir qismi yopiq, yoqilganlari har xil (issiq /
+sovuq), shiftga qarab yorqinroq — oldin hammasi bir xil krem rangli tekis "plita" edi. Daraxt:
+tepasi iliqroq, osti sovuqroq; tanada tuproq sachrashi; telefonda (va bulutli/tunda) har daraxt
+ostida quyosh tomonga surilgan, barglar orasidan yorug'lik o'tadigan yumshoq soya. Asfaltda
+katta, sal silliqroq eskirgan dog'lar.
