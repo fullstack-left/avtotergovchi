@@ -472,6 +472,53 @@ def smooth(o, deg):
 
 body = join(body_objs, "Body")
 smooth(body, CFG.get("smooth_deg", 35))
+if CFG.get("weighted_normals"):
+    # Remeshed panels: the face-weighted normals keep the big flat panels
+    # flat (the voxel surface's small bevels no longer bend their shading
+    # into blotches); exported as custom normals.
+    activate(body)
+    wn = body.modifiers.new("wn", "WEIGHTED_NORMAL")
+    wn.mode = "FACE_AREA"
+    wn.weight = 50
+    wn.keep_sharp = True
+    bpy.ops.object.modifier_apply(modifier=wn.name)
+
+
+def lamp_piece(name, centre, w, h, depth, shape):
+    """A lamp lens facing along Y (front +Y / rear -Y): a thin box, or a
+    disc (12 sides) for a round lamp."""
+    bm = bmesh.new()
+    if shape == "round":
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=12, radius1=0.5, radius2=0.5, depth=1.0)
+        bmesh.ops.rotate(bm, verts=bm.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(math.radians(90), 3, "X"))
+    else:
+        bmesh.ops.create_cube(bm, size=1.0)
+    bmesh.ops.scale(bm, vec=(w, depth, h), verts=bm.verts)
+    bmesh.ops.translate(bm, vec=centre, verts=bm.verts)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new(name, me)
+    coll.objects.link(o)
+    return o
+
+
+# Lamps added on a surface (cfg "surface_lamps": [(role, end, x, z, w, h,
+# shape)], end +1 front / -1 rear): for a model whose lamps are only painted
+# in its texture (the tractor). A ray along the car from that end finds the
+# surface at (x, z); the lens stands 1.5 cm proud of it.
+if CFG.get("surface_lamps"):
+    bvh0 = BVHTree.FromObject(body, bpy.context.evaluated_depsgraph_get())
+    reach = max(abs(v.co.y) for v in body.data.vertices) + 1.0
+    for k, (r, end, x, z, w, h, shape) in enumerate(CFG["surface_lamps"]):
+        hit, _, _, _ = bvh0.ray_cast(Vector((x, end * reach, z)), Vector((0, -end, 0)), reach * 2.0)
+        if hit is None:
+            print("LAMPS miss", r, end, x, z)
+            continue
+        lp = lamp_piece(f"slamp{k}", Vector((x, hit.y + end * 0.005, z)), w, h, 0.03, shape)
+        _, kind, sem_name = r.split(":")
+        set_single(lp, sem_mat(sem_name))
+        parts.setdefault(r, []).append(lp)
 
 # Lamps: one mesh (one material) per lamp.
 lamps = {}
@@ -482,6 +529,21 @@ lamp_nodes = []
 for kind, objs in lamps.items():
     lm = join(objs, "Lamp_" + kind)
     if lm:
+        # A lens whose faces point into the car is culled from outside (the
+        # Damas's front-left indicator showed the black trim behind it, pale
+        # beside the orange right one): turned to face out, away from the
+        # car's vertical axis.
+        bm = bmesh.new()
+        bm.from_mesh(lm.data)
+        area = max(sum(f.calc_area() for f in bm.faces), 1e-9)
+        c = sum((f.calc_center_median() * f.calc_area() for f in bm.faces), Vector()) / area
+        n = sum((f.normal * f.calc_area() for f in bm.faces), Vector())
+        # (Only an open lens: a closed lamp body's normals sum to about zero.)
+        if n.length > 0.3 * area and n.dot(Vector((c.x, c.y, 0.0))) < 0.0:
+            bmesh.ops.reverse_faces(bm, faces=bm.faces)
+            bm.to_mesh(lm.data)
+            print(f"LAMPS {lm.name}: faces turned outward")
+        bm.free()
         smooth(lm, 40)
         lamp_nodes.append(lm)
 

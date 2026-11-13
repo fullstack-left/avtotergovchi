@@ -29,20 +29,28 @@ const MODELS := [
 			{"vmax": 90.0, "accel": 0.8, "colours": [0, 0, 0, 0, 0, 1, 1, 3, 4, 7]}],
 	["spark", "res://assets/cars/lod/spark_npc.glb", 0.33, 0.74, 20, "xetchbek"],
 	["bus", "res://assets/cars/lod/bus_npc.glb", 0.53, 0.53, 3, "avtobus",
-			{"vmax": 70.0, "accel": 0.55, "speeder": 0.15, "colours": [0, 0, 0, 7, 7, 1]}],
+			{"vmax": 70.0, "accel": 0.55, "speeder": 0.15, "keep_right": true, "bus_stops": true,
+			"colours": [0, 0, 0, 7, 7, 1]}],
 	["truck", "res://assets/cars/lod/truck_npc.glb", 0.52, 0.59, 5, "yuk_mashinasi",
-			{"vmax": 80.0, "accel": 0.6, "speeder": 0.4, "colours": [0, 0, 0, 1, 4, 5, 6]}],
+			{"vmax": 80.0, "accel": 0.6, "speeder": 0.4, "keep_right": true, "colours": [0, 0, 0, 1, 4, 5, 6]}],
 	["towtruck", "res://assets/cars/lod/towtruck_npc.glb", 0.52, 0.59, 2, "evakuator",
-			{"vmax": 80.0, "accel": 0.6, "speeder": 0.4, "colours": [7, 7, 0]}],
+			{"vmax": 80.0, "accel": 0.6, "speeder": 0.4, "keep_right": true, "colours": [7, 7, 0]}],
 	["tractor", "res://assets/cars/lod/tractor_npc.glb", 1.0, 1.0, 3, "traktor",
-			{"rural": true, "vmax": 28.0, "accel": 0.45, "speeder": 0.0, "colours": [5]}],
+			{"rural": true, "vmax": 28.0, "accel": 0.45, "speeder": 0.0, "keep_right": true, "colours": [5]}],
 ] # [Car.MODELS id, light model, front / rear plate height, share, kind (the HUD's word), options]
 ## Per-vehicle driving (MODELS[i][6], all optional): vmax = top speed it
 ## keeps to (km/h), accel = share of the usual acceleration, speeder = share
 ## of the usual chance to be a speeder, rural = only on the country roads
 ## (RoadNetwork.is_rural_edge), colours = COLOURS indices it is painted in
-## (repeat one to make it likelier).
+## (repeat one to make it likelier), keep_right = a slow or big vehicle that
+## keeps to the outer lane of a road with two lanes each way (the faster
+## cars then go by on the inner one), bus_stops = a bus that calls at the
+## country road's stops (RuralBuilder._bus_stop).
+## Speeds out of town by the speed table in the user's sources
+## (videodarslar/manbalar/tezliklar.pdf p. 7): buses 80, lorries over 3.5 t
+## 80, farm machines 30 km/h; the vmax values stay under those.
 const NO_OPTIONS := {}
+const BEACON_SHADER := preload("res://assets/shaders/car_beacon.gdshader")
 ## Colour words for the HUD and the radio (COLOURS order).
 const COLOUR_NAMES := ["oq", "kumush", "qora", "kulrang", "to'q ko'k", "to'q qizil", "bej", "sariq", "yashil"]
 ## What Navkent drives in: mostly white, then silver, black, grey and a few colours.
@@ -71,10 +79,22 @@ const DEADLOCK_S := 6.0
 ## seen far ahead).
 const SPAWN_MAX_RURAL := 480.0
 const DESPAWN_RURAL := 540.0
-## A stopped car leaves the lane by this much (m, to the right), onto the
-## shoulder out of town.
-const PULL_LAT := 0.9
+## A car stopped by the patrol stands at the kerb (its side 5 cm off it,
+## _kerb_lat); out of town this far (m) right of the outer lane's centre,
+## on the shoulder.
 const PULL_LAT_RURAL := 3.0
+## Bus stops (country road): the bay's middle from the road's centre line
+## (RuralBuilder: bay EDGE..EDGE + 3 m), where the bus looks for a stop
+## ahead (m), how long it stands (s), and how long it waits for a gap in the
+## lane before it pulls out anyway (s, nobody close behind).
+const BAY_OFF := RuralBuilder.EDGE + 1.5
+const BUS_LOOK := 160.0
+const BUS_DWELL := Vector2(8.0, 20.0)
+const BUS_MERGE_MAX := 25.0
+## Sideways speed (m/s) and the most the body turns towards it (as dlat/ds).
+const LAT_SPEED := 0.9
+const LAT_SPEED_BUS := 1.5
+const SLOPE_MAX := 0.22
 
 signal car_escaped(index: int)
 signal car_stopped(index: int)
@@ -114,6 +134,12 @@ var _plates_used := {}
 var _model_total := 0
 var _only: Array[int] = []
 var _seq := 0
+## Head and tail lamps lit (the evening, night and rain looks, as
+## Weather.setup lights the player's).
+var lamps_on := false
+## The country road's bus stops: {id, p: bay middle, dir: the traffic's way}.
+var _bus_stops: Array[Dictionary] = []
+var _lamp_mats := {}
 
 
 func setup(p_net: RoadNetwork, p_signals: SignalController, p_player: Car, p_camera: Camera3D, quality: int,
@@ -128,6 +154,8 @@ func setup(p_net: RoadNetwork, p_signals: SignalController, p_player: Car, p_cam
 	else:
 		_rng.randomize()
 	_log = "--traffic-log" in OS.get_cmdline_user_args()
+	lamps_on = EnvironmentSetup.weather() != "day"
+	_find_bus_stops()
 	var mobile := Settings.is_mobile()
 	target_count = [16, 26, 34][clampi(quality, 0, 2)]
 	if mobile:
@@ -168,6 +196,7 @@ func setup(p_net: RoadNetwork, p_signals: SignalController, p_player: Car, p_cam
 		var car := _make_car_full(MODELS[k], COLOURS[ci][0]) if _full else _make_car_light(MODELS[k], COLOURS[ci][0])
 		car["model"] = k
 		car["opt"] = opt
+		car["half_w"] = float(Car.MODELS[MODELS[k][0]]["half_width"])
 		car["colour"] = ci
 		car["active"] = false
 		_show(car, false)
@@ -175,6 +204,23 @@ func setup(p_net: RoadNetwork, p_signals: SignalController, p_player: Car, p_cam
 	# At the start (under the loading page) the cars may appear in view too.
 	for i in cars.size():
 		_try_spawn(i, true)
+
+
+## The bus stops of the country road (its "bus_stop" features: chainage and
+## side, +1 = the ccw side, which is the right of the traffic going up the
+## chainage).
+func _find_bus_stops() -> void:
+	_bus_stops.clear()
+	if net.region.is_empty():
+		return
+	for f in net.region.get("features", []):
+		if str(f["kind"]) != "bus_stop":
+			continue
+		var s := float(f["s"])
+		var side := float(f["side"])
+		var d := net.region_dir(s)
+		_bus_stops.append({"id": _bus_stops.size(), "p": net.region_point(s) + Vector2(-d.y, d.x) * side * BAY_OFF,
+				"dir": d * side})
 
 
 func _colour_index() -> int:
@@ -357,6 +403,8 @@ func _try_spawn(i: int, initial := false) -> bool:
 		var L: float = sg["len"]
 		if L < 14.0:
 			continue
+		if opt.get("keep_right", false) and int(sg["ref"]["index"]) < int(sg["ref"]["count"]) - 1 				and _rng.randf() < 0.9:
+			continue # a bus, a lorry, a tractor: the outer lane
 		var s := _rng.randf_range(4.0, L - 8.0)
 		var p: Vector2 = _seg_point(lane_id, s)[0]
 		var d := p.distance_to(pp)
@@ -395,6 +443,12 @@ func _try_spawn(i: int, initial := false) -> bool:
 		car["offences"] = []
 		car["max_kmh"] = 0.0
 		car["stop_in"] = 30.0
+		car["slope"] = 0.0
+		car["still"] = 0.0
+		car["merge_left"] = false
+		car["bus"] = {}
+		car["bus_last"] = -1
+		car["bus_scan"] = _rng.randf() * 0.5
 		_seq += 1
 		car["uid"] = _seq
 		_assign_plate(car)
@@ -470,12 +524,22 @@ func _physics_process(dt: float) -> void:
 			_log_t = 0.0
 			var n := 0
 			var moving := 0
+			var stuck := 0 # standing over 40 s in "drive" (a long red is ~30 s)
+			var longest := 0.0
+			var bus_at := 0
 			for c in cars:
 				if c["active"]:
 					n += 1
 					if float(c["v"]) > 1.0:
 						moving += 1
-			print("TRAFFIC active=%d moving=%d" % [n, moving])
+					var still := float(c.get("still", 0.0)) if str(c.get("mode", "drive")) == "drive" else 0.0
+					if still > 40.0:
+						stuck += 1
+					longest = maxf(longest, still)
+					if not (c.get("bus", NO_OPTIONS) as Dictionary).is_empty():
+						bus_at += 1
+			print("TRAFFIC active=%d moving=%d stuck40=%d longest_still=%.0f at_bus_stop=%d" % [n, moving,
+					stuck, longest, bus_at])
 
 
 func _despawn(i: int) -> void:
@@ -493,6 +557,7 @@ func _drive(i: int, car: Dictionary, dt: float) -> void:
 	var s: float = car["s"]
 	var v: float = car["v"]
 	var half_len: float = car["half_len"]
+	var my_hw: float = car.get("half_w", 0.9)
 	var mode := str(car.get("mode", "drive"))
 	# Wanted speed: the road's, this driver's pace, slower into a bend.
 	# The ordinary driver keeps to the road's usual pace (below the limit);
@@ -513,8 +578,12 @@ func _drive(i: int, car: Dictionary, dt: float) -> void:
 	var gap := INF
 	var lead_v := 0.0
 	var dodge := 0.0
-	# The car ahead on this segment and on the planned ones.
+	# The car ahead on this segment and on the planned ones. A fast car
+	# looks far enough to slow down smoothly for a slow one (a tractor seen
+	# only 90 m ahead at 100 km/h made it brake hard).
 	var acc := -s
+	var look := maxf(90.0, v * 7.0)
+	var my_lat: float = car.get("lat", 0.0)
 	var chain: Array = [seg] + (car["plan"] as Array)
 	for k in chain.size():
 		var cs: int = chain[k]
@@ -526,7 +595,10 @@ func _drive(i: int, car: Dictionary, dt: float) -> void:
 			if k == 0 and float(other["s"]) <= s:
 				continue
 			var g: float = ds - half_len - float(other["half_len"])
-			if absf(float(other.get("lat", 0.0))) > 0.6 and str(other.get("mode", "")) in ["pull", "stopped"]:
+			var olat := absf(float(other.get("lat", 0.0)) - my_lat)
+			if olat > float(other.get("half_w", 0.9)) + my_hw + 0.3:
+				continue # beside the lane (a bus in its bay, a car on the shoulder)
+			if olat > 0.6 and str(other.get("mode", "")) in ["pull", "stopped"]:
 				# Pulled over: drive round it (a little to the left) instead of
 				# queueing behind it.
 				if g < 30.0 and g > -6.0:
@@ -536,8 +608,36 @@ func _drive(i: int, car: Dictionary, dt: float) -> void:
 				gap = g
 				lead_v = other["v"]
 		acc += float(_segs[cs]["len"])
-		if acc > 90.0:
+		if acc > look:
 			break
+	# Somebody from a lane beside moving over into this one (a car pulling
+	# over to the kerb across it, or standing there).
+	if not sg["conn"]:
+		var lane: Dictionary = sg["ref"]
+		var e: Dictionary = net.edges[int(lane["edge"])]
+		var lw: float = e["spec"]["lane_w"]
+		var k_me := int(lane["index"])
+		for l2 in (e["lanes"] if lane["forward"] else e["lanes_back"]):
+			if int(l2) == seg:
+				continue
+			for j in _on_seg.get(int(l2), []):
+				var other: Dictionary = cars[j]
+				var olat2: float = other.get("lat", 0.0)
+				if absf(olat2) < 0.3:
+					continue
+				var rel := float(int(net.lanes[int(l2)]["index"]) - k_me) * lw + olat2 - my_lat
+				if absf(rel) > float(other.get("half_w", 0.9)) + my_hw + 0.3:
+					continue
+				var g: float = float(other["s"]) - s - half_len - float(other["half_len"])
+				if g < -1.0:
+					continue
+				if absf(rel) > 0.6 and str(other.get("mode", "")) in ["pull", "stopped"]:
+					if g < 30.0:
+						dodge = -1.4 if rel > 0.0 else 1.4
+					continue
+				if g < gap:
+					gap = g
+					lead_v = other["v"]
 	# The player's car in the corridor ahead.
 	var pg := _player_gap(car)
 	if pg < gap:
@@ -548,25 +648,60 @@ func _drive(i: int, car: Dictionary, dt: float) -> void:
 	if wg < gap:
 		gap = wg
 		lead_v = 0.0
-	# Pulling over for the patrol: off the lane, to a stop.
+	var lat_speed := LAT_SPEED
+	# Pulling over for the patrol: over to the kerb (on a road with two lanes
+	# each way first into the outer lane, when nobody comes up it close
+	# behind), to a stop there.
 	if mode == "pull" or mode == "stopped":
-		var rural := _seg_rural(sg)
-		car["lat_target"] = PULL_LAT_RURAL if rural else PULL_LAT
+		var kerb := _kerb_lat(car)
+		var target := kerb.x
+		var holding := false # still waiting for the outer lane to clear
+		if mode == "stopped":
+			target = my_lat
+		elif kerb.y > 0.5:
+			var lane_state := str(car.get("pull_lane", "wait"))
+			car["pull_t"] = float(car.get("pull_t", 0.0)) + dt
+			if lane_state == "wait":
+				if _right_lanes_clear(car):
+					lane_state = "go"
+				elif float(car["pull_t"]) > 12.0:
+					lane_state = "stay" # a busy road: at the edge of its own lane
+				car["pull_lane"] = lane_state
+			holding = lane_state == "wait"
+			if lane_state != "go":
+				target = kerb.z
+			elif my_lat < target - 1.0:
+				car["stop_in"] = maxf(float(car["stop_in"]), 12.0) # room to get over
+		car["lat_target"] = target
 		if mode == "pull":
 			var stop_in: float = car["stop_in"]
 			car["stop_in"] = stop_in - v * dt
 			gap = minf(gap, maxf(stop_in, 0.0))
 			lead_v = 0.0
-			if v < 0.2 and float(car["lat"]) > float(car["lat_target"]) - 0.15:
+			if holding:
+				car["stop_in"] = maxf(float(car["stop_in"]), 10.0)
+			if v < 0.2 and float(car["lat"]) > float(car["lat_target"]) - 0.06:
 				car["mode"] = "stopped"
+				if _log:
+					var ln: Dictionary = sg["ref"] if not sg["conn"] else net.lanes[int(sg["ref"]["to_lane"])]
+					print("PULL stopped uid=%d lane %d of %d lat=%.2f kerb=%.2f (%s)" % [int(car.get("uid", 0)),
+							int(ln["index"]), int(ln["count"]), float(car["lat"]), kerb.x, str(car.get("pull_lane", ""))])
 				car_stopped.emit(i)
 		else:
 			gap = 0.0
 			lead_v = 0.0
 	elif mode == "flee":
+		car["lat_target"] = dodge
 		car["committed"] = true # through every light
 	else:
 		car["lat_target"] = dodge
+		if opt.get("bus_stops", false) and not _bus_stops.is_empty():
+			var bg := _bus_stop(car, dt)
+			if bg < gap:
+				gap = bg
+				lead_v = 0.0
+			if not (car["bus"] as Dictionary).is_empty():
+				lat_speed = LAT_SPEED_BUS
 	# The stop line, when this lane ends at a junction the car may not enter yet.
 	if not sg["conn"] and not (car["plan"] as Array).is_empty() and (mode == "drive" or mode == "pull"):
 		var to_stop: float = float(sg["len"]) - float(sg["stop"]) - s - half_len
@@ -597,16 +732,179 @@ func _drive(i: int, car: Dictionary, dt: float) -> void:
 	car["v"] = v
 	car["max_kmh"] = maxf(float(car.get("max_kmh", 0.0)), v * 3.6)
 	car["braking"] = a < -0.8 or v < 0.15
-	# Sideways towards the target (pulling over, round a stopped car).
-	var lat: float = car.get("lat", 0.0)
+	car["still"] = float(car.get("still", 0.0)) + dt if v < 0.3 else 0.0
+	# Sideways towards the target (pulling over, round a stopped car); the
+	# body turns a little towards where it is going sideways.
 	var lt: float = car.get("lat_target", 0.0)
-	var lat_rate := 0.9 * dt * clampf(v / 4.0, 0.25, 1.0)
+	var lat_rate := lat_speed * dt * clampf(v / 4.0, 0.25, 1.0)
 	if mode == "stopped":
 		lat_rate = 0.0
-	car["lat"] = move_toward(lat, lt, lat_rate)
+	var new_lat := move_toward(my_lat, lt, lat_rate)
+	car["lat"] = new_lat
+	var slope := 0.0
+	if v > 0.3:
+		slope = clampf((new_lat - my_lat) / (v * dt), -SLOPE_MAX, SLOPE_MAX)
+	car["slope"] = lerpf(float(car.get("slope", 0.0)), slope, minf(dt * 5.0, 1.0))
+	if car.get("merge_left", false) and absf(new_lat) < 0.2:
+		car["merge_left"] = false
 	_advance(car, v * dt)
 	_place(car, v * dt)
 	_update_lamps(car)
+
+
+## Pulling over: x = the sideways offset (m) from the car's lane centre to
+## where it stops (at the kerb; out of town on the shoulder), y = lanes it
+## crosses to get there, z = the furthest it goes inside its own lane.
+func _kerb_lat(car: Dictionary) -> Vector3:
+	var sg: Dictionary = _segs[car["seg"]]
+	var lane: Dictionary = sg["ref"] if not sg["conn"] else net.lanes[int(sg["ref"]["to_lane"])]
+	var spec: Dictionary = net.edges[int(lane["edge"])]["spec"]
+	var lw: float = spec["lane_w"]
+	var across := int(lane["count"]) - 1 - int(lane["index"])
+	var hw: float = car.get("half_w", 0.85)
+	var own := maxf(lw * 0.5 - hw - 0.1, 0.3)
+	if spec.get("rural", false):
+		return Vector3(across * lw + PULL_LAT_RURAL, across, own)
+	return Vector3(across * lw + maxf(lw * 0.5 - hw - 0.05, 0.3), across, own)
+
+
+## Nobody on the lanes to the right of car's (same road, same way) close
+## beside it or coming up within a few seconds.
+func _right_lanes_clear(car: Dictionary) -> bool:
+	var sg: Dictionary = _segs[car["seg"]]
+	if sg["conn"]:
+		return false # not across a junction: once on the next lane
+	var lane: Dictionary = sg["ref"]
+	var e: Dictionary = net.edges[int(lane["edge"])]
+	var s: float = car["s"]
+	for l2 in (e["lanes"] if lane["forward"] else e["lanes_back"]):
+		if int(net.lanes[int(l2)]["index"]) <= int(lane["index"]):
+			continue
+		for j in _on_seg.get(int(l2), []):
+			var o: Dictionary = cars[j]
+			var ds: float = float(o["s"]) - s
+			if ds > -(12.0 + float(o["v"]) * 2.5) and ds < 12.0:
+				return false
+	return true
+
+
+## A bus calling at the country road's stops: finds the next stop on its
+## side ahead, pulls into the bay and stands there with the right indicator,
+## then signals left and pulls out when the lane behind is clear. Returns
+## the gap to where it stops (INF: none); sets the sideways target.
+## car["bus"]: {phase: "in" | "wait" | "out" | "merge", stop, p, lat, t}
+func _bus_stop(car: Dictionary, dt: float) -> float:
+	var b: Dictionary = car["bus"]
+	var pos := _path_point(car, 0.0)
+	var fwd := (_path_point(car, 2.0) - pos).normalized()
+	var right := Vector2(-fwd.y, fwd.x)
+	if b.is_empty():
+		car["bus_scan"] = float(car.get("bus_scan", 0.0)) - dt
+		if float(car["bus_scan"]) > 0.0:
+			return INF
+		car["bus_scan"] = 0.5
+		var sg: Dictionary = _segs[car["seg"]]
+		# Only from the outer lane of the country road.
+		if sg["conn"] or not _seg_rural(sg) or int(sg["ref"]["index"]) != int(sg["ref"]["count"]) - 1:
+			return INF
+		for st in _bus_stops:
+			if int(st["id"]) == int(car.get("bus_last", -1)) or (st["dir"] as Vector2).dot(fwd) < 0.85:
+				continue
+			var to: Vector2 = (st["p"] as Vector2) - pos
+			var ahead := to.dot(fwd)
+			var side := to.dot(right)
+			if ahead > 25.0 and ahead < BUS_LOOK and side > 3.0 and side < 9.0:
+				if _stop_taken(int(st["id"])):
+					break # another bus is calling there: on to the next stop
+				b.merge({"phase": "in", "stop": int(st["id"]), "p": st["p"], "lat": side, "t": 0.0})
+				_bus_log(car, "in", "%.0f m ahead, %.1f m right" % [ahead, side])
+				break
+		return INF
+	var along := ((b["p"] as Vector2) - pos).dot(fwd)
+	b["t"] = float(b["t"]) + dt
+	match str(b["phase"]):
+		"in":
+			# Into the bay over the last ~60 m, the middle of the bus 2 m past
+			# the shelter (its front door by the people waiting).
+			var k := clampf((65.0 - along) / 50.0, 0.0, 1.0)
+			car["lat_target"] = float(b["lat"]) * k * k * (3.0 - 2.0 * k)
+			var to_stop := along + 2.0
+			if to_stop < -6.0 or float(b["t"]) > 60.0:
+				b["phase"] = "out" # overshot or held up: on its way
+				b["t"] = 0.0
+				return INF
+			if float(car["v"]) < 0.2 and to_stop < 3.0 and float(car["lat"]) > float(b["lat"]) - 0.3:
+				b["phase"] = "wait"
+				b["t"] = 0.0
+				b["dwell"] = _rng.randf_range(BUS_DWELL.x, BUS_DWELL.y)
+				_bus_log(car, "wait", "%.0f s" % float(b["dwell"]))
+				return 0.0
+			return maxf(to_stop, 0.0) + GAP_MIN
+		"wait":
+			car["lat_target"] = float(b["lat"])
+			if float(b["t"]) >= float(b.get("dwell", 10.0)):
+				b["phase"] = "out"
+				b["t"] = 0.0
+			return 0.0
+		"out":
+			# Left indicator on; out when nobody comes up the lane behind (or,
+			# after BUS_MERGE_MAX s of a busy road, when nobody is close).
+			car["lat_target"] = car["lat"]
+			var near := _lane_behind(car, pos, fwd)
+			if near > 45.0 or (float(b["t"]) > BUS_MERGE_MAX and near > 12.0):
+				b["phase"] = "merge"
+				_bus_log(car, "out", "after %.0f s, behind %s m" % [float(b["t"]),
+						"-" if near == INF else str(roundi(near))])
+				b["t"] = 0.0
+				return INF
+			return 0.0
+		"merge":
+			car["lat_target"] = 0.0
+			if absf(float(car["lat"])) < 0.15 or float(b["t"]) > 30.0:
+				car["bus_last"] = int(b["stop"])
+				_bus_log(car, "merged", "")
+				car["bus"] = {}
+	return INF
+
+
+## Another bus is pulling into stop `id`, standing at it or pulling out.
+func _stop_taken(id: int) -> bool:
+	for c in cars:
+		if c["active"]:
+			var b: Dictionary = c.get("bus", NO_OPTIONS)
+			if not b.is_empty() and int(b["stop"]) == id and str(b["phase"]) != "merge":
+				return true
+	return false
+
+
+## Distance (m) to the nearest car (or the patrol) coming up this lane
+## behind, less 3 s of its speed; INF if none within 120 m.
+func _lane_behind(car: Dictionary, pos: Vector2, fwd: Vector2) -> float:
+	var best := INF
+	var segs: Array = [int(car["seg"])]
+	if int(car.get("prev", -1)) >= 0:
+		segs.append(int(car["prev"]))
+	for sgi in segs:
+		for j in _on_seg.get(sgi, []):
+			var o: Dictionary = cars[j]
+			if is_same(o, car) or absf(float(o.get("lat", 0.0))) > 2.0:
+				continue
+			var back := (pos - _path_point(o, 0.0)).dot(fwd)
+			if back < -2.0 or back > 120.0:
+				continue
+			best = minf(best, back - float(o["v"]) * 3.0)
+	var pp := Vector2(player.global_position.x, player.global_position.z)
+	var to := pos - pp
+	var back_p := to.dot(fwd)
+	if back_p > -2.0 and back_p < 120.0 and absf(to.dot(Vector2(-fwd.y, fwd.x))) < 3.0:
+		best = minf(best, back_p - maxf(player.get_forward_speed(), 0.0) * 3.0)
+	return best
+
+
+func _bus_log(car: Dictionary, what: String, more: String) -> void:
+	if _log:
+		var b: Dictionary = car["bus"]
+		print("BUS uid=%d stop=%d %s %s" % [int(car.get("uid", 0)), int(b.get("stop", -1)), what, more])
 
 
 ## Moves the car along its path, onto the next segment at the end of one.
@@ -825,7 +1123,13 @@ func _place(car: Dictionary, moved: float) -> void:
 	if lat != 0.0:
 		# The driver's right (ccw side): off the lane's centre line.
 		mid += Vector2(-fwd.y, fwd.x) * lat
-	var yaw := atan2(-fwd.x, -fwd.y)
+	# Moving sideways (into a bay, onto the shoulder, back): the body turns
+	# that way a little.
+	var slope: float = car.get("slope", 0.0)
+	var head := fwd
+	if absf(slope) > 0.002:
+		head = (fwd + Vector2(-fwd.y, fwd.x) * slope).normalized()
+	var yaw := atan2(-head.x, -head.y)
 	var node: AnimatableBody3D = car["node"]
 	node.global_transform = Transform3D(Basis(Vector3.UP, yaw), Vector3(mid.x, 0.0, mid.y))
 	var ahead := (_path_point(car, wb * 0.5 + 2.0) - front).normalized()
@@ -848,7 +1152,11 @@ func _place(car: Dictionary, moved: float) -> void:
 			(wheels[k] as Node3D).basis = st * Basis(Vector3.RIGHT, -float(car["spin"])) * flip
 
 
-## Stop lamps while braking or standing; the indicator before a turn.
+## Stop lamps while braking or standing; the indicator before a turn at a
+## junction (not on a bend of the road), pulling over (right), back into the
+## lane after a stop (left), a bus at its stop (right, then left to pull
+## out); hazards while stopped by the patrol. Entries: [mesh, off, on,
+## off at night (the tail lamp's dim red, else the off one)].
 func _update_lamps(car: Dictionary) -> void:
 	if not car.has("lamps"):
 		return
@@ -861,15 +1169,22 @@ func _update_lamps(car: Dictionary) -> void:
 	elif not plan.is_empty() and float(_segs[seg]["len"]) - float(car["s"]) < SIGNAL_BEFORE:
 		turn_seg = plan[0]
 	if turn_seg >= 0 and _segs[turn_seg]["conn"]:
-		var t := str(_segs[turn_seg]["ref"]["turn"])
-		if t == "left" or t == "uturn":
-			sig = "left"
-		elif t == "right":
-			sig = "right"
+		var cref: Dictionary = _segs[turn_seg]["ref"]
+		var t := str(cref["turn"])
+		if (net.nodes[int(cref["node"])]["out"] as Array).size() >= 3 or t == "uturn":
+			if t == "left" or t == "uturn":
+				sig = "left"
+			elif t == "right":
+				sig = "right"
 	var lit := fmod(_blink_t, 0.667) < 0.333
 	var mode := str(car.get("mode", "drive"))
 	if mode == "pull":
 		sig = "right"
+	elif car.get("merge_left", false):
+		sig = "left"
+	var bus: Dictionary = car.get("bus", NO_OPTIONS)
+	if not bus.is_empty():
+		sig = "right" if str(bus["phase"]) in ["in", "wait"] else "left"
 	var hazard := mode == "stopped"
 	var want := {"brake": bool(car.get("braking", false)), "left": (sig == "left" or hazard) and lit,
 			"right": (sig == "right" or hazard) and lit}
@@ -879,7 +1194,8 @@ func _update_lamps(car: Dictionary) -> void:
 			continue
 		state[g] = want[g]
 		for entry in car["lamps"][g]:
-			(entry[0] as MeshInstance3D).set_surface_override_material(0, entry[2] if want[g] else entry[1])
+			var m: Material = entry[2] if want[g] else (entry[3] if lamps_on else entry[1])
+			(entry[0] as MeshInstance3D).set_surface_override_material(0, m)
 
 
 func _show(car: Dictionary, on: bool) -> void:
@@ -929,7 +1245,10 @@ func _model_parts(path: String, plate_y: Array) -> Array:
 			for s in wheel.get_surface_count():
 				st.append_from(wheel, s, xf)
 		merged = st.commit()
-	var parts := [body, wheel, wheels, plates, merged]
+	# The look's weights in UV (pipeline/vehicles/build_npc.py) or only in
+	# the colour's alpha (the older far models).
+	var look_uv: bool = body != null and (body.surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV) != 0
+	var parts := [body, wheel, wheels, plates, merged, look_uv]
 	_meshes[path] = parts
 	return parts
 
@@ -960,6 +1279,8 @@ func _make_car_light(model: Array, colour: Color) -> Dictionary:
 	var paint := ShaderMaterial.new()
 	paint.shader = load("res://assets/shaders/car_parked.gdshader")
 	paint.set_shader_parameter("use_instance", false)
+	paint.set_shader_parameter("look_uv", parts[5])
+	paint.set_shader_parameter("lamps", _lamp_k() if lamps_on else 0.0)
 	paint.set_shader_parameter("paint_color", colour)
 	var body := MeshInstance3D.new()
 	body.mesh = parts[4] if parts[4] else parts[0]
@@ -1009,10 +1330,8 @@ func _make_car_full(model: Array, colour: Color) -> Dictionary:
 	var pm := _new_plate_mat()
 	Car.add_plates(m, spec, pm)
 	var groups := {"brake": [], "left": [], "right": []}
-	var red := Car._emissive(Color(1.0, 0.06, 0.04), 6.0)
-	var orange := Car._emissive(Color(1.0, 0.52, 0.05), 6.0)
-	ShaderWarmup.register(red)
-	ShaderWarmup.register(orange)
+	var red := _lamp_mat("brake")
+	var orange := _lamp_mat("turn")
 	for n in lamps:
 		var mi: MeshInstance3D = lamps[n]
 		var off: Material = drawn[n][0] if drawn.has(n) else mi.get_active_material(0)
@@ -1020,12 +1339,28 @@ func _make_car_full(model: Array, colour: Color) -> Dictionary:
 			for sfc in mi.mesh.get_surface_count():
 				mi.set_surface_override_material(sfc, off)
 		var on_turn: Material = drawn[n][1] if drawn.has(n) else orange
-		if n in ["Lamp_Brake", "Lamp_Tail"]:
-			groups["brake"].append([mi, off, red])
+		if n == "Lamp_Tail":
+			groups["brake"].append([mi, off, red, _lamp_mat("tail")])
+		elif n == "Lamp_Brake":
+			groups["brake"].append([mi, off, red, off])
 		elif n in ["Lamp_TurnFL", "Lamp_TurnRL", "Lamp_TurnSL"]:
-			groups["left"].append([mi, off, on_turn])
+			groups["left"].append([mi, off, on_turn, off])
 		elif n in ["Lamp_TurnFR", "Lamp_TurnRR", "Lamp_TurnSR"]:
-			groups["right"].append([mi, off, on_turn])
+			groups["right"].append([mi, off, on_turn, off])
+		elif n == "Lamp_Head" and lamps_on:
+			# Headlamps: on for the whole drive in the evening, night and rain.
+			var head_on: Material = drawn[n][1] if drawn.has(n) else _lamp_mat("head")
+			for sfc in mi.mesh.get_surface_count():
+				mi.set_surface_override_material(sfc, head_on)
+		elif n == "Lamp_Beacon":
+			# The tow truck's amber roof beacon: always turning (a shader, no light).
+			var bm := ShaderMaterial.new()
+			bm.shader = BEACON_SHADER
+			bm.set_shader_parameter("centre", mi.get_aabb().get_center())
+			bm.set_shader_parameter("phase", _rng.randf() * TAU)
+			bm.set_shader_parameter("energy", _lamp_k() * 9.0)
+			mi.set_surface_override_material(0, bm)
+			ShaderWarmup.register(bm)
 	for gi in m.find_children("*", "GeometryInstance3D", true, false):
 		(gi as GeometryInstance3D).visibility_range_end = _hlod
 	var parts := _model_parts(model[1], [model[2], model[3]])
@@ -1034,6 +1369,8 @@ func _make_car_full(model: Array, colour: Color) -> Dictionary:
 		var far := ShaderMaterial.new()
 		far.shader = load("res://assets/shaders/car_parked.gdshader")
 		far.set_shader_parameter("use_instance", false)
+		far.set_shader_parameter("look_uv", parts[5])
+		far.set_shader_parameter("lamps", _lamp_k() if lamps_on else 0.0)
 		far.set_shader_parameter("paint_color", colour)
 		var body := MeshInstance3D.new()
 		body.name = "FarBody"
@@ -1073,6 +1410,32 @@ func _make_car_full(model: Array, colour: Color) -> Dictionary:
 			"v": 0.0,
 			"lamps": groups, "lamp_state": {}, "half_len": (float(spec["front"]) + float(spec["rear"])) * 0.5,
 			"seg": 0, "s": 0.0, "prev": -1, "plan": [], "plate_mat": pm}
+
+
+## The lamps' lit materials, shared by all the cars. Energies as the
+## player's car has them (Car._make_lamp_materials): OpenGL keeps the full
+## value and the tone mapper turns a strong red or amber pale, so there the
+## colours are purer and the energies about a third.
+func _lamp_mat(kind: String) -> StandardMaterial3D:
+	if _lamp_mats.has(kind):
+		return _lamp_mats[kind]
+	var k := _lamp_k()
+	var gl := k < 1.0
+	var red := Color(1.0, 0.012, 0.008) if gl else Color(1.0, 0.06, 0.04)
+	var orange := Color(1.0, 0.42, 0.02) if gl else Color(1.0, 0.52, 0.05)
+	var m: StandardMaterial3D
+	match kind:
+		"brake": m = Car._emissive(red, 7.0 * k)
+		"tail": m = Car._emissive(red, 2.2 * maxf(k, 0.6))
+		"turn": m = Car._emissive(orange, 6.0 * k)
+		_: m = Car._emissive(Color(1.0, 0.97, 0.9), 5.0 * maxf(k, 0.5))
+	ShaderWarmup.register(m)
+	_lamp_mats[kind] = m
+	return m
+
+
+static func _lamp_k() -> float:
+	return 0.36 if RenderingServer.get_current_rendering_method() == "gl_compatibility" else 1.0
 
 
 # ------------------------------------------------------------------ patrol API
@@ -1153,6 +1516,13 @@ func request_stop(i: int, chance_flee := -1.0) -> String:
 	if p < 0.0:
 		p = 0.05 + (0.18 if car.get("speeder", false) else 0.0) + float(car.get("guilt", 0.0))
 	car["tracked"] = true
+	# The driver's licence category goes with the vehicle (the documents).
+	if car.get("facts") is Dictionary:
+		(car["facts"] as Dictionary)["category"] = DriverFacts.category_for(str(MODELS[int(car.get("model", 0))][5]))
+	car["pull_lane"] = "wait"
+	car["pull_t"] = 0.0
+	car["bus"] = {} # (a bus at its stop: the patrol comes first)
+	car["merge_left"] = false
 	if _rng.randf() < p:
 		car["mode"] = "flee"
 		car["committed"] = true
@@ -1180,6 +1550,7 @@ func release(i: int) -> void:
 	car["speeder"] = false
 	car["drive"] = minf(float(car["drive"]), 0.98)
 	car["committed"] = false
+	car["merge_left"] = true # back into the lane: left indicator
 
 
 ## Whether a segment (a lane, or a turn path: its outgoing lane's road) is

@@ -50,6 +50,18 @@ static func points_for(charge: String, over_kmh := 0) -> Array:
 	return ["", 0.0]
 
 
+## The licence category a vehicle needs, by TrafficSystem.MODELS kind (the
+## documents show it). Bus D, lorry and tow truck C, tractor its own
+## tractor licence ("TR"), anything else B. Not checked against an official
+## source: the user's sources (videodarslar/manbalar) carry no category
+## table - "tekshirilmagan" (rule 7); the mapping is from the task brief.
+const CATEGORY := {"avtobus": "D", "yuk_mashinasi": "C", "evakuator": "C", "traktor": "TR"}
+
+
+static func category_for(kind: String) -> String:
+	return str(CATEGORY.get(kind, "B"))
+
+
 static func roll(rng: RandomNumberGenerator, night: bool) -> Dictionary:
 	var woman := rng.randf() < 0.14
 	var first: String = (WOMEN if woman else MEN)[rng.randi() % (WOMEN if woman else MEN).size()]
@@ -62,6 +74,7 @@ static func roll(rng: RandomNumberGenerator, night: bool) -> Dictionary:
 		"woman": woman,
 		"born": year,
 		"license_ok": rng.randf() > 0.07,
+		"category": "B", # TrafficSystem.request_stop sets it by the vehicle
 		"license_until": "%02d.%d" % [rng.randi_range(1, 12), rng.randi_range(2021, 2025)],
 		"insurance_ok": rng.randf() > 0.1,
 		"registration_ok": rng.randf() > 0.03,

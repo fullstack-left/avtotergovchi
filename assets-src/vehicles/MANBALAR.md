@@ -38,13 +38,21 @@ o'tkazildi (`paint` — trafik rangi, `window`, `trim_black`, `rubber`, `rim`, `
 `lamp_*` ...). G'ildiraklar: `Wheel_FL/FR/RL/RR` bo'sh tugun + `Spin_XX` (markazda).
 Chiroqlar alohida: `Lamp_Head`, `Lamp_Tail`, `Lamp_TurnFL/FR/SL/SR/RL/RR`,
 `Lamp_Reverse`. O'yin raqamlari (00 hududi, atlasdan) old va orqada.
-Uzoq model (`_npc`) — bitta sirt, rang vertex'da; soya modeli (`_lod`) — 1500 uchburchak.
+Uzoq model (`_npc`) — bitta sirt, rang vertex'da (har yuza o'ziga eng yaqin asl yuzaning
+rangini oladi, yuza ichida aralashmaydi; bo'yoq/oyna ulushi UV'da —
+`car_parked.gdshader` `look_uv`; oq chiroqlar alfa 0,25 — kechasi ular va qizil
+oynalar yonadi); soya modeli (`_lod`) — 1500 uchburchak.
+Ovoz bilan qayta qurilgan kuzovlarda (damas, spark) normallar yuza maydoni bo'yicha
+tortilgan (`weighted_normals`): katta tekis panellar dog'siz.
 
 - **damas** (mikroavtobus): 131k → 13,2k uchburchak. Kattalik g'ildirak bazasi
   bo'yicha (1,84 m) — 3,47 × 1,43 × 1,92 m. Kuzov, oyna va qora qismlar voksel
   bilan qayta qurilib soddalashtirildi (to'g'ridan-to'g'ri soddalashtirishda
   eshik va old panel teshilib ketgan edi). Shinalar toza qilib qayta yasaldi.
   Orqa chiroqning yuqorisi — stop, o'rtasi — burilish. Brend belgisi yo'q edi.
+  Bamperdagi o'ng burilish chirog'ini yopib turgan oq orqa qism olib tashlandi;
+  ichkariga qaragan chiroq yuzalari tashqariga burildi (build_vehicle.py buni
+  hamma modelda tekshiradi).
 - **spark** (xetchbek): 853k → 14,2k. Asl o'lcham (3,7 × 1,63 × 1,54 m). "Chevrolet"
   emblemalari va yozuvlari (`logo_*`, `name_*` obyektlari) va panjara
   ustidagi emblema joyi olib tashlandi (kuzov rangiga bo'yaldi). Kuzov, oyna,
@@ -58,13 +66,18 @@ Uzoq model (`_npc`) — bitta sirt, rang vertex'da; soya modeli (`_lod`) — 150
   furgon trafik rangida, rama o'z to'qimasida (1024 px, JPEG).
 - **towtruck** (evakuator): `truck` asosida — furgon va uning ramasi olib
   tashlanib, platforma (po'lat), yon to'siqlar, kabina orqasidagi qalqon va tom
-  ustidagi sariq mayoq qo'shildi. 12k uchburchak. Rang: sariq yoki oq.
+  ustidagi sariq mayoq (`Lamp_Beacon`, o'yinda aylanib yonadi —
+  `car_beacon.gdshader`) qo'shildi. 12k uchburchak. Rang: sariq yoki oq.
 - **tractor** (traktor, faqat qishloq yo'llarida): 3 LOD'li fayldan faqat
   birinchisi (7,7k). 0,82 ga kichraytirildi (orqa g'ildirak 1,65 m — o'rta
   traktor). To'qimadagi "8530 R" model raqami, ishlab chiqaruvchi yozuvlari,
   panjaradagi "D" belgisi va kabinadagi raqam bo'yab yopildi; yashil-sariq
   bo'yoq qizil kuzov va kulrang disklarga almashtirildi
-  (`vehicle_specs.tractor_texture`). Old raqam yo'q, orqada bor.
+  (`vehicle_specs.tractor_texture`). Old raqam yo'q, orqada bor. Chiroqlari
+  faqat to'qimada chizilgan edi: ularning ustiga linzalar qo'shildi
+  (`surface_lamps`): panjarada 6 ta old chiroq (`Lamp_Head`), kabina old
+  burchaklarida sariq burilish chiroqlari, orqa qanotlarda stop/gabarit va
+  burilish chiroqlari.
 
 ## Ishlatilmagan modellar
 

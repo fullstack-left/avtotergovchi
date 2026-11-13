@@ -22,6 +22,13 @@ Per vehicle:
   min_piece  loose pieces smaller than this every way are dropped (m)
   plates     [(z, x) front, (z, x) rear]: plate centre height and offset (m);
              the build finds the surface there by a ray along the car
+  weighted_normals  face-area weighted normals on the body (a remeshed body:
+             its flat panels shade flat instead of in blotches)
+  surface_lamps  [(role, end, x, z, w, h, "round" | "box")]: lamp lenses
+             added on the surface (end +1 front, -1 rear), for a model whose
+             lamps are only painted in its texture
+  add_boxes  [(role, (x0, y0, z0), (x1, y1, z1))]: added boxes (a lamp role
+             such as "lamp:Beacon:lamp_orange" makes it a Lamp_* node)
 """
 
 VEHICLES = {
@@ -40,14 +47,18 @@ VEHICLES = {
             {"obj": r"^Object_(11|27)$", "role": "wheel:rubber"},
             {"obj": r"^Object_25$", "role": "wheel:metal"},
             {"obj": r"^Object_(12|13)$", "role": "paint"},
-            # Glass: the windows; the headlamp covers low at the front.
+            # Glass: the windows; the headlamp covers low at the front (not the
+            # clear cover over one bumper indicator: it read pale).
+            {"obj": r"^Object_17$", "where": lambda c: c.z < 0.7, "role": "drop"},
             {"obj": r"^Object_17$", "where": lambda c: c.z < 1.0, "role": "lamp_glass"},
             {"obj": r"^Object_17$", "role": "window"},
             {"obj": r"^Object_2$", "role": "mirror"},
             {"obj": r"^Object_21$", "role": "metal"},
             # Lamp reflectors: the headlamps at the front, plain at the back.
             # (The white backs of the bumper indicators would cover their lenses.)
-            {"obj": r"^Object_23$", "where": lambda c: c.y > 0 and c.z < 0.5, "role": "drop"},
+            # (Up to 0.7 m: the right one's back reaches above 0.5 m, went into
+            # Lamp_Head and covered that indicator in white.)
+            {"obj": r"^Object_23$", "where": lambda c: c.y > 0 and c.z < 0.7, "role": "drop"},
             {"obj": r"^Object_23$", "where": lambda c: c.y > 0, "role": "lamp:Head:lamp_white"},
             # (At the back, behind the red lenses: red.)
             {"obj": r"^Object_23$", "role": "lamp_red"},
@@ -65,6 +76,7 @@ VEHICLES = {
         # Decimated as it is, the doors and the front panel open up in holes.
         "dissolve_deg": 0.0,
         "remesh": {"paint": 0.01, "trim_black": 0.008, "metal": 0.008, "window": 0.008, "lamp_glass": 0.006},
+        "weighted_normals": True,
         "budget": {"body": 8500, "lamps": 1200, "wheel": 450},
         "plates": [(0.53, 0.0), (0.62, 0.0)],
     },
@@ -106,6 +118,7 @@ VEHICLES = {
         # Its dense panels tear apart when decimated: rebuilt first.
         "remesh": {"paint": 0.011, "trim_black": 0.009, "chrome": 0.008, "metal": 0.008, "window": 0.01,
                    "lamp_glass": 0.008, "wheel:rim": 0.006},
+        "weighted_normals": True,
         "budget": {"body": 8500, "lamps": 1500, "wheel": 650},
         "plates": [(0.33, 0.0), (0.74, 0.0)],
     },
@@ -181,7 +194,25 @@ VEHICLES = {
         "default": "drop",
         "dissolve_deg": 0.0,
         "texture_fix": {"Mat_Tractor": "tractor_texture"},
-        "budget": {"body": 6000, "lamps": 200, "wheel": 900},
+        # Its lamps are only painted in the atlas: lenses on top of them (the
+        # grille's six headlamps, amber indicators on the cab's front corners,
+        # tail lamps and indicators on the rear mudguards), measured on the
+        # review renders (review/tractor/front.png, rear.png).
+        "surface_lamps": [
+            ("lamp:Head:lamp_white", 1, -0.36, 1.29, 0.13, 0.13, "round"),
+            ("lamp:Head:lamp_white", 1, -0.17, 1.29, 0.13, 0.13, "round"),
+            ("lamp:Head:lamp_white", 1, 0.17, 1.29, 0.13, 0.13, "round"),
+            ("lamp:Head:lamp_white", 1, 0.36, 1.29, 0.13, 0.13, "round"),
+            ("lamp:Head:lamp_white", 1, -0.2, 1.04, 0.18, 0.11, "box"),
+            ("lamp:Head:lamp_white", 1, 0.2, 1.04, 0.18, 0.11, "box"),
+            ("lamp:TurnFL:lamp_orange", 1, -0.75, 1.77, 0.08, 0.08, "round"),
+            ("lamp:TurnFR:lamp_orange", 1, 0.75, 1.77, 0.08, 0.08, "round"),
+            ("lamp:Tail:lamp_red", -1, -0.7, 1.42, 0.16, 0.07, "box"),
+            ("lamp:Tail:lamp_red", -1, 0.7, 1.42, 0.16, 0.07, "box"),
+            ("lamp:TurnRL:lamp_orange", -1, -0.88, 1.42, 0.1, 0.07, "box"),
+            ("lamp:TurnRR:lamp_orange", -1, 0.88, 1.42, 0.1, 0.07, "box"),
+        ],
+        "budget": {"body": 6000, "lamps": 400, "wheel": 900},
         "plates": [None, (1.0, 0.0)],
         "npc": {"voxel": 0.04, "tris": 2400, "wheels_in_body": True},
     },
@@ -201,13 +232,13 @@ VEHICLES["towtruck"]["rules"] = [
 ] + VEHICLES["truck"]["rules"][1:]
 VEHICLES["towtruck"]["add_boxes"] = [
     # Deck (steel), its side rails (paint), the headboard behind the cab, the
-    # amber beacon on the roof (not lit: a parked look).
+    # amber beacon on the roof (its own lamp: TrafficSystem turns it).
     ("metal", (-1.12, -3.35, 0.98), (1.12, 1.02, 1.1)),
     ("paint", (-1.15, -3.35, 0.9), (-1.08, 1.02, 1.16)),
     ("paint", (1.08, -3.35, 0.9), (1.15, 1.02, 1.16)),
     ("paint", (-1.15, -3.4, 0.86), (1.15, -3.33, 1.12)),
     ("trim_black", (-1.05, 0.96, 1.1), (1.05, 1.04, 1.95)),
-    ("lamp_orange", (-0.32, 1.7, 2.22), (0.32, 1.9, 2.36)),
+    ("lamp:Beacon:lamp_orange", (-0.32, 1.7, 2.22), (0.32, 1.9, 2.36)),
 ]
 VEHICLES["towtruck"]["budget"] = {"body": 8000, "lamps": 600, "wheel": 1100}
 

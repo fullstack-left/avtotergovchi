@@ -26,10 +26,12 @@ spec.loader.exec_module(specs)
 
 def blender(script, *args):
     cmd = [BLENDER, "-b", "--python-exit-code", "1", "--python", os.path.join(HERE, script), "--", *args]
-    r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
-    if r.returncode != 0:
-        # Blender now and then dies on a big remesh: once more before giving up.
+    # Blender now and then dies (an access violation on a big remesh or in the
+    # exporter): up to three tries before giving up.
+    for _ in range(3):
         r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if r.returncode == 0:
+            break
     keep = ("SOURCE", "SCALE", "BODY", "LAMPS", "WHEEL", "TOTAL", "SPEC", "PLATE", "STRAY", "REMESH", "TEXTURE", "PARKED", "NPC", "LOD",
             "Traceback", "Error", "  File")
     for line in r.stdout.splitlines() + r.stderr.splitlines():

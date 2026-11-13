@@ -1065,9 +1065,9 @@
   "uz_latn": "Guvohnoma muddati o‘tgan ({0})"
  },
  "res.license_ok": {
-  "ru": "Удостоверение: категория B, действует",
-  "uz_cyrl": "Гувоҳнома: B тоифа, амал қилади",
-  "uz_latn": "Guvohnoma: B toifa, amal qiladi"
+  "ru": "Удостоверение: категория {0}, действует",
+  "uz_cyrl": "Гувоҳнома: {0} тоифа, амал қилади",
+  "uz_latn": "Guvohnoma: {0} toifa, amal qiladi"
  },
  "res.no_smell": {
   "ru": "Водитель спокоен, ничего подозрительного",

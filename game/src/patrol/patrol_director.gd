@@ -472,7 +472,7 @@ func _check(id: String) -> void:
 				# Hands the papers over, then goes on talking.
 				(_driver as PersonActor).play("give", 0.3, 1.0, "talk")
 			if f["license_ok"]:
-				p.add_line(Loc.t("res.license_ok"), UITheme.GO)
+				p.add_line(Loc.t("res.license_ok", [str(f.get("category", "B"))]), UITheme.GO)
 			else:
 				_found["license"] = true
 				p.add_line(Loc.t("res.license_bad", [str(f["license_until"])]), UITheme.STOP)
