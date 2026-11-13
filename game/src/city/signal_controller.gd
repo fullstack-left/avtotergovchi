@@ -17,6 +17,8 @@ const RED_YELLOW_S := 1.5
 ## node id -> {phases: {edge id: 0 | 1}, offset: float, lights: {edge id: [TrafficLight]}, aspects: {edge id: Aspect}}
 var junctions := {}
 var _t := 0.0
+var _since := INF
+const STEP_S := 0.05
 
 
 func setup(net: RoadNetwork, rng: RandomNumberGenerator) -> void:
@@ -85,6 +87,12 @@ func phase_aspect(t: float, phase: int) -> TrafficLight.Aspect:
 
 func _process(delta: float) -> void:
 	_t += delta
+	# The aspects change on whole steps of the cycle (seconds): looked at 20
+	# times a second, not every frame (a light turns at most 0.05 s late).
+	_since += delta
+	if _since < STEP_S:
+		return
+	_since = 0.0
 	for nid in junctions:
 		var j: Dictionary = junctions[nid]
 		var t: float = _t + float(j["offset"])

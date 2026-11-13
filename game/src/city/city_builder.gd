@@ -52,6 +52,8 @@ var _sts := {} # Vector2i -> {material key: SurfaceTool}
 var _faces := {} # Vector2i -> PackedVector3Array (collision triangles)
 var _trees := {}
 var _stats := {}
+var _lap_sum := 0
+var _chunk_count := 0
 
 
 func build(p_net: RoadNetwork, p_quality: int, p_lite: bool) -> void:
@@ -63,21 +65,30 @@ func build(p_net: RoadNetwork, p_quality: int, p_lite: bool) -> void:
 	for k in TreeKit.KINDS:
 		_trees[k] = []
 	var t0 := Time.get_ticks_msec()
+	var times: Array[String] = [] # (an Array: the lambda appends to the same one)
+	var lap := func(what: String) -> void:
+		times.append("%s %d" % [what, Time.get_ticks_msec() - t0 - _lap_sum])
+		_lap_sum = Time.get_ticks_msec() - t0
 	_make_materials()
 	_build_ground()
 	_build_roads()
 	_build_markings()
+	lap.call("roads")
 	_build_blocks()
+	lap.call("blocks")
 	var rural := RuralBuilder.new(self)
 	rural.build()
 	radars = rural.radars
 	people = rural.people
 	_rural_signs = rural.signs
+	lap.call("rural")
 	_city_cameras()
 	_build_far_town()
 	_commit()
+	lap.call("commit")
 	_build_signals()
 	_build_signs()
+	lap.call("signals+signs")
 	var tree_range := 260.0 if quality >= 2 else (190.0 if quality >= 1 else 140.0)
 	var tree_root := Node3D.new()
 	tree_root.name = "Trees"
@@ -85,9 +96,11 @@ func build(p_net: RoadNetwork, p_quality: int, p_lite: bool) -> void:
 	# Trees in cells of two chunks a side: fewer, larger MultiMeshes (draws).
 	TreeKit.plant(tree_root, _trees, quality, func(p: Vector2) -> Vector2i:
 		return Vector2i(floori(p.x / (CHUNK * 2.0)), floori(p.y / (CHUNK * 2.0))), tree_range, 99, washed)
+	lap.call("trees")
 	_build_parked()
-	print("CITY built %s in %d ms: %d blocks, %d chunks" % [net.name, Time.get_ticks_msec() - t0,
-			net.blocks.size(), _sts.size()])
+	lap.call("parked")
+	print("CITY built %s in %d ms: %d blocks, %d chunks (ms: %s)" % [net.name, Time.get_ticks_msec() - t0,
+			net.blocks.size(), _chunk_count, ", ".join(PackedStringArray(times))])
 
 
 static func chunk_of(p: Vector2) -> Vector2i:
@@ -782,8 +795,13 @@ static func draw_range(q: int, mobile: bool) -> float:
 
 func _commit() -> void:
 	var k := draw_range(quality, Settings.is_mobile()) / 900.0
-	var ranges := {"crop": 900.0 * k, "facade": 900.0 * k, "metal": 300.0 * k, "paint": 260.0 * k, "pave": 420.0 * k, "yard": 520.0 * k, "grass": 520.0 * k, "asphalt": 0.0,
-			"stone": 0.0}
+	# The road surface too, to where the depth fog is complete (patrol.gd
+	# _town_fog ends it at 0.97 x draw_range from the camera) plus a chunk's
+	# half diagonal: a chunk beyond that is fog colour all over, and the
+	# ground under it is as well. Unlimited, every chunk of the 11 km country
+	# road in the view frustum was a draw (36 in the town, looking west).
+	var ranges := {"crop": 900.0 * k, "facade": 900.0 * k, "metal": 300.0 * k, "paint": 260.0 * k, "pave": 420.0 * k, "yard": 520.0 * k, "grass": 520.0 * k,
+			"asphalt": 900.0 * k + CHUNK * 0.71, "stone": 0.0}
 	var shadow_keys := ["facade", "metal"] if quality >= 1 else []
 	# Grouped (not one node per chunk under the builder): the loading page's
 	# shader warm-up shows the scene a group per frame (ShaderWarmup._parts).
@@ -793,6 +811,7 @@ func _commit() -> void:
 	var bodies := Node3D.new()
 	bodies.name = "Collision"
 	add_child(bodies)
+	_chunk_count = _sts.size()
 	for ck in _sts:
 		var holder := Node3D.new()
 		holder.name = "Chunk_%d_%d" % [ck.x, ck.y]

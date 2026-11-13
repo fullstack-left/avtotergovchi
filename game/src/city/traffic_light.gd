@@ -27,6 +27,7 @@ const LEGACY_NODES := ["Pole", "Housing", "Board"]
 var aspect: Aspect = Aspect.OFF
 var _lamps: Array[MeshInstance3D] = []
 var _blink_t := 0.0
+var _blink_lit := true
 
 static var _body_mesh: ArrayMesh
 static var _lens_mesh: ArrayMesh
@@ -185,7 +186,12 @@ static func _make_materials() -> void:
 
 func set_aspect(a: Aspect) -> void:
 	aspect = a
+	_blink_t = 0.0
+	_blink_lit = true
 	_refresh(true)
+	# Only a blinking green has anything to do per frame (36 lights in the
+	# town each ran _process every frame for nothing).
+	set_process(a == Aspect.GREEN_BLINK)
 
 
 func _refresh(blink_on: bool) -> void:
@@ -200,9 +206,14 @@ func _refresh(blink_on: bool) -> void:
 
 
 func _process(delta: float) -> void:
-	if aspect == Aspect.GREEN_BLINK:
-		_blink_t += delta
-		_refresh(fmod(_blink_t, 1.0) < 0.5)
+	if aspect != Aspect.GREEN_BLINK:
+		set_process(false)
+		return
+	_blink_t += delta
+	var lit := fmod(_blink_t, 1.0) < 0.5
+	if lit != _blink_lit:
+		_blink_lit = lit
+		_refresh(lit)
 
 
 ## True when a driver may enter the junction (green or blinking green).

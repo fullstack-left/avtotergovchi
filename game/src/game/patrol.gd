@@ -394,7 +394,8 @@ func _notification(what: int) -> void:
 				controls.release_touch()
 			if hud:
 				hud.release_touch()
-			if pause_menu and Settings.is_mobile():
+			# (Not in a --perf run: a desktop window losing focus would pause it.)
+			if pause_menu and Settings.is_mobile() and not DebugShots.perf:
 				_pause()
 
 

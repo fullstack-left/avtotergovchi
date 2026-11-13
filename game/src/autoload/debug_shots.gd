@@ -5,7 +5,9 @@ extends Node
 ##   --quit-after-s=<s>   quit after this many seconds of game time
 ##   --menu-page=<name>   open a main-menu page (practice, rules, settings, history, help, car_options)
 ##   --perf               print frame/physics/render counters every 2 s, and a
-##                        summary (average and worst frame) on exit
+##                        summary (average and worst frame) on exit; PerfProbe
+##                        adds the 1 % low, CPU/GPU render time, shadow-pass
+##                        draws and the script time per game system (PERF2 lines)
 ## Inactive unless one of them is given.
 
 var shot_dir := ""
@@ -18,6 +20,7 @@ var _perf_frames := 0
 var _perf_sum_ms := 0.0
 var _perf_worst_ms := 0.0
 var _perf_all: PackedFloat32Array = []
+var _probe: Node
 var _t := 0.0
 var _shot_t := 0.0
 var _n := 0
@@ -42,6 +45,8 @@ func _ready() -> void:
 			# Uncapped: the frame rate then shows how much work a frame is.
 			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 			Engine.max_fps = 0
+			_probe = (load("res://src/debug/perf_probe.gd") as GDScript).new()
+			add_child(_probe)
 	set_process(shot_dir != "" or quit_after > 0.0 or perf)
 
 
@@ -58,6 +63,8 @@ func _process(delta: float) -> void:
 	if quit_after > 0.0 and _t > quit_after:
 		if perf:
 			_perf_summary()
+			if _probe:
+				_probe.summary()
 		get_tree().quit()
 
 
