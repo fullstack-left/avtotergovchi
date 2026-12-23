@@ -20,8 +20,8 @@ game/android/
 *.translation
 logs/
 
-# Raw downloaded models (large; their origin is in assets-src/LITSENZIYALAR.md)
-assets-src/**/source/
+# Raw downloaded models (assets-src/**/source/) are tracked: the repo is private
+# and the Blender pipelines need them (origins: assets-src/LITSENZIYALAR.md)
 *.blend1
 
 # People: intermediates rebuild from pipeline/people; keep only the summary sheets

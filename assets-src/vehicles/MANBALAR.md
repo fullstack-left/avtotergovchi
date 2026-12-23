@@ -1,7 +1,7 @@
 # Transport modellari: manbalar va litsenziyalar
 
 Harakatdagi (faqat trafik uchun) mashinalar. Asl fayllar `assets-src/vehicles/source/`
-da (git'ga kirmaydi, katta); o'yindagi natija `game/assets/cars/<id>/` va
+da (git'da bor, repo yopiq); o'yindagi natija `game/assets/cars/<id>/` va
 `game/assets/cars/lod/<id>_npc.glb`, `<id>_lod.glb`. Hammasini qayta yig'ish:
 
 ```
